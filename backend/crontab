@@ -8,7 +8,7 @@
 
 # issue_delayed_token_rewards: grant once-only 24h milestone rewards for eligible resources and needs.
 # Runs once per hour at minute 15.
-15 * * * * issue_delayed_token_rewards
+*/15 * * * * issue_delayed_token_rewards
 
 # process_resource_bid_notifications: warn about bids nearing resource expiry and automatically expire/cancel stale open bids.
 # Runs once per hour at minute 17.
@@ -20,7 +20,7 @@
 
 # issue_campaign_airdrop_payouts: pay approved campaign airdrops once per eligible account.
 # Runs once per hour at minute 20.
-20 * * * * issue_campaign_airdrop_payouts
+*/5 * * * * issue_campaign_airdrop_payouts
 
 # issue_notification_digests: queue the daily out-of-app digest email for accounts with due summary items.
 # Runs once per day at 08:00 server time.
