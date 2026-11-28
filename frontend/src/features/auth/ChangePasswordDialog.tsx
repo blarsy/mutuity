@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Alert,
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -130,12 +131,6 @@ export function ChangePasswordDialog({
             {t("changePassword.subtitle")}
           </Typography>
 
-          {error ? (
-            <Alert data-testid="change-password-error" severity="error">
-              {error}
-            </Alert>
-          ) : null}
-
           <TextField
             autoComplete="current-password"
             autoFocus
@@ -189,6 +184,13 @@ export function ChangePasswordDialog({
           />
         </Stack>
       </DialogContent>
+      {error ? (
+        <Box sx={{ px: 3, pb: 1 }}>
+          <Alert data-testid="change-password-error" severity="error">
+            {error}
+          </Alert>
+        </Box>
+      ) : null}
       <DialogActions>
         <Button
           data-testid="change-password-cancel"

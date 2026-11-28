@@ -105,7 +105,8 @@ export default function ProfilePage() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [preferredLanguage, setPreferredLanguage] = useState<PreferredLanguage>("fr");
   const [profileLinks, setProfileLinks] = useState<ProfileLink[]>([]);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
+  const [passwordSuccessMessage, setPasswordSuccessMessage] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
   const [changePasswordDialogOpen, setChangePasswordDialogOpen] = useState(false);
@@ -113,7 +114,8 @@ export default function ProfilePage() {
   const [emailDraft, setEmailDraft] = useState("");
   const [pendingEmailChangeAddress, setPendingEmailChangeAddress] = useState<string | null>(null);
   const [emailChangeError, setEmailChangeError] = useState<string | null>(null);
-  const errorMessage = getUserFacingGraphQLErrorMessage(error) ?? getUserFacingGraphQLErrorMessage(saveError);
+  const errorMessage = getUserFacingGraphQLErrorMessage(error);
+  const saveErrorMessage = getUserFacingGraphQLErrorMessage(saveError);
   const deleteErrorMessage = getUserFacingGraphQLErrorMessage(deleteError);
 
   useEffect(() => {
@@ -136,12 +138,13 @@ export default function ProfilePage() {
     }
 
     setEmailChangeError(null);
+    setPendingEmailChangeAddress(null);
 
     try {
       await requestAccountEmailChange({ variables: { newIdentifier: trimmedDraft } });
       setPendingEmailChangeAddress(trimmedDraft);
       setEmailDraft(currentEmail);
-      await refetchCurrentEmail();
+      void refetchCurrentEmail().catch(() => undefined);
     } catch {
       setEmailChangeError(t("emailChange.error"));
     }
@@ -177,29 +180,34 @@ export default function ProfilePage() {
       return;
     }
 
-    setSuccessMessage(null);
+    setSaveSuccessMessage(null);
 
-    await updateProfile({
-      variables: {
-        accountId,
-        patch: {
-          displayName: displayName.trim() || null,
-          bio: bio.trim() || null,
-          location: location.trim() || null,
-          latitude: latitude === "" ? null : latitude,
-          longitude: longitude === "" ? null : longitude,
-          avatarUrl: avatarUrl.trim() || null,
-          preferredLanguage,
-          profileLinks: profileLinks
-            .map(link => ({
-              url: link.url.trim(),
-              label: link.label.trim(),
-              type: link.type
-            }))
-            .filter(link => link.url)
+    try {
+      await updateProfile({
+        variables: {
+          accountId,
+          patch: {
+            displayName: displayName.trim() || null,
+            bio: bio.trim() || null,
+            location: location.trim() || null,
+            latitude: latitude === "" ? null : latitude,
+            longitude: longitude === "" ? null : longitude,
+            avatarUrl: avatarUrl.trim() || null,
+            preferredLanguage,
+            profileLinks: profileLinks
+              .map(link => ({
+                url: link.url.trim(),
+                label: link.label.trim(),
+                type: link.type
+              }))
+              .filter(link => link.url)
+          }
         }
-      }
-    });
+      });
+    } catch {
+      // The mutation error is rendered beside the save button.
+      return;
+    }
 
     if (i18n.language !== preferredLanguage) {
       void i18n.changeLanguage(preferredLanguage);
@@ -210,11 +218,16 @@ export default function ProfilePage() {
     }
 
     await Promise.all([refetch(), refreshSession()]);
-    setSuccessMessage(t("successUpdated"));
+    setSaveSuccessMessage(t("successUpdated"));
   };
 
   const handleDeleteAccount = async () => {
-    await deleteMyAccount();
+    try {
+      await deleteMyAccount();
+    } catch {
+      // The mutation error is rendered in the confirmation dialog.
+      return;
+    }
     await signOut();
     await router.replace("/");
   };
@@ -257,7 +270,6 @@ export default function ProfilePage() {
 
           {loading ? <Alert severity="info">{t("loading")}</Alert> : null}
           {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
-          {successMessage ? <Alert severity="success">{successMessage}</Alert> : null}
 
           <Card variant="outlined">
             <CardContent>
@@ -274,15 +286,15 @@ export default function ProfilePage() {
                     value={emailDraft}
                   />
                   {emailChangeError ? <Alert severity="error">{emailChangeError}</Alert> : null}
+                  {pendingEmailChangeAddress ? (
+                    <Alert severity="info">{t("emailChange.pendingNote", { email: pendingEmailChangeAddress })}</Alert>
+                  ) : null}
                   {canRequestEmailChange ? (
                     <Stack direction="row" justifyContent="flex-end">
                       <Button disabled={requestingEmailChange} onClick={() => void handleRequestEmailChange()} variant="outlined">
                         {t("emailChange.sendConfirmationButton")}
                       </Button>
                     </Stack>
-                  ) : null}
-                  {pendingEmailChangeAddress ? (
-                    <Alert severity="info">{t("emailChange.pendingNote", { email: pendingEmailChangeAddress })}</Alert>
                   ) : null}
                   <TextField
                     label={t("fields.bio")}
@@ -394,7 +406,9 @@ export default function ProfilePage() {
                   />
                 </Stack>
               </Stack>
-              <Stack marginTop={2}>
+              <Stack marginTop={2} spacing={2}>
+                {saveErrorMessage ? <Alert severity="error">{saveErrorMessage}</Alert> : null}
+                {saveSuccessMessage ? <Alert severity="success">{saveSuccessMessage}</Alert> : null}
                 <Stack direction="row" justifyContent="flex-end">
                   <Button disabled={saving || loading} onClick={() => void handleSave()} variant="contained">
                     {saving ? t("savingButton") : t("saveButton")}
@@ -415,10 +429,12 @@ export default function ProfilePage() {
                     {t("security.description")}
                   </Typography>
                 </Box>
+                {passwordSuccessMessage ? <Alert severity="success">{passwordSuccessMessage}</Alert> : null}
                 <Stack direction="row" justifyContent="flex-end">
                   <Button
                     data-testid="change-password-button"
                     onClick={() => {
+                      setPasswordSuccessMessage(null);
                       setChangePasswordDialogOpen(true);
                     }}
                     variant="outlined"
@@ -488,9 +504,13 @@ export default function ProfilePage() {
               }
               label={t("dangerZone.confirmLabel")}
             />
-            {deleteErrorMessage ? <Alert severity="error">{deleteErrorMessage}</Alert> : null}
           </Stack>
         </DialogContent>
+        {deleteErrorMessage ? (
+          <Box sx={{ px: 3, pb: 1 }}>
+            <Alert severity="error">{deleteErrorMessage}</Alert>
+          </Box>
+        ) : null}
         <DialogActions>
           <Button
             disabled={deleting}
@@ -518,7 +538,7 @@ export default function ProfilePage() {
           setChangePasswordDialogOpen(false);
         }}
         onSuccess={() => {
-          setSuccessMessage(t("changePassword.success", { ns: "auth" }));
+          setPasswordSuccessMessage(t("changePassword.success", { ns: "auth" }));
         }}
         open={changePasswordDialogOpen}
       />

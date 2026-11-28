@@ -116,6 +116,16 @@ export function SingleImageUploadField({
             </Typography>
           )}
 
+          {fileFormatError && (
+            <Alert severity="error" onClose={() => setFileFormatError(false)}>
+              {t("imageUpload.fileFormatError")}
+            </Alert>
+          )}
+          {uploadError && (
+            <Alert severity="error" onClose={() => setUploadError(null)}>
+              {uploadError}
+            </Alert>
+          )}
           <Stack direction="row" spacing={1} justifyContent="center">
             <Button
               variant="contained"
@@ -170,6 +180,11 @@ export function SingleImageUploadField({
             )}
           </Box>
 
+          {fileFormatError && (
+            <Alert severity="error" onClose={() => setFileFormatError(false)}>
+              {t("imageUpload.fileFormatError")}
+            </Alert>
+          )}
           <Stack direction="row" spacing={1}>
             <Button variant="outlined" size="small" onClick={() => fileInputRef.current?.click()}>
               {imageUrl ? t("imageUpload.changeImage") : t("imageUpload.chooseImage")}
@@ -186,17 +201,6 @@ export function SingleImageUploadField({
         </>
       )}
 
-      {fileFormatError && (
-        <Alert severity="error" onClose={() => setFileFormatError(false)}>
-          {t("imageUpload.fileFormatError")}
-        </Alert>
-      )}
-
-      {uploadError && (
-        <Alert severity="error" onClose={() => setUploadError(null)}>
-          {uploadError}
-        </Alert>
-      )}
     </Stack>
   );
 }
