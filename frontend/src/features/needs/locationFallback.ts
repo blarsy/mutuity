@@ -8,16 +8,29 @@ export const TOURNAI_CITY_CENTRE: NeedSearchLocation = {
 
 export const TOURNAI_CENTRE_ADDRESS = "Rue du Curé Notre Dame 15, 7500 Tournai, Belgium";
 type PartialLocation = {
-  latitude: number;
-  longitude: number;
+  latitude: number | string;
+  longitude: number | string;
 };
 
-function hasCoordinates(location?: PartialLocation | null): location is PartialLocation {
-  return Boolean(
-    location
-      && Number.isFinite(location.latitude)
-      && Number.isFinite(location.longitude)
-  );
+function normalizeCoordinates(location?: PartialLocation | null) {
+  if (!location) {
+    return undefined;
+  }
+
+  if (
+    (typeof location.latitude === "string" && !location.latitude.trim())
+    || (typeof location.longitude === "string" && !location.longitude.trim())
+  ) {
+    return undefined;
+  }
+
+  const latitude = Number(location.latitude);
+  const longitude = Number(location.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    return undefined;
+  }
+
+  return { latitude, longitude };
 }
 
 export function resolveNeedSearchLocation(input: {
@@ -25,27 +38,27 @@ export function resolveNeedSearchLocation(input: {
   accountLocation?: PartialLocation | null;
   browserLocation?: PartialLocation | null;
 }): NeedSearchLocation {
-  if (hasCoordinates(input.explicitLocation)) {
+  const explicitLocation = normalizeCoordinates(input.explicitLocation);
+  if (explicitLocation) {
     return {
-      latitude: input.explicitLocation.latitude,
-      longitude: input.explicitLocation.longitude,
+      ...explicitLocation,
       source: "explicit"
     };
   }
 
-  if (hasCoordinates(input.accountLocation)) {
+  const browserLocation = normalizeCoordinates(input.browserLocation);
+  if (browserLocation) {
     return {
-      latitude: input.accountLocation.latitude,
-      longitude: input.accountLocation.longitude,
-      source: "account"
+      ...browserLocation,
+      source: "browser"
     };
   }
 
-  if (hasCoordinates(input.browserLocation)) {
+  const accountLocation = normalizeCoordinates(input.accountLocation);
+  if (accountLocation) {
     return {
-      latitude: input.browserLocation.latitude,
-      longitude: input.browserLocation.longitude,
-      source: "browser"
+      ...accountLocation,
+      source: "account"
     };
   }
 

@@ -40,7 +40,7 @@ describe("need filters", () => {
     });
   });
 
-  it("resolves explicit, then account, then browser, then Tournai fallback", () => {
+  it("resolves explicit, then browser, then account, then Tournai fallback", () => {
     expect(
       resolveNeedSearchLocation({
         explicitLocation: { latitude: 1, longitude: 2 },
@@ -54,7 +54,19 @@ describe("need filters", () => {
         accountLocation: { latitude: 3, longitude: 4 },
         browserLocation: { latitude: 5, longitude: 6 }
       })
+    ).toEqual({ latitude: 5, longitude: 6, source: "browser" });
+
+    expect(
+      resolveNeedSearchLocation({
+        accountLocation: { latitude: 3, longitude: 4 }
+      })
     ).toEqual({ latitude: 3, longitude: 4, source: "account" });
+
+    expect(
+      resolveNeedSearchLocation({
+        accountLocation: { latitude: "", longitude: "4" }
+      })
+    ).toEqual(TOURNAI_CITY_CENTRE);
 
     expect(
       resolveNeedSearchLocation({

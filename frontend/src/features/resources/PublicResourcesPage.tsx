@@ -24,12 +24,13 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/AuthProvider";
 import { getUserFacingGraphQLErrorMessage } from "../../services/graphql/errorMessages";
+import { ACCOUNT_PROFILE_QUERY } from "../profile/profile.queries";
 import { CategoriesPicker } from "../../components/CategoriesPicker";
 import { LocationPicker, type LocationValue } from "../../components/LocationPicker";
 import { PageContainer } from "../../components/PageContainer";
 import { APIProvider } from "@vis.gl/react-google-maps";
 import { useApiIsLoaded } from "@vis.gl/react-google-maps";
-import { TOURNAI_CITY_CENTRE, TOURNAI_CENTRE_ADDRESS, getBrowserLocation } from "../needs/locationFallback";
+import { resolveNeedSearchLocation, TOURNAI_CITY_CENTRE, TOURNAI_CENTRE_ADDRESS, getBrowserLocation } from "../needs/locationFallback";
 import {
   buildResourceSearchVariables,
   cycleTriStateFilter,
@@ -56,6 +57,7 @@ import {
   RESOURCE_CATEGORY_OPTIONS_QUERY
 } from "./resources.queries";
 import type {
+  AccountProfileQuery,
   PublicResourceCampaignFilterQuery,
   PublicResourcesQuery,
   ResourceCategoryOptionsQuery
@@ -128,6 +130,11 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
     longitude: TOURNAI_CITY_CENTRE.longitude
   });
   const isGoogleMapsApiLoaded = useApiIsLoaded();
+  const accountId = session.authenticated ? session.account?.id : undefined;
+  const { data: accountProfileData } = useQuery<AccountProfileQuery>(ACCOUNT_PROFILE_QUERY, {
+    skip: !accountId,
+    variables: { accountId: accountId ?? "" }
+  });
 
   useEffect(() => {
     let active = true;
@@ -146,11 +153,26 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
   }, []);
 
   // Resolve a human-readable label for the current active reference location.
-  const activeLocation = explicitLocation ?? browserLocation ?? TOURNAI_CITY_CENTRE;
+  const accountProfile = accountProfileData?.accountById;
+  const activeLocation = useMemo(
+    () => resolveNeedSearchLocation({
+      explicitLocation,
+      browserLocation,
+      accountLocation: accountProfile?.latitude != null && accountProfile.longitude != null
+        ? { latitude: accountProfile.latitude, longitude: accountProfile.longitude }
+        : undefined
+    }),
+    [accountProfile?.latitude, accountProfile?.longitude, browserLocation, explicitLocation]
+  );
 
   useEffect(() => {
     if (explicitLocationAddress.trim().length > 0) {
       setResolvedLocationLabel(explicitLocationAddress);
+      return;
+    }
+
+    if (activeLocation.source === "account" && accountProfile?.location?.trim()) {
+      setResolvedLocationLabel(accountProfile.location);
       return;
     }
 
@@ -184,7 +206,7 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
     });
 
     return () => { cancelled = true; };
-  }, [explicitLocationAddress, activeLocation?.latitude, activeLocation?.longitude, isGoogleMapsApiLoaded]);
+  }, [explicitLocationAddress, activeLocation, accountProfile?.location, isGoogleMapsApiLoaded]);
 
   const referenceLocationLabel = resolvedLocationLabel;
 
@@ -253,8 +275,8 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
   const openLocationDialog = () => {
     setLocationDraft({
       address: explicitLocationAddress,
-      latitude: explicitLocation?.latitude ?? browserLocation?.latitude ?? TOURNAI_CITY_CENTRE.latitude,
-      longitude: explicitLocation?.longitude ?? browserLocation?.longitude ?? TOURNAI_CITY_CENTRE.longitude
+      latitude: activeLocation.latitude,
+      longitude: activeLocation.longitude
     });
     setLocationDialogOpen(true);
   };
