@@ -1,4 +1,5 @@
 export type DisplayIntensity = "leg_up" | "sharing" | "commitment" | "rare_contribution";
+export type DisplayIntensityValue = DisplayIntensity | Uppercase<DisplayIntensity>;
 
 const intensityTranslationKeyByValue: Record<DisplayIntensity, string> = {
   leg_up: "form.intensityLegUp",
@@ -8,8 +9,8 @@ const intensityTranslationKeyByValue: Record<DisplayIntensity, string> = {
 };
 
 export function getDisplayIntensityLabel(
-  intensity: DisplayIntensity,
+  intensity: DisplayIntensityValue,
   t: (key: string, options?: Record<string, unknown>) => string
 ) {
-  return t(intensityTranslationKeyByValue[intensity]);
+  return t(intensityTranslationKeyByValue[intensity.toLowerCase() as DisplayIntensity]);
 }

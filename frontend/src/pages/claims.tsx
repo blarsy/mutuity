@@ -429,9 +429,11 @@ export default function ClaimsPage() {
                   {receivedClaims.map(claim => {
                     const need = claim.needByNeedId;
                     const imageUrls = (need.imageUrls ?? []).filter((url: string | null): url is string => typeof url === "string" && url.length > 0);
-                    const claimerLabel = claim.accountByClaimerAccountId?.displayName
-                      ?? claim.accountByClaimerAccountId?.externalSubject
-                      ?? claim.claimerAccountId;
+                    const claimerLabel = [
+                      claim.accountByClaimerAccountId?.displayName,
+                      claim.accountByClaimerAccountId?.externalSubject
+                    ].find(value => typeof value === "string" && value.trim().length > 0)?.trim()
+                      ?? t("detail.unknownAccount");
                     const claimConversationId = claim.claimConversationsByNeedClaimId.nodes[0]?.id ?? null;
                     const isOpen = claim.status === "OPEN";
                     const requiredTopes = claim.needByNeedId.proposedTopesAmount ?? 0;

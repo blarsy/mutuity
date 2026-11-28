@@ -66,9 +66,10 @@ jest.mock("../../src/services/graphql/accountEvents", () => ({
 }));
 
 jest.mock("../../src/features/ui/NeedCard", () => ({
-  NeedCard: ({ title, actions, footer }: { title: string; actions: ReactNode; footer: ReactNode }) =>
+  NeedCard: ({ title, chips, actions, footer }: { title: string; chips: ReactNode; actions: ReactNode; footer: ReactNode }) =>
     createElement("section", { "data-testid": "need-card" },
       createElement("h3", null, title),
+      createElement("div", { "data-role": "chips" }, chips),
       createElement("div", { "data-role": "footer" }, footer),
       createElement("div", { "data-role": "actions" }, actions)
     )
@@ -103,6 +104,7 @@ jest.mock("react-i18next", () => ({
         loadMore: "Load more",
         you: "You",
         needOwner: "Need owner",
+        "detail.unknownAccount": "Unknown account",
         yourNote: "Your note",
         openClaimHint: "Open claim",
         helperNote: "Helper note",
@@ -214,6 +216,21 @@ describe("ClaimsPage: sent claim actions", () => {
 });
 
 describe("ClaimsPage: received claim actions", () => {
+  it("uses a localized fallback when claimer profile labels are blank", () => {
+    const claim = buildClaim({
+      id: "c1",
+      needId: "n1",
+      claimerAccountId: "acct-claimer",
+      creatorAccountId: "acct-me",
+      accountByClaimerAccountId: { id: "acct-claimer", displayName: "   ", externalSubject: "  " }
+    });
+    setupMocks([claim]);
+
+    const html = renderToStaticMarkup(createElement(ClaimsPage));
+
+    expect(html).toContain("Unknown account");
+  });
+
   it("Settle and Decline buttons appear on open received claims", () => {
     const open = buildClaim({ id: "c1", needId: "n1", claimerAccountId: "acct-claimer", creatorAccountId: "acct-me", status: "OPEN" });
     setupMocks([open], 200);
