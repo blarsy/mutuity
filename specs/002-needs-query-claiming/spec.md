@@ -38,6 +38,8 @@ As a visitor or authenticated user, I can search with text and tri-state flags s
 3. **Given** a tri-state flag toggled to set, **When** query is executed, **Then** only needs with that flag set are returned.
 4. **Given** a tri-state flag toggled to unset, **When** query is executed, **Then** only needs with that flag not set are returned.
 5. **Given** repeated clicks on a filter flag, **When** toggling progresses, **Then** state cycles neutral -> set -> unset -> neutral.
+6. **Given** identical search filters and location, **When** `Favor local needs` is toggled, **Then** distance eligibility is unchanged; the selected maximum uses the configured local maximum as the filtering distance for needs without complete coordinates.
+7. **Given** an eligible need without complete coordinates, **When** `Favor local needs` is enabled, **Then** its closeness score uses the configured local maximum as a synthetic distance; when disabled, its closeness score uses zero distance. The existing weighted ranking still applies.
 
 ---
 
@@ -94,6 +96,7 @@ As the need creator, I can settle a claim, triggering, if applicable, the transf
 
 - Query location unavailable from both account and browser; fallback must use Tournai city center coordinates.
 - Needs with identical weighted score; tie-breaking must be deterministic: sort by the most recently created
+- Changing the proximity ranking may change the visible subset when more than 50 needs are eligible, even though eligibility itself is unchanged.
 - Expiration datetime reached exactly at query time: exclude from query result
 - Text filter includes accents, case differences, or partial words: search is case-insensitive, accent-insensitive, and supports partial matches.
 - Tri-state filters in conflicting combinations produce zero results: The query remains valid and returns an empty list when no need matches all selected criteria.
@@ -123,6 +126,8 @@ As the need creator, I can settle a claim, triggering, if applicable, the transf
 - **FR-014**: In neutral state, flag MUST not constrain result set.
 - **FR-015**: In set state, flag MUST include only needs where flag is true.
 - **FR-016**: In unset state, flag MUST include only needs where flag is false.
+- **FR-016a**: `Favor local needs` MUST affect ranking rather than distance eligibility. Needs without complete coordinates MUST use the configured local maximum as their filtering distance, regardless of the option.
+- **FR-016b**: For ranking needs without complete coordinates, the closeness component MUST use the configured local maximum as synthetic distance when the option is enabled and zero when disabled; ease and expiration weights remain unchanged.
 - **FR-017**: Only authenticated users MUST be allowed to claim a need.
 - **FR-018**: Claiming a need MUST allow an optional message.
 - **FR-019**: Claim registration MUST be persisted with claimer id, need id, optional message, and created datetime.

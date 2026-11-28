@@ -501,7 +501,9 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
                   }
                   chips={
                     <>
-                      <Chip label={t("card.distanceKm", { value: Number(resource.distanceKm).toFixed(1) })} size="small" />
+                      {resource.latitude != null && resource.longitude != null && resource.distanceKm != null && (
+                        <Chip label={t("card.distanceKm", { value: Number(resource.distanceKm).toFixed(1) })} size="small" />
+                      )}
                       {buildResourceTags({ title: resource.title ?? "", creatorDisplayName: resource.creatorDisplayName ?? "", imageUrls: (resource.imageUrls ?? []).filter((u): u is string => u != null), categoryLabels: (resource.categoryLabels ?? []).filter((u): u is string => u != null), distanceKm: resource.distanceKm ?? "0", queryLatitude: resource.queryLatitude ?? "", queryLongitude: resource.queryLongitude ?? "", intensity: (resource.intensity ?? "sharing") as ResourceIntensity, id: resource.id ?? "", creatorAccountId: resource.creatorAccountId ?? "", description: resource.description, location: resource.location, latitude: resource.latitude, longitude: resource.longitude, defaultTokenAmount: resource.defaultTokenAmount, isProduct: resource.isProduct ?? false, isService: resource.isService ?? false, canBeGiven: resource.canBeGiven ?? false, canBeExchanged: resource.canBeExchanged ?? false, canBeTakenAway: resource.canBeTakenAway ?? false, canBeDelivered: resource.canBeDelivered ?? false, expiresAt: resource.expiresAt, createdAt: resource.createdAt ?? "" }, t).map(tag => (
                         <Chip key={`${resource.id}-${tag}`} label={tag} size="small" variant="outlined" />
                       ))}

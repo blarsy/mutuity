@@ -453,6 +453,72 @@ describe("resource search integration", () => {
   });
 
   describe("proximity filtering (T094)", () => {
+    it("only changes ranking when favoring local resources, at both wide and narrow distances", async () => {
+      const prefix = `Paris Ranking ${Date.now()}`;
+      const creator = await seedDemoAccount({
+        identifier: `paris-ranking-${Date.now()}@example.com`,
+        displayName: "Paris Ranking Creator"
+      });
+      const viewer = await seedDemoAccount({
+        identifier: `paris-ranking-viewer-${Date.now()}@example.com`,
+        displayName: "Paris Ranking Viewer"
+      });
+      const cookie = await loginWithGraphqlSessionCookie(viewer.identifier, viewer.password);
+      const near = await seedResource({
+        creatorAccount: creator, title: `${prefix} near`, latitude: 48.8666, longitude: 2.3522
+      });
+      const unlocated = await seedResource({
+        creatorAccount: creator, title: `${prefix} unlocated`, location: null, latitude: null, longitude: null
+      });
+      const far = await seedResource({
+        creatorAccount: creator, title: `${prefix} far`, latitude: 50.85, longitude: 4.35
+      });
+
+      async function search(favorLocalResources: boolean, maxDistanceKm: number, authenticated: boolean, searchText = prefix) {
+        const response = await fetch(`${TEST_BACKEND_URL}/graphql`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(authenticated ? { Cookie: cookie } : {}) },
+          body: JSON.stringify({
+            query: `query SearchParis($searchText: String!, $favor: Boolean!, $distance: BigFloat!, $lat: BigFloat!, $lng: BigFloat!) {
+              searchResources(latitude: $lat, longitude: $lng, searchText: $searchText,
+                favorLocalResources: $favor, maxDistanceKm: $distance) {
+                nodes { id distanceKm }
+              }
+            }`,
+            variables: { searchText, favor: favorLocalResources, distance: maxDistanceKm, lat: 48.8566, lng: 2.3522 }
+          })
+        });
+        expect(response.status).toBe(200);
+        const payload = (await response.json()) as {
+          data?: { searchResources: { nodes: Array<{ id: string; distanceKm: string }> } };
+          errors?: Array<{ message: string }>;
+        };
+        expect(payload.errors).toBeUndefined();
+        return payload.data?.searchResources.nodes ?? [];
+      }
+
+      for (const authenticated of [false, true]) {
+        const local = await search(true, 50, authenticated);
+        const neutral = await search(false, 50, authenticated);
+        expect(local.map(node => node.id)).toEqual([near.id, unlocated.id]);
+        expect(neutral.map(node => node.id)).toEqual([unlocated.id, near.id]);
+        expect(Number(local[1]?.distanceKm)).toBe(50);
+        expect(Number(neutral[0]?.distanceKm)).toBe(0);
+        expect(local.map(node => node.id)).not.toContain(far.id);
+
+        const narrowLocal = await search(true, 30, authenticated);
+        const narrowNeutral = await search(false, 30, authenticated);
+        expect(narrowLocal.map(node => node.id)).toEqual([near.id]);
+        expect(narrowNeutral.map(node => node.id)).toEqual([near.id]);
+        for (const favorLocal of [false, true]) {
+          expect((await search(favorLocal, 50, authenticated, unlocated.title)).map(node => node.id))
+            .toEqual([unlocated.id]);
+          expect((await search(favorLocal, 100, authenticated)).map(node => node.id).sort())
+            .toEqual([near.id, unlocated.id].sort());
+        }
+      }
+    });
+
     it("returns unlocated resources at end when favorLocalResources=true", async () => {
       const prefix = `US1 Proximity Unlocated ${Date.now()}`;
       const creator = await seedDemoAccount({
@@ -547,7 +613,7 @@ describe("resource search integration", () => {
       expect(Number(nodes[1]?.distanceKm)).toBe(50);
     });
 
-    it("filters out unlocated resources when favorLocalResources=false", async () => {
+    it("ranks unlocated resources at zero distance when favorLocalResources=false", async () => {
       const prefix = `US1 Proximity No Local ${Date.now()}`;
       const creator = await seedDemoAccount({
         identifier: `proximity-no-local-${Date.now()}@example.com`,
@@ -629,9 +695,10 @@ describe("resource search integration", () => {
 
       const nodes = payload.data?.searchResources.nodes ?? [];
       
-      // Only located resource should be returned
-      expect(nodes).toHaveLength(1);
-      expect(nodes[0]?.title).toBe(`${prefix} - Located`);
+      expect(nodes).toHaveLength(2);
+      expect(nodes[0]?.title).toBe(`${prefix} - Unlocated`);
+      expect(Number(nodes[0]?.distanceKm)).toBe(0);
+      expect(nodes[1]?.title).toBe(`${prefix} - Located`);
     });
 
     it("respects maxDistanceKm parameter and caps at system setting", async () => {

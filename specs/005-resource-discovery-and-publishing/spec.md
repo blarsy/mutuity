@@ -24,8 +24,9 @@ As a visitor, I can browse active resources near me so I can discover offers of 
 5. **Given** the six modality flags on resources, **When** the visitor leaves their corresponding browse filters at `neutral`, **Then** resources with either `true` or `false` values for each flag remain eligible in the result set.
 6. **Given** the visitor switches any modality filter to `yes` or `no`, **When** the query is re-run, **Then** only resources matching that boolean value for the selected flag are returned.
 7. **Given** a visitor without an explicit saved location, **When** discovery runs, **Then** the location fallback behavior is explicit and deterministic.
-8. **Given** a matching resource has no location coordinates and the `Favor local resources` option is checked, **When** results are ranked, **Then** that resource is still included but is assigned the configured local maximum distance so it appears after closer located resources.
-9. **Given** a matching resource has no location coordinates and the `Favor local resources` option is not checked, **When** results are ranked, **Then** that resource is included with an assigned distance of `0 km`.
+8. **Given** a resource without coordinates passes the distance filter and `Favor local resources` is checked, **When** results are ranked, **Then** it is assigned the configured local maximum distance so it appears after closer located resources.
+9. **Given** a resource without coordinates passes the distance filter and `Favor local resources` is not checked, **When** results are ranked, **Then** it is assigned a distance of `0 km`.
+10. **Given** identical search filters and location, **When** `Favor local resources` is toggled, **Then** the eligible resources do not change; the distance filter uses the configured local maximum for resources without coordinates in either state. A result limit can change the visible subset when the ranking changes.
 
 ---
 
@@ -330,8 +331,8 @@ As a system administrator, I can access focused admin-only data pages with fast 
 - **FR-003**: Default resource browsing order MUST sort solely by geographical closeness to the query location, with closer resources shown first.
 - **FR-004**: If two or more matching resources have the same computed distance from the query location, the more recently created resource MUST be shown first.
 - **FR-004a**: Resource publishing MUST allow `location`, `latitude`, and `longitude` to be omitted.
-- **FR-004b**: Discovery MUST expose a `Favor local resources` option; when enabled, matching resources without location coordinates MUST still be included and MUST be assigned the configured local maximum distance so they sort after nearer located resources.
-- **FR-004c**: When `Favor local resources` is disabled, matching resources without location coordinates MUST be included with assigned distance `0 km`.
+- **FR-004b**: Discovery MUST expose a `Favor local resources` option; when enabled, eligible resources without location coordinates MUST be assigned the configured local maximum distance for ranking so they sort after nearer located resources.
+- **FR-004c**: When `Favor local resources` is disabled, eligible resources without location coordinates MUST be assigned distance `0 km` for ranking. Distance-filter eligibility MUST be independent of this option and use the configured local maximum for resources without coordinates.
 - **FR-004d**: The local maximum distance used by discovery MUST be a configurable system constant with default value `50 km`.
 - **FR-005**: Browsing queries MUST return only resources that are active and either not yet expired or not assigned any expiration datetime.
 - **FR-006**: If a resource has an expiration datetime, it MUST become expired at that moment and stop appearing in browsing results.

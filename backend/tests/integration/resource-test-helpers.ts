@@ -57,7 +57,7 @@ export async function seedResource(overrides?: {
   const creatorAccount = overrides?.creatorAccount ?? (await seedDemoAccount());
   const title = overrides?.title ?? `Resource ${Date.now()}`;
   const description = overrides?.description ?? "Seeded resource for integration tests";
-  const location = overrides?.location ?? "Tournai city centre";
+  const location = overrides && "location" in overrides ? overrides.location : "Tournai city centre";
   
   // Handle null explicitly vs. undefined for defaults
   const latitude = overrides && "latitude" in overrides ? overrides.latitude : 50.6056;

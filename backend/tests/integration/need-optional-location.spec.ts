@@ -175,11 +175,15 @@ describeHttp("optional need location through GraphQL", () => {
     expect(Number.isFinite(Number(wide.data?.searchNeeds.nodes[0].weightedScore))).toBe(true);
     const nonlocal = await search(distance, false);
     expect(nonlocal.errors).toBeUndefined();
-    expect(nonlocal.data?.searchNeeds.nodes).toEqual([]);
+    expect(nonlocal.data?.searchNeeds.nodes).toEqual([expect.objectContaining({ id: need.id })]);
+    expect(Number(nonlocal.data?.searchNeeds.nodes[0].closenessScore)).toBe(100);
+    expect(Number(wide.data?.searchNeeds.nodes[0].closenessScore)).toBe(Math.max(0, 100 - distance));
     if (distance > 0) {
-      const narrow = await search(distance / 2, true);
-      expect(narrow.errors).toBeUndefined();
-      expect(narrow.data?.searchNeeds.nodes).toEqual([]);
+      for (const local of [false, true]) {
+        const narrow = await search(distance / 2, local);
+        expect(narrow.errors).toBeUndefined();
+        expect(narrow.data?.searchNeeds.nodes).toEqual([]);
+      }
     }
 
     const editedTitle = `${prefix}-edited-search-${randomUUID()}`;

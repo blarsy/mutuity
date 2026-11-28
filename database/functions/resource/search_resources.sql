@@ -198,12 +198,13 @@ as $$
       rl.query_latitude,
       rl.query_longitude,
       st.effective_max_distance_km,
+      st.configured_max_distance_km,
       coalesce(category_lookup.category_labels, '{}'::text[]) as category_labels,
       case
         when r.latitude is null or r.longitude is null then
           case
             when coalesce(search_resources.favor_local_resources, true) then st.configured_max_distance_km
-            else st.effective_max_distance_km + 1::numeric
+            else 0::numeric
           end
         else app_private.calculate_geo_distance_km(
           r.latitude,
@@ -280,7 +281,10 @@ as $$
     fr.query_latitude,
     fr.query_longitude
   from filtered_resources fr
-  where fr.distance_km <= fr.effective_max_distance_km
+  where case
+    when fr.latitude is null or fr.longitude is null then fr.configured_max_distance_km
+    else fr.distance_km
+  end <= fr.effective_max_distance_km
   order by fr.distance_km asc, fr.created_at desc, fr.id asc
   limit least(greatest(coalesce(search_resources.limit_count, 50), 1), 50)
 $$;

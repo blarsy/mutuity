@@ -243,17 +243,13 @@ as $$
   ),
   filtered_needs as (
     select
-      n.*, 
+      n.*,
       coalesce(a.display_name, a.external_subject, 'Unknown account') as creator_display_name,
       r.query_latitude,
       r.query_longitude,
       st.effective_max_distance_km,
       case
-        when n.latitude is null or n.longitude is null then
-          case
-            when coalesce(search_needs.favor_local_resources, true) then st.configured_max_distance_km
-            else st.effective_max_distance_km + 1::numeric
-          end
+        when n.latitude is null or n.longitude is null then st.configured_max_distance_km
         else app_private.calculate_geo_distance_km(
           n.latitude,
           n.longitude,
@@ -261,12 +257,19 @@ as $$
           r.query_longitude
         )
       end as distance_km,
-      app_private.calculate_need_closeness_score(
-        coalesce(n.latitude, r.query_latitude),
-        coalesce(n.longitude, r.query_longitude),
-        r.query_latitude,
-        r.query_longitude
-      ) as closeness_score,
+      case
+        when n.latitude is null or n.longitude is null then
+          greatest(0::numeric, 100::numeric - case
+            when coalesce(search_needs.favor_local_resources, true) then st.configured_max_distance_km
+            else 0::numeric
+          end)
+        else app_private.calculate_need_closeness_score(
+          n.latitude,
+          n.longitude,
+          r.query_latitude,
+          r.query_longitude
+        )
+      end as closeness_score,
       app_private.calculate_need_ease_of_setup_score(
         n.tooling_required,
         n.competence_required,

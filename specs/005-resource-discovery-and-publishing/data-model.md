@@ -90,6 +90,8 @@ The resource browse query includes:
 
 This constant defines the maximum distance still treated as local exchange distance and is also used as the synthetic distance for unlocated resources when `favorLocalResources` is enabled.
 
+Distance-filter eligibility is independent of `favorLocalResources`: unlocated resources use `localMaxDistanceKm` for filtering and are excluded when the selected maximum is smaller. A result limit may change the visible subset when ranking changes.
+
 ## Sorting rule
 Default sorting is:
 1. closest geographical distance first

@@ -168,7 +168,7 @@
 - ✅ SQL helpers: app_private.get_local_exchange_max_distance_km() for proximity config
 - ✅ Resource publish/edit: optional location and coordinates allowed
 - ✅ Resource search: new parameters `favorLocalResources` (boolean) and `maxDistanceKm` (numeric, capped by system max)
-- ✅ Search behavior: unlocated resources assigned deterministic distance (max if favor_local=true, else 51 km + 1 if false to exclude)
+- ✅ Search behavior: unlocated resources use the configured maximum for distance filtering in both states; ranking distance is max if favor_local=true, otherwise 0
 - ✅ GraphQL schema: refreshed and live with new arguments
 
 **Frontend (T095):**
