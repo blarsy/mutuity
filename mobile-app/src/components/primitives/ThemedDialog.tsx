@@ -1,8 +1,9 @@
 import React, { type ReactNode } from "react";
-import { type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
+import { Pressable, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { Dialog, Portal, Text } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import CrossIcon from "../../assets/img/CROSS.svg";
 import { designTokens } from "../../theme/tokens";
 
 const DIALOG_MARGIN = 16;
@@ -14,6 +15,7 @@ export interface ThemedDialogProps {
   actions?: ReactNode[];
   testID?: string | undefined;
   onDismiss?: (() => void) | undefined;
+  closeLabel?: string | undefined;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   actionZoneStyle?: StyleProp<ViewStyle>;
@@ -26,6 +28,7 @@ export function ThemedDialog({
   actions,
   testID,
   onDismiss,
+  closeLabel,
   style,
   contentStyle,
   actionZoneStyle
@@ -50,10 +53,15 @@ export function ThemedDialog({
         {...dialogProps}
         {...testIdProps}
       >
-        <View style={styles.titleRow}>
+        <View style={[styles.titleRow, closeLabel && styles.titleRowWithClose]}>
           <Text variant="titleLarge" style={styles.titleText} numberOfLines={1}>
             {title ?? ""}
           </Text>
+          {closeLabel && onDismiss ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onDismiss} style={styles.closeButton}>
+              <CrossIcon width={24} height={24} fill={designTokens.colors.primary} />
+            </Pressable>
+          ) : null}
         </View>
 
         <Dialog.Content style={[styles.contentZone, contentStyle]}>{content}</Dialog.Content>
@@ -89,6 +97,20 @@ const styles = StyleSheet.create({
   titleText: {
     width: "100%",
     textAlign: "center"
+  },
+  titleRowWithClose: {
+    minHeight: 48,
+    paddingHorizontal: 48,
+    paddingTop: 0
+  },
+  closeButton: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center"
   },
   contentZone: {
     flexShrink: 1,

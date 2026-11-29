@@ -467,10 +467,9 @@ export function EditNeedScreen({
         selectedValues={[campaignId]}
         multiple={false}
         onDismiss={() => setShowCampaignDialog(false)}
-        onConfirm={(values) => {
+        onChange={(values) => {
           const nextId = values[0] ?? "";
           if (!saving && campaignRules.canSwitch && (!campaignRules.requiresCampaign || nextId)) setCampaignId(nextId);
-          setShowCampaignDialog(false);
         }}
         {...(onOpenCampaign ? { onItemAction: (item: { value: string }) => onOpenCampaign(item.value) } : {})}
         testID="need-campaign-dialog"

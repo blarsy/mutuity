@@ -646,10 +646,7 @@ export function SearchResourcesScreen({
         items={categoryOptions.map((category) => ({ value: category.label, label: category.label }))}
         selectedValues={selectedCategories}
         onDismiss={() => setShowCategoriesDialog(false)}
-        onConfirm={(nextSelectedCategories) => {
-          setSelectedCategories(nextSelectedCategories);
-          setShowCategoriesDialog(false);
-        }}
+        onChange={setSelectedCategories}
       />
 
       <PickerDialog
@@ -667,10 +664,7 @@ export function SearchResourcesScreen({
         }))}
         selectedValues={selectedCampaignIds}
         onDismiss={() => setShowCampaignsDialog(false)}
-        onConfirm={(nextSelectedCampaignIds) => {
-          setSelectedCampaignIds(nextSelectedCampaignIds);
-          setShowCampaignsDialog(false);
-        }}
+        onChange={setSelectedCampaignIds}
         {...(onOpenCampaign ? { onItemAction: (item: { value: string }) => onOpenCampaign(item.value) } : {})}
       />
     </ScreenContainer>

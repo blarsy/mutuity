@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Checkbox, Divider, IconButton, RadioButton, Text } from "react-native-paper";
 
-import { AppButton as Button } from "./AppButton";
 import { useTranslation } from "react-i18next";
 
 import { designTokens } from "../../theme/tokens";
@@ -21,7 +20,7 @@ export interface PickerDialogProps<TValue extends string = string> {
   title: string;
   items: PickerDialogItem<TValue>[];
   selectedValues: TValue[];
-  onConfirm: (selectedValues: TValue[]) => void;
+  onChange: (selectedValues: TValue[]) => void;
   onDismiss: () => void;
   multiple?: boolean;
   testID?: string | undefined;
@@ -33,30 +32,22 @@ export function PickerDialog<TValue extends string = string>({
   title,
   items,
   selectedValues,
-  onConfirm,
+  onChange,
   onDismiss,
   multiple = true,
   testID,
   onItemAction
-}: PickerDialogProps<TValue>): React.JSX.Element {  const { t } = useTranslation("common");  const [draftSelectedValues, setDraftSelectedValues] = useState<TValue[]>(selectedValues);
-
-  useEffect(() => {
-    if (visible) {
-      setDraftSelectedValues(selectedValues);
-    }
-  }, [selectedValues, visible]);
-
-  const selectedSet = useMemo(() => new Set(draftSelectedValues), [draftSelectedValues]);
+}: PickerDialogProps<TValue>): React.JSX.Element {
+  const { t } = useTranslation("common");
+  const selectedSet = useMemo(() => new Set(selectedValues), [selectedValues]);
 
   const toggleValue = (value: TValue): void => {
     if (!multiple) {
-      setDraftSelectedValues([value]);
+      onChange([value]);
       return;
     }
 
-    setDraftSelectedValues((previous) =>
-      previous.includes(value) ? previous.filter((current) => current !== value) : [...previous, value]
-    );
+    onChange(selectedSet.has(value) ? selectedValues.filter((current) => current !== value) : [...selectedValues, value]);
   };
 
   return (
@@ -65,6 +56,7 @@ export function PickerDialog<TValue extends string = string>({
       title={title}
       testID={testID}
       onDismiss={onDismiss}
+      closeLabel={t("close", { defaultValue: "Close" })}
       content={
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {items.length === 0 ? (
@@ -129,14 +121,6 @@ export function PickerDialog<TValue extends string = string>({
           })}
         </ScrollView>
       }
-      actions={[
-        <Button key="cancel" onPress={onDismiss}>
-          {t("cancel", { defaultValue: "Cancel" })}
-        </Button>,
-        <Button key="confirm" mode="contained" onPress={() => onConfirm(draftSelectedValues)}>
-          {t("ok", { defaultValue: "OK" })}
-        </Button>
-      ]}
     />
   );
 }

@@ -526,10 +526,7 @@ export function SearchNeedsScreen({
         }))}
         selectedValues={selectedCampaignIds}
         onDismiss={() => setShowCampaignsDialog(false)}
-        onConfirm={(nextSelectedCampaignIds) => {
-          setSelectedCampaignIds(nextSelectedCampaignIds);
-          setShowCampaignsDialog(false);
-        }}
+        onChange={setSelectedCampaignIds}
         {...(onOpenCampaign ? { onItemAction: (item: { value: string }) => onOpenCampaign(item.value) } : {})}
         testID="needs-campaign-filter-dialog"
       />

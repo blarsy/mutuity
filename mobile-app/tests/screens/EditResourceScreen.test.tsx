@@ -112,6 +112,11 @@ describe("EditResourceScreen", () => {
       const dialog = await screen.findByTestId("resource-campaign-dialog");
       expect(within(dialog).getByText("Another drive")).toBeTruthy();
       expect(within(dialog).queryByText("No campaign")).toBeNull();
+      fireEvent.press(within(dialog).getByText("Another drive"));
+      expect(within(dialog).getByRole("radio", { name: "Another drive" }).props.accessibilityState.checked).toBe(true);
+      fireEvent.press(within(dialog).getByRole("button", { name: "Close" }));
+      fireEvent.press(screen.getByRole("button", { name: /Campaign \(optional\)/ }));
+      expect(within(await screen.findByTestId("resource-campaign-dialog")).getByRole("radio", { name: "Another drive" }).props.accessibilityState.checked).toBe(true);
     });
   });
 
@@ -249,7 +254,8 @@ describe("EditResourceScreen", () => {
     fireEvent.press(screen.getByRole("button", { name: /Categories/ }));
     fireEvent.press(await screen.findByText("Decoration"));
     fireEvent.press(screen.getByText("Transport"));
-    fireEvent.press(screen.getByText("OK"));
+    expect(screen.getByTestId("resource-categories-dialog")).toBeTruthy();
+    fireEvent.press(within(screen.getByTestId("resource-categories-dialog")).getByRole("button", { name: "Close" }));
 
     expect(screen.getByTestId("selected-resource-category-1")).toBeTruthy();
     expect(screen.getByTestId("selected-resource-category-2")).toBeTruthy();

@@ -24,8 +24,7 @@ export function useCampaignListingRules(relation: CampaignListingRelation | null
       Date.parse(relation.campaignByCampaignId?.endAt ?? "")
     ].filter((boundary) => boundary > clock).sort((a, b) => a - b)[0];
     if (nextBoundary === undefined) return;
-    // Update only at lifecycle boundaries, not on a ticking interval that would
-    // reset an open PickerDialog's draft selection on every parent render.
+    // Update only at lifecycle boundaries rather than on a ticking interval.
     const timer = setTimeout(() => setBoundaryRevision((revision) => revision + 1), Math.min(nextBoundary - clock + 1, 2147483647));
     return () => clearTimeout(timer);
   }, [relation, now]);

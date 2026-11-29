@@ -484,10 +484,7 @@ export function EditResourceScreen({
         items={categoryItems}
         selectedValues={selectedCategoryCodes}
         onDismiss={() => setShowCategoriesDialog(false)}
-        onConfirm={(nextSelectedCategoryCodes) => {
-          setSelectedCategoryCodes(nextSelectedCategoryCodes);
-          setShowCategoriesDialog(false);
-        }}
+        onChange={setSelectedCategoryCodes}
         testID="resource-categories-dialog"
       />
 
@@ -509,10 +506,9 @@ export function EditResourceScreen({
         selectedValues={[campaignId]}
         multiple={false}
         onDismiss={() => setShowCampaignDialog(false)}
-        onConfirm={(values) => {
+        onChange={(values) => {
           const nextId = values[0] ?? "";
           if (!saving && campaignRules.canSwitch && (!campaignRules.requiresCampaign || nextId)) setCampaignId(nextId);
-          setShowCampaignDialog(false);
         }}
         {...(onOpenCampaign ? { onItemAction: (item: { value: string }) => onOpenCampaign(item.value) } : {})}
         testID="resource-campaign-dialog"

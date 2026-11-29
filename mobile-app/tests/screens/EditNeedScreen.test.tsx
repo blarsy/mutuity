@@ -110,6 +110,11 @@ describe("EditNeedScreen", () => {
       const dialog = await screen.findByTestId("need-campaign-dialog");
       expect(within(dialog).getByText("Another drive")).toBeTruthy();
       expect(within(dialog).queryByText("No campaign")).toBeNull();
+      fireEvent.press(within(dialog).getByText("Another drive"));
+      expect(within(dialog).getByRole("radio", { name: "Another drive" }).props.accessibilityState.checked).toBe(true);
+      fireEvent.press(within(dialog).getByRole("button", { name: "Close" }));
+      fireEvent.press(screen.getByRole("button", { name: /Campaign \(optional\)/ }));
+      expect(within(await screen.findByTestId("need-campaign-dialog")).getByRole("radio", { name: "Another drive" }).props.accessibilityState.checked).toBe(true);
     });
   });
 

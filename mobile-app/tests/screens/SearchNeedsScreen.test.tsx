@@ -51,7 +51,7 @@ describe("remote needs search", () => {
     fireEvent.press(view.getByLabelText("Hide claimed needs"));
     fireEvent.press(view.getByTestId("needs-campaign-filter-button"));
     fireEvent.press(view.getByText("B"));
-    fireEvent.press(view.getByText("OK"));
+    expect(view.getByTestId("needs-campaign-filter-dialog")).toBeTruthy();
     await waitFor(() => expect(view.queryByTestId("need-card-two")).toBeNull());
     expect(view.getByTestId("need-card-one")).toBeTruthy();
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 600)); });

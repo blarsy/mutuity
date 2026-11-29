@@ -28,8 +28,8 @@ jest.mock("../../src/components/primitives", () => {
     ScreenContainer: ({ children }: { children: React.ReactNode }) => React.createElement(View, null, children),
     AppSegmentedButtons: () => null,
     FormTextInput: (props: object) => React.createElement(TextInput, props),
-    PickerDialog: ({ visible, title, onConfirm }: { visible: boolean; title: string; onConfirm: (values: string[]) => void }) =>
-      visible ? React.createElement(Pressable, { onPress: () => onConfirm([title === "Categories" ? "Food" : "campaign-1"]) }, React.createElement(Text, null, `Select ${title}`)) : null,
+    PickerDialog: ({ visible, title, onChange }: { visible: boolean; title: string; onChange: (values: string[]) => void }) =>
+      visible ? React.createElement(Pressable, { onPress: () => onChange([title === "Categories" ? "Food" : "campaign-1"]) }, React.createElement(Text, null, `Select ${title}`)) : null,
     ProximityLocationEditor: ({ onChange }: { onChange: (value: object | null) => void }) =>
       React.createElement(View, null,
         React.createElement(Pressable, { onPress: () => onChange({ label: "Paris", latitude: 48.85, longitude: 2.35 }) }, React.createElement(Text, null, "Set Paris")),
