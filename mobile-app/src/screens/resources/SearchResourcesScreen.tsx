@@ -121,7 +121,7 @@ export function SearchResourcesScreen({
     currentAccountId, defaultLocationLabel, t("currentLocationLabel", { defaultValue: "Current location" })
   );
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategoryCodes, setSelectedCategoryCodes] = useState<string[]>([]);
   const [distanceFilter, setDistanceFilter] = useState(String(DEFAULT_SEARCH_DISTANCE_KM));
   const [excludeUnlocated, setExcludeUnlocated] = useState(false);
   const [natureOptions, setNatureOptions] = useState({ isProduct: false, isService: false });
@@ -179,10 +179,11 @@ export function SearchResourcesScreen({
   const searchLongitude = hasReferenceLocation ? longitude : undefined;
   const searchDistance = hasReferenceLocation ? distanceKmValue : DEFAULT_SEARCH_DISTANCE_KM;
 
-  // Only server-side inputs belong in this snapshot: picker changes must not restart a request.
+  // Campaign selections remain local; category selections are applied by the server before its result limit.
   const remoteFilters = useMemo(
     () => ({
       searchTerm,
+      categoryCodes: selectedCategoryCodes.map(Number),
       hasReferenceLocation,
       latitude: searchLatitude,
       longitude: searchLongitude,
@@ -201,6 +202,7 @@ export function SearchResourcesScreen({
       natureOptions.isProduct,
       natureOptions.isService,
       searchTerm,
+      selectedCategoryCodes,
       transportOptions.canBeTakenAway,
       transportOptions.canBeDelivered
     ]
@@ -226,6 +228,8 @@ export function SearchResourcesScreen({
       return;
     }
 
+    if (latestFiltersRef.current !== debouncedFilters) return;
+
     const currentRequestId = requestIdRef.current + 1;
     requestIdRef.current = currentRequestId;
 
@@ -235,6 +239,7 @@ export function SearchResourcesScreen({
     try {
       const nextResources = await fetchSearchResources({
         searchTerm: debouncedFilters.searchTerm,
+        categoryCodes: debouncedFilters.categoryCodes,
         hasReferenceLocation: debouncedFilters.hasReferenceLocation,
         referenceLocation: debouncedFilters.hasReferenceLocation
           ? { latitude: debouncedFilters.latitude!, longitude: debouncedFilters.longitude! }
@@ -291,8 +296,6 @@ export function SearchResourcesScreen({
     return sourceResources.filter((resource) => {
       const searchableText = `${resource.title} ${resource.description}`.toLowerCase();
       const matchesSearch = !hasInjectedResources || normalizedSearch.length === 0 || searchableText.includes(normalizedSearch);
-      const matchesCategory =
-        selectedCategories.length === 0 || selectedCategories.includes(resource.category);
       const matchesDistance =
         !filters.hasReferenceLocation || !hasDistanceFilter || resource.distanceKm <= maxDistance;
       const matchesUnlocated = !excludeUnlocated || resource.located;
@@ -310,11 +313,10 @@ export function SearchResourcesScreen({
         (filters.exchangeOptions.canBeGifted && resource.canBeGifted);
       const matchesCampaigns =
         selectedCampaignIds.length === 0 ||
-        selectedCampaignIds.every((campaignId) => resource.campaignIds.includes(campaignId));
+        selectedCampaignIds.some((campaignId) => resource.campaignIds.includes(campaignId));
 
       return (
         matchesSearch &&
-        matchesCategory &&
         matchesDistance &&
         matchesUnlocated &&
         matchesNature &&
@@ -329,7 +331,6 @@ export function SearchResourcesScreen({
     hasInjectedResources,
     resultFilters,
     selectedCampaignIds,
-    selectedCategories,
     sourceResources
   ]);
 
@@ -347,7 +348,7 @@ export function SearchResourcesScreen({
 
   const clearFilters = (): void => {
     setSearchTerm("");
-    setSelectedCategories([]);
+    setSelectedCategoryCodes([]);
     setDistanceFilter(String(DEFAULT_SEARCH_DISTANCE_KM));
     setExcludeUnlocated(false);
     setNatureOptions({ isProduct: false, isService: false });
@@ -408,7 +409,7 @@ export function SearchResourcesScreen({
             <View style={styles.accordionHeader}>
               <View>
                 <Text variant="titleSmall">{t("categoriesTitle", { defaultValue: "Categories" })}</Text>
-                {selectedCategories.length === 0 &&
+                {selectedCategoryCodes.length === 0 &&
                   <Text variant="bodySmall" style={styles.accordionSubtitle}>
                       {t("allCategoriesLabel", { defaultValue: "All categories" })}
                   </Text>
@@ -418,17 +419,17 @@ export function SearchResourcesScreen({
             </View>
           </Pressable>
 
-          {selectedCategories.length > 0 ? (
+          {selectedCategoryCodes.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-              {selectedCategories.map((category) => (
+              {selectedCategoryCodes.map((categoryCode) => (
                 <Chip
-                  key={category}
+                  key={categoryCode}
                   mode="outlined"
                   onClose={() =>
-                    setSelectedCategories((previous) => previous.filter((value) => value !== category))
+                    setSelectedCategoryCodes((previous) => previous.filter((value) => value !== categoryCode))
                   }
                 >
-                  {category}
+                  {categoryOptions.find((category) => String(category.code) === categoryCode)?.label ?? categoryCode}
                 </Chip>
               ))}
             </ScrollView>
@@ -641,10 +642,10 @@ export function SearchResourcesScreen({
       <PickerDialog
         visible={showCategoriesDialog}
         title={t("categoriesTitle", { defaultValue: "Categories" })}
-        items={categoryOptions.map((category) => ({ value: category.label, label: category.label }))}
-        selectedValues={selectedCategories}
+        items={categoryOptions.map((category) => ({ value: String(category.code), label: category.label }))}
+        selectedValues={selectedCategoryCodes}
         onDismiss={() => setShowCategoriesDialog(false)}
-        onChange={setSelectedCategories}
+        onChange={setSelectedCategoryCodes}
       />
 
       <PickerDialog

@@ -385,11 +385,16 @@ export function ResourceDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <NavigationBackHeader
-        onBack={onBack}
-        accessibilityLabel={t("backLabel", { defaultValue: "Back" })}
-      />
+    <View style={styles.root}>
+      {onBack ? (
+        <View style={styles.backHeader}>
+          <NavigationBackHeader
+            onBack={onBack}
+            accessibilityLabel={t("backLabel", { defaultValue: "Back" })}
+          />
+        </View>
+      ) : null}
+      <ScrollView testID="resource-detail-scroll" contentContainerStyle={[styles.content, onBack && styles.contentBelowHeader]}>
 
       <View style={styles.bodyContent}>
       <Text accessibilityRole="header" variant="bodyMedium" style={styles.listingTitle}>{resolvedResource.title}</Text>
@@ -694,7 +699,8 @@ export function ResourceDetailScreen({
         {t("bidCreationSuccessMessage", { defaultValue: "Your bid has been sent." })}
       </Snackbar>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -724,6 +730,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingTop: 6,
     paddingBottom: 24
+  },
+  backHeader: {
+    paddingHorizontal: 10,
+    paddingTop: 6
+  },
+  contentBelowHeader: {
+    paddingTop: 0
   },
   bodyContent: {
     marginTop: 4,

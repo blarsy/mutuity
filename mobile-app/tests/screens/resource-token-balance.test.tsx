@@ -30,6 +30,18 @@ beforeEach(() => {
   (submitResourceBid as jest.Mock).mockResolvedValue(undefined);
 });
 
+it("keeps the back button outside the scrolling content", () => {
+  const onBack = jest.fn();
+  const screen = render(<ResourceDetailScreen {...props} onBack={onBack} />, { wrapper });
+  const scroll = screen.getByTestId("resource-detail-scroll");
+
+  expect(within(scroll).queryByLabelText("Back")).toBeNull();
+  expect(within(scroll).getByText(resource.title)).toBeTruthy();
+  fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 200 } } });
+  fireEvent.press(screen.getByLabelText("Back"));
+  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
 it("subscribes only while the bid dialog is open and validates the latest hook balance", async () => {
   const screen = render(<ResourceDetailScreen {...props} />, { wrapper });
   expect(useTokenBalance).toHaveBeenLastCalledWith("bidder", false);

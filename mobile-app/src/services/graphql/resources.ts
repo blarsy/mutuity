@@ -91,6 +91,7 @@ function resolveCreatorDisplayName(
 
 export interface SearchResourcesFilters {
   searchTerm: string;
+  categoryCodes?: number[];
   hasReferenceLocation: boolean;
   referenceLocation?: { latitude: number; longitude: number } | null;
   distanceKm: number;
@@ -387,6 +388,10 @@ export function buildSearchResourcesVariables(filters: SearchResourcesFilters): 
 
   if (normalizedSearchTerm.length > 0) {
     variables.searchText = normalizedSearchTerm;
+  }
+
+  if (filters.categoryCodes?.length) {
+    variables.categoryCodes = filters.categoryCodes;
   }
 
   if (filters.hasReferenceLocation) {

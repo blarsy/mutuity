@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -50,6 +50,24 @@ const need: NeedDetailItem = {
 describe("NeedDetailScreen", () => {
   beforeEach(() => {
     mockClaimNeedById.mockReset();
+  });
+
+  it("keeps the back button outside the scrolling content", () => {
+    const onBack = jest.fn();
+    const screen = render(
+      <SafeAreaProvider>
+        <PaperProvider>
+          <NeedDetailScreen needId={need.id} need={need} onBack={onBack} />
+        </PaperProvider>
+      </SafeAreaProvider>
+    );
+
+    const scroll = screen.getByTestId("need-detail-scroll");
+    expect(within(scroll).queryByLabelText("Back")).toBeNull();
+    expect(within(scroll).getByText(need.title)).toBeTruthy();
+    fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 200 } } });
+    fireEvent.press(screen.getByLabelText("Back"));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("shows public need information and opens the creator profile", () => {

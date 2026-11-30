@@ -80,6 +80,7 @@ export const SEARCH_RESOURCES_QUERY = gql`
     $latitude: BigFloat
     $longitude: BigFloat
     $searchText: String
+    $categoryCodes: [Int]
     $favorLocalResources: Boolean
     $maxDistanceKm: BigFloat
     $isProduct: TriStateFilter
@@ -95,6 +96,7 @@ export const SEARCH_RESOURCES_QUERY = gql`
       latitude: $latitude
       longitude: $longitude
       searchText: $searchText
+      categoryCodes: $categoryCodes
       favorLocalResources: $favorLocalResources
       maxDistanceKm: $maxDistanceKm
       isProduct: $isProduct

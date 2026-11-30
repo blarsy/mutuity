@@ -38,7 +38,10 @@ jest.mock("../../src/components/primitives", () => {
     AppSegmentedButtons: () => null,
     FormTextInput: (props: object) => React.createElement(TextInput, props),
     PickerDialog: ({ visible, title, onChange }: { visible: boolean; title: string; onChange: (values: string[]) => void }) =>
-      visible ? React.createElement(Pressable, { onPress: () => onChange([title === "Categories" ? "Food" : "campaign-1"]) }, React.createElement(Text, null, `Select ${title}`)) : null,
+      visible ? React.createElement(View, null,
+        React.createElement(Pressable, { onPress: () => onChange(title === "Categories" ? ["3"] : ["campaign-1", "campaign-2"]) }, React.createElement(Text, null, `Select ${title}`)),
+        title === "Categories" ? React.createElement(Pressable, { onPress: () => onChange(["3", "4"]) }, React.createElement(Text, null, "Select multiple categories")) : null,
+        title === "Categories" ? React.createElement(Pressable, { onPress: () => onChange([]) }, React.createElement(Text, null, "Clear categories")) : null) : null,
     ProximityLocationEditor: ({ onChange }: { onChange: (value: object | null) => void }) =>
       React.createElement(View, null,
         React.createElement(Pressable, { onPress: () => onChange({ label: "Paris", latitude: 48.85, longitude: 2.35 }) }, React.createElement(Text, null, "Set Paris")),
@@ -62,7 +65,7 @@ const item = (id: string, overrides: Partial<SearchResourceItem> = {}): SearchRe
   ...overrides
 });
 const mockFetch = jest.mocked(fetchSearchResources);
-const renderScreen = () => render(<PaperProvider><SearchResourcesScreen campaignOptions={[]} categoryOptions={[]} /></PaperProvider>);
+const renderScreen = () => render(<PaperProvider><SearchResourcesScreen campaignOptions={[]} categoryOptions={[{ code: 3, label: "Food", labelFr: "Alimentation" }, { code: 4, label: "Garden", labelFr: "Jardin" }]} /></PaperProvider>);
 const flush = async () => { await act(async () => { await Promise.resolve(); }); };
 const debounce = async () => { await act(async () => { jest.advanceTimersByTime(500); }); };
 
@@ -76,10 +79,15 @@ describe("SearchResourcesScreen remote search", () => {
   });
   afterEach(() => { jest.useRealTimers(); });
 
-  it("filters categories, campaigns and unlocated resources without remote requests", async () => {
-    mockFetch.mockResolvedValue([
+  it("sends categories to the server and matches any selected campaign", async () => {
+    mockFetch.mockResolvedValueOnce([
       item("Food result"),
       item("Other result", { category: "Other" }),
+      item("No campaign", { campaignIds: [] }),
+      item("Unlocated", { located: false })
+    ]).mockResolvedValueOnce([
+      item("Food result"),
+      item("Second campaign", { category: "Other", campaignIds: ["campaign-2"] }),
       item("No campaign", { campaignIds: [] }),
       item("Unlocated", { located: false })
     ]);
@@ -88,17 +96,21 @@ describe("SearchResourcesScreen remote search", () => {
     expect(screen.getByText("Other result")).toBeTruthy();
     fireEvent.press(screen.getByText("Categories"));
     fireEvent.press(screen.getByText("Select Categories"));
+    expect(screen.getByText("Other result")).toBeTruthy();
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ categoryCodes: [3] }));
     expect(screen.queryByText("Other result")).toBeNull();
     fireEvent.press(screen.getByText("Campaigns"));
     fireEvent.press(screen.getByText("Select Campaigns"));
     expect(screen.queryByText("No campaign")).toBeNull();
+    expect(screen.getByText("Second campaign")).toBeTruthy();
     expect(screen.getByText("Unlocated")).toBeTruthy();
     fireEvent.press(screen.getByText("Proximity"));
     fireEvent.press(screen.getByText("Exclude unlocated resources"));
     expect(screen.queryByText("Unlocated")).toBeNull();
     await debounce();
     expect(screen.getByText("Food result")).toBeTruthy();
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
   it("keeps results on refresh, ignores stale responses during debounce and out of order, and recovers from refresh errors", async () => {
@@ -128,17 +140,34 @@ describe("SearchResourcesScreen remote search", () => {
     expect(screen.getByText("We could not load resources.")).toBeTruthy();
   });
 
-  it("applies client filters to an in-flight response without invalidating it", async () => {
+  it("invalidates an in-flight response when categories change", async () => {
     const pending = deferred<SearchResourceItem[]>();
-    mockFetch.mockReturnValueOnce(pending.promise);
+    mockFetch.mockReturnValueOnce(pending.promise).mockResolvedValueOnce([item("Matched second category", { category: "Other" })]);
     const screen = renderScreen();
     fireEvent.press(screen.getByText("Categories"));
     fireEvent.press(screen.getByText("Select Categories"));
-    await debounce();
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    await act(async () => { pending.resolve([item("Food result"), item("Other result", { category: "Other" })]); await pending.promise; });
-    expect(screen.getByText("Food result")).toBeTruthy();
-    expect(screen.queryByText("Other result")).toBeNull();
+    await act(async () => { pending.resolve([item("Stale")]); await pending.promise; });
+    expect(screen.queryByText("Stale")).toBeNull();
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ categoryCodes: [3] }));
+    expect(screen.getByText("Matched second category")).toBeTruthy();
+  });
+
+  it("debounces multiple category codes and clearing them back to an unfiltered request", async () => {
+    mockFetch.mockResolvedValue([]);
+    const screen = renderScreen();
+    await flush();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ categoryCodes: [] }));
+    fireEvent.press(screen.getByText("Categories"));
+    fireEvent.press(screen.getByText("Select Categories"));
+    fireEvent.press(screen.getByText("Select multiple categories"));
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ categoryCodes: [3, 4] }));
+    fireEvent.press(screen.getByText("Clear categories"));
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ categoryCodes: [] }));
   });
 
   it("debounces server-side text and option changes into one request", async () => {

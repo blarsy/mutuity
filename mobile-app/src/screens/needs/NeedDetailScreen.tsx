@@ -202,8 +202,13 @@ export function NeedDetailScreen({
   ].filter((value): value is string => value !== null);
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content} testID="need-detail-screen">
-      <NavigationBackHeader onBack={onBack} accessibilityLabel={t("backLabel", { defaultValue: "Back" })} />
+    <View style={styles.root} testID="need-detail-screen">
+      {onBack ? (
+        <View style={styles.backHeader}>
+          <NavigationBackHeader onBack={onBack} accessibilityLabel={t("backLabel", { defaultValue: "Back" })} />
+        </View>
+      ) : null}
+      <ScrollView testID="need-detail-scroll" contentContainerStyle={[styles.content, onBack && styles.contentBelowHeader]}>
       <View style={styles.bodyContent}>
         <Text accessibilityRole="header" variant="bodyMedium" style={styles.listingTitle}>{resolvedNeed.title}</Text>
 
@@ -391,7 +396,8 @@ export function NeedDetailScreen({
       <Snackbar visible={claimSuccessVisible} onDismiss={() => setClaimSuccessVisible(false)}>
         {t("claimSuccessMessage", { ns: "us2", defaultValue: "Your claim has been submitted." })}
       </Snackbar>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -401,6 +407,8 @@ const styles = StyleSheet.create({
   stateText: { textAlign: "center", fontFamily: appFontFamilies.general },
   root: { flex: 1, backgroundColor: "#ffffff" },
   content: { paddingHorizontal: 10, paddingTop: 6, paddingBottom: 24 },
+  backHeader: { paddingHorizontal: 10, paddingTop: 6 },
+  contentBelowHeader: { paddingTop: 0 },
   bodyContent: { marginTop: 4, gap: 10 },
   galleryFrame: { position: "relative" },
   gallerySlide: { alignItems: "center", justifyContent: "center" },
