@@ -14,7 +14,6 @@ import {
   FormTextInput,
   PickerDialog,
   ProximityLocationEditor,
-  type ProximityLocationValue,
   ScreenContainer
 } from "../../components/primitives";
 import { EmptyState } from "../../components/state/EmptyState";
@@ -29,9 +28,9 @@ import {
   type ResourceCategoryItem
 } from "../../services/graphql/resources";
 import { designTokens } from "../../theme/tokens";
+import { DEFAULT_SEARCH_DISTANCE_KM, useSearchReferenceLocation } from "../../services/location/useSearchReferenceLocation";
 
 const MAX_DISTANCE_KM = 50;
-const DEFAULT_LOCATION_COORDINATES = { latitude: 50.6072, longitude: 3.3889 };
 
 interface ProximityOptionRowProps {
   title: string;
@@ -118,9 +117,12 @@ export function SearchResourcesScreen({
 }: SearchResourcesScreenProps): React.JSX.Element {
   const { t } = useTranslation();
   const defaultLocationLabel = t("locationDefault", { defaultValue: "Tournai center" });
+  const { referenceLocation, setReferenceLocation, resetReferenceLocation } = useSearchReferenceLocation(
+    currentAccountId, defaultLocationLabel, t("currentLocationLabel", { defaultValue: "Current location" })
+  );
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [distanceFilter, setDistanceFilter] = useState("10");
+  const [distanceFilter, setDistanceFilter] = useState(String(DEFAULT_SEARCH_DISTANCE_KM));
   const [excludeUnlocated, setExcludeUnlocated] = useState(false);
   const [natureOptions, setNatureOptions] = useState({ isProduct: false, isService: false });
   const [transportOptions, setTransportOptions] = useState({ canBeTakenAway: false, canBeDelivered: false });
@@ -134,10 +136,6 @@ export function SearchResourcesScreen({
   const [categoryOptions, setCategoryOptions] = useState<ResourceCategoryItem[]>(injectedCategoryOptions ?? []);
   const [remoteLoading, setRemoteLoading] = useState(false);
   const [remoteErrorMessage, setRemoteErrorMessage] = useState<string | null>(null);
-  const [referenceLocation, setReferenceLocation] = useState<ProximityLocationValue | null>({
-    label: defaultLocationLabel,
-    ...DEFAULT_LOCATION_COORDINATES
-  });
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
   const requestIdRef = useRef(0);
 
@@ -168,7 +166,7 @@ export function SearchResourcesScreen({
   const distanceKmValue = useMemo(() => {
     const parsed = Number.parseFloat(distanceFilter);
     if (!Number.isFinite(parsed)) {
-      return 10;
+      return DEFAULT_SEARCH_DISTANCE_KM;
     }
     return Math.max(1, Math.min(MAX_DISTANCE_KM, parsed));
   }, [distanceFilter]);
@@ -179,7 +177,7 @@ export function SearchResourcesScreen({
   const unresolvedLocation = referenceLocation !== null && !hasReferenceLocation;
   const searchLatitude = hasReferenceLocation ? latitude : undefined;
   const searchLongitude = hasReferenceLocation ? longitude : undefined;
-  const searchDistance = hasReferenceLocation ? distanceKmValue : 10;
+  const searchDistance = hasReferenceLocation ? distanceKmValue : DEFAULT_SEARCH_DISTANCE_KM;
 
   // Only server-side inputs belong in this snapshot: picker changes must not restart a request.
   const remoteFilters = useMemo(
@@ -350,12 +348,12 @@ export function SearchResourcesScreen({
   const clearFilters = (): void => {
     setSearchTerm("");
     setSelectedCategories([]);
-    setDistanceFilter("10");
+    setDistanceFilter(String(DEFAULT_SEARCH_DISTANCE_KM));
     setExcludeUnlocated(false);
     setNatureOptions({ isProduct: false, isService: false });
     setTransportOptions({ canBeTakenAway: false, canBeDelivered: false });
     setExchangeOptions({ canBeExchanged: false, canBeGifted: false });
-    setReferenceLocation({ label: defaultLocationLabel, ...DEFAULT_LOCATION_COORDINATES });
+    resetReferenceLocation();
     setSelectedCampaignIds([]);
   };
 

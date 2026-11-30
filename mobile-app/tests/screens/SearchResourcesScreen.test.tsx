@@ -1,9 +1,18 @@
 import React from "react";
 import { act, fireEvent, render } from "@testing-library/react-native";
 import { PaperProvider } from "react-native-paper";
+import * as ExpoLocation from "expo-location";
 
 import { SearchResourcesScreen, type SearchResourceItem } from "../../src/screens/resources/SearchResourcesScreen";
 import { fetchSearchResources } from "../../src/services/graphql/resources";
+import { fetchMyProfile } from "../../src/services/graphql/profile";
+
+jest.mock("expo-location", () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn()
+}));
+jest.mock("../../src/services/graphql/profile", () => ({ fetchMyProfile: jest.fn() }));
 
 jest.mock("react-i18next", () => {
   const t = (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key;
@@ -58,7 +67,13 @@ const flush = async () => { await act(async () => { await Promise.resolve(); });
 const debounce = async () => { await act(async () => { jest.advanceTimersByTime(500); }); };
 
 describe("SearchResourcesScreen remote search", () => {
-  beforeEach(() => { jest.useFakeTimers(); mockFetch.mockReset(); });
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockFetch.mockReset();
+    jest.mocked(fetchMyProfile).mockReset().mockResolvedValue(null);
+    jest.mocked(ExpoLocation.requestForegroundPermissionsAsync).mockReset().mockResolvedValue({ granted: false } as never);
+    jest.mocked(ExpoLocation.getCurrentPositionAsync).mockReset();
+  });
   afterEach(() => { jest.useRealTimers(); });
 
   it("filters categories, campaigns and unlocated resources without remote requests", async () => {
@@ -153,7 +168,7 @@ describe("SearchResourcesScreen remote search", () => {
     mockFetch.mockResolvedValue([]);
     const screen = renderScreen();
     await flush();
-    expect(mockFetch.mock.calls[0]?.[0]).toMatchObject({ hasReferenceLocation: true, referenceLocation: { latitude: 50.6072, longitude: 3.3889 }, distanceKm: 10 });
+    expect(mockFetch.mock.calls[0]?.[0]).toMatchObject({ hasReferenceLocation: true, referenceLocation: { latitude: 50.6072, longitude: 3.3889 }, distanceKm: 50 });
     fireEvent.press(screen.getByText("Proximity"));
     fireEvent.press(screen.getByText("Set Paris"));
     await debounce();
@@ -166,5 +181,32 @@ describe("SearchResourcesScreen remote search", () => {
     await debounce();
     expect(mockFetch).toHaveBeenCalledTimes(3);
     expect(mockFetch.mock.calls[2]?.[0]).toMatchObject({ hasReferenceLocation: false, referenceLocation: null });
+  });
+
+  it("searches from the device before the account and returns to it when filters are cleared", async () => {
+    mockFetch.mockResolvedValue([]);
+    jest.mocked(fetchMyProfile).mockResolvedValue({ location: { label: "Home", latitude: 51, longitude: 4 } } as never);
+    jest.mocked(ExpoLocation.requestForegroundPermissionsAsync).mockResolvedValue({ granted: true } as never);
+    jest.mocked(ExpoLocation.getCurrentPositionAsync).mockResolvedValue({ coords: { latitude: 48, longitude: 2 } } as never);
+    const screen = render(<PaperProvider><SearchResourcesScreen currentAccountId="a" campaignOptions={[]} categoryOptions={[]} /></PaperProvider>);
+    await flush();
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 48, longitude: 2 }, distanceKm: 50 }));
+    fireEvent.press(screen.getByText("Proximity"));
+    fireEvent.press(screen.getByText("Set Paris"));
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 48.85, longitude: 2.35 } }));
+    fireEvent.press(screen.getByLabelText("Clear filters"));
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 48, longitude: 2 }, distanceKm: 50 }));
+  });
+
+  it("uses the account location when device permission is denied", async () => {
+    mockFetch.mockResolvedValue([]);
+    jest.mocked(fetchMyProfile).mockResolvedValue({ location: { label: "Home", latitude: 51, longitude: 4 } } as never);
+    render(<PaperProvider><SearchResourcesScreen currentAccountId="a" campaignOptions={[]} categoryOptions={[]} /></PaperProvider>);
+    await flush();
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 51, longitude: 4 }, distanceKm: 50 }));
   });
 });

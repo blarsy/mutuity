@@ -138,16 +138,13 @@ describe("US2 search needs acceptance", () => {
     fireEvent.press(screen.getByTestId("needs-campaign-filter-button"));
     await waitFor(() => expect(screen.getByText("Education")).toBeTruthy());
     fireEvent.press(screen.getByText("Education"));
-    fireEvent.press(screen.getByText("OK"));
 
     await waitFor(() => {
       expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
       expect(screen.queryByTestId("need-card-need-urgent")).toBeNull();
     });
 
-    fireEvent.press(screen.getByTestId("needs-campaign-filter-button"));
     fireEvent.press(screen.getByText("Mobility"));
-    fireEvent.press(screen.getByText("OK"));
 
     await waitFor(() => {
       expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();

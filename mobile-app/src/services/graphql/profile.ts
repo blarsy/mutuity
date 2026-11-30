@@ -170,14 +170,21 @@ function normalizePublicNeeds(value: unknown): PublicProfileNeed[] {
     .filter((need): need is PublicProfileNeed => need !== null);
 }
 
+function parseCoordinate(value: unknown): number | undefined {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function toProfileRecord(
   account: Pick<NonNullable<AccountProfileQueryResult["accountById"]>, "id" | "displayName" | "avatarUrl" | "location" | "latitude" | "longitude" | "bio" | "preferredLanguage" | "profileLinks">,
   allResources: unknown = [],
   allNeeds: unknown = []
 ): MyProfileRecord {
-  const locationLabel = account.location ?? "";
-  const latitude = typeof account.latitude === "number" ? account.latitude : undefined;
-  const longitude = typeof account.longitude === "number" ? account.longitude : undefined;
+  const latitude = parseCoordinate(account.latitude);
+  const longitude = parseCoordinate(account.longitude);
+  const locationLabel = account.location?.trim() ||
+    (latitude !== undefined && longitude !== undefined ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : "");
 
   return {
     accountId: String(account.id),

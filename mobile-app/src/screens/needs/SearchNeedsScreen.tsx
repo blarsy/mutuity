@@ -9,7 +9,6 @@ import {
   FormTextInput,
   PickerDialog,
   ProximityLocationEditor,
-  type ProximityLocationValue,
   ScreenContainer
 } from "../../components/primitives";
 import { EmptyState } from "../../components/state/EmptyState";
@@ -26,9 +25,9 @@ import {
 import { NeedIntensity } from "../../services/graphql/generated";
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
+import { DEFAULT_SEARCH_DISTANCE_KM, useSearchReferenceLocation } from "../../services/location/useSearchReferenceLocation";
 
 const MAX_DISTANCE_KM = 50;
-const DEFAULT_LOCATION = { latitude: 50.6072, longitude: 3.3889 };
 
 interface ProximityOptionRowProps {
   title: string;
@@ -112,6 +111,9 @@ export function SearchNeedsScreen({
 }: SearchNeedsScreenProps): React.JSX.Element {
   const { t } = useTranslation(["common", "us2"]);
   const defaultLocationLabel = t("locationDefault", { defaultValue: "Tournai center" });
+  const { referenceLocation, setReferenceLocation, resetReferenceLocation } = useSearchReferenceLocation(
+    currentAccountId, defaultLocationLabel, t("currentLocationLabel", { defaultValue: "Current location" })
+  );
   const [searchTerm, setSearchTerm] = useState("");
   const [maxTokenAmount, setMaxTokenAmount] = useState("");
   const [selectedIntensities, setSelectedIntensities] = useState<NeedIntensity[]>([]);
@@ -119,11 +121,8 @@ export function SearchNeedsScreen({
   const [showCampaignsDialog, setShowCampaignsDialog] = useState(false);
   const [hideClaimedNeeds, setHideClaimedNeeds] = useState(false);
   const [showProximity, setShowProximity] = useState(false);
-  const [distanceFilter, setDistanceFilter] = useState("10");
+  const [distanceFilter, setDistanceFilter] = useState(String(DEFAULT_SEARCH_DISTANCE_KM));
   const [excludeUnlocated, setExcludeUnlocated] = useState(false);
-  const [referenceLocation, setReferenceLocation] = useState<ProximityLocationValue | null>({
-    label: defaultLocationLabel, ...DEFAULT_LOCATION
-  });
   const [remoteResult, setRemoteResult] = useState<{ accountId: string | null; needs: NeedItem[] } | null>(null);
   const [campaignOptions, setCampaignOptions] = useState<LinkableCampaignItem[]>(injectedCampaignOptions ?? []);
   const [remoteLoading, setRemoteLoading] = useState(false);
@@ -159,7 +158,7 @@ export function SearchNeedsScreen({
   const distanceKmValue = useMemo(() => {
     const parsed = Number.parseFloat(distanceFilter);
     if (!Number.isFinite(parsed)) {
-      return 10;
+      return DEFAULT_SEARCH_DISTANCE_KM;
     }
     return Math.max(1, Math.min(MAX_DISTANCE_KM, parsed));
   }, [distanceFilter]);
@@ -297,9 +296,9 @@ export function SearchNeedsScreen({
     setSelectedIntensities([]);
     setSelectedCampaignIds([]);
     setHideClaimedNeeds(false);
-    setDistanceFilter("10");
+    setDistanceFilter(String(DEFAULT_SEARCH_DISTANCE_KM));
     setExcludeUnlocated(false);
-    setReferenceLocation({ label: defaultLocationLabel, ...DEFAULT_LOCATION });
+    resetReferenceLocation();
   };
 
   if (resolvedErrorMessage && !hasRemoteResult && !hasInjectedNeeds) {

@@ -1,12 +1,20 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import * as ExpoLocation from "expo-location";
 import { SearchNeedsScreen } from "../../src/screens/needs/SearchNeedsScreen";
 import { fetchSearchNeeds, type NeedItem } from "../../src/services/graphql/needs";
 import { NeedIntensity } from "../../src/services/graphql/generated";
+import { fetchMyProfile } from "../../src/services/graphql/profile";
 import "../../src/i18n";
 
 jest.mock("../../src/services/graphql/needs", () => ({ fetchSearchNeeds: jest.fn() }));
+jest.mock("expo-location", () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn()
+}));
+jest.mock("../../src/services/graphql/profile", () => ({ fetchMyProfile: jest.fn() }));
 jest.mock("../../src/services/graphql/campaigns", () => ({ fetchLinkableCampaigns: jest.fn().mockResolvedValue([]) }));
 jest.mock("../../src/components/primitives/ProximityLocationEditor", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -37,14 +45,19 @@ function screen(accountId: string | null = null) {
 }
 
 describe("remote needs search", () => {
-  beforeEach(() => jest.mocked(fetchSearchNeeds).mockReset());
+  beforeEach(() => {
+    jest.mocked(fetchSearchNeeds).mockReset();
+    jest.mocked(fetchMyProfile).mockReset().mockResolvedValue(null);
+    jest.mocked(ExpoLocation.requestForegroundPermissionsAsync).mockReset().mockResolvedValue({ granted: false } as never);
+    jest.mocked(ExpoLocation.getCurrentPositionAsync).mockReset();
+  });
 
   it("keeps local filters local and recognizes every public campaign", async () => {
     jest.mocked(fetchSearchNeeds).mockResolvedValue([need("one", { campaignIds: ["a", "b"] }), need("two")]);
     const view = screen();
     await waitFor(() => expect(view.getByTestId("need-card-one")).toBeTruthy());
     expect(jest.mocked(fetchSearchNeeds).mock.calls[0]![0]).toMatchObject({
-      referenceLocation: { latitude: 50.6072, longitude: 3.3889 }, distanceKm: 10
+      referenceLocation: { latitude: 50.6072, longitude: 3.3889 }, distanceKm: 50
     });
     fireEvent.changeText(view.getByLabelText("Max Tope amount"), "20");
     fireEvent.press(view.getByTestId("need-intensity-chip-sharing"));
@@ -98,7 +111,7 @@ describe("remote needs search", () => {
     expect(view.queryByTestId("need-card-stale")).toBeNull();
     await waitFor(() => expect(view.getByTestId("need-card-other")).toBeTruthy(), { timeout: 2000 });
     expect(jest.mocked(fetchSearchNeeds).mock.calls[1]![0]).toMatchObject({
-      referenceLocation: { latitude: 48, longitude: 2 }, distanceKm: 10
+      referenceLocation: { latitude: 48, longitude: 2 }, distanceKm: 50
     });
     fireEvent.press(view.getByText("Clear location"));
     await waitFor(() => expect(view.getByTestId("need-card-fallback")).toBeTruthy(), { timeout: 2000 });
@@ -121,5 +134,26 @@ describe("remote needs search", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 600)); });
     expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
     expect(view.getByTestId("need-card-initial")).toBeTruthy();
+  });
+
+  it("uses device coordinates in preference to the account, and an explicit choice in preference to both", async () => {
+    jest.mocked(fetchSearchNeeds).mockResolvedValue([]);
+    jest.mocked(fetchMyProfile).mockResolvedValue({ location: { label: "Home", latitude: 51, longitude: 4 } } as never);
+    jest.mocked(ExpoLocation.requestForegroundPermissionsAsync).mockResolvedValue({ granted: true } as never);
+    jest.mocked(ExpoLocation.getCurrentPositionAsync).mockResolvedValue({ coords: { latitude: 49, longitude: 3 } } as never);
+    const view = screen("a");
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 49, longitude: 3 }, distanceKm: 50 })), { timeout: 2000 });
+    fireEvent.press(view.getByText("Proximity"));
+    fireEvent.press(view.getByText("Choose other"));
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 48, longitude: 2 }, distanceKm: 50 })), { timeout: 2000 });
+    fireEvent.press(view.getByLabelText("Clear filters"));
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 49, longitude: 3 }, distanceKm: 50 })), { timeout: 2000 });
+  });
+
+  it("uses the account location if device location is unavailable", async () => {
+    jest.mocked(fetchSearchNeeds).mockResolvedValue([]);
+    jest.mocked(fetchMyProfile).mockResolvedValue({ location: { label: "Home", latitude: 51, longitude: 4 } } as never);
+    screen("a");
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 51, longitude: 4 }, distanceKm: 50 })), { timeout: 2000 });
   });
 });
