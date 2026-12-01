@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import ChatIcon from "../../assets/img/CHAT.svg";
 
 import { NavigationBackHeader, FormTextInput, ThemedDialog } from "../../components/primitives";
+import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { TokenAmount } from "../../components/TokenAmount";
 import { TokenBalanceInfo } from "../../components/contribution/TokenBalanceInfo";
 import { submitResourceBid } from "../../services/graphql/bids";
@@ -325,6 +326,7 @@ export function ResourceDetailScreen({
 
   if (resolvedLoading) {
     return (
+      <EdgeSwipeBack onBack={onBack}>
       <View style={styles.stateRoot}>
         <NavigationBackHeader
           onBack={onBack}
@@ -337,11 +339,13 @@ export function ResourceDetailScreen({
           </Text>
         </View>
       </View>
+      </EdgeSwipeBack>
     );
   }
 
   if (resolvedErrorMessage) {
     return (
+      <EdgeSwipeBack onBack={onBack}>
       <View style={styles.stateRoot}>
         <NavigationBackHeader
           onBack={onBack}
@@ -365,11 +369,13 @@ export function ResourceDetailScreen({
           />
         </View>
       </View>
+      </EdgeSwipeBack>
     );
   }
 
   if (!resolvedResource) {
     return (
+      <EdgeSwipeBack onBack={onBack}>
       <View style={styles.stateRoot}>
         <NavigationBackHeader
           onBack={onBack}
@@ -381,10 +387,12 @@ export function ResourceDetailScreen({
           </Text>
         </View>
       </View>
+      </EdgeSwipeBack>
     );
   }
 
   return (
+    <EdgeSwipeBack onBack={onBack} enabled={!bidDialogVisible && !focusedImageUrl}>
     <View style={styles.root}>
       {onBack ? (
         <View style={styles.backHeader}>
@@ -701,6 +709,7 @@ export function ResourceDetailScreen({
       </View>
       </ScrollView>
     </View>
+    </EdgeSwipeBack>
   );
 }
 

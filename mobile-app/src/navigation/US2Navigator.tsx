@@ -11,6 +11,7 @@ import { AccountPublicProfileNavigator } from "./AccountPublicProfileNavigator";
 import { CampaignPublicInfoScreen } from "../screens/campaigns/CampaignPublicInfoScreen";
 import { ErrorState } from "../components/state/ErrorState";
 import { LoadingState } from "../components/state/LoadingState";
+import { EdgeSwipeBack } from "../components/primitives/EdgeSwipeBack";
 import {
   findNeedConversation,
   findResourceConversation,
@@ -200,6 +201,7 @@ export function US2ExploreScreen({ currentAccountId }: US2ExploreScreenProps): R
     const draft = activeConversation.id === null ? activeConversation.draft : null;
 
     return (
+      <EdgeSwipeBack onBack={() => setActiveConversation(null)}>
       <ChatDetailScreen
         conversationId={activeConversation.id}
         conversationKind={activeConversation.kind}
@@ -227,6 +229,7 @@ export function US2ExploreScreen({ currentAccountId }: US2ExploreScreenProps): R
           }
         } : {})}
       />
+      </EdgeSwipeBack>
     );
   }
 

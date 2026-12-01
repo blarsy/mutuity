@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, within } from "@testing-library/react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { Image, Linking, Pressable, Text, View } from "react-native";
 import { PaperProvider } from "react-native-paper";
 
@@ -8,6 +8,8 @@ import type { MyProfileRecord } from "../../src/screens/profile/MyProfileScreen"
 import { NeedIntensity } from "../../src/services/graphql/generated";
 import { useCurrentAccount } from "../../src/services/auth/useCurrentAccount";
 import { AccountPublicProfileNavigator } from "../../src/navigation/AccountPublicProfileNavigator";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
 jest.mock("../../src/screens/resources/ResourceDetailScreen", () => ({
   ResourceDetailScreen: jest.fn()
@@ -239,7 +241,9 @@ describe("AccountPublicProfileScreen", () => {
     expect(screen.getByTestId("account-public-profile-screen")).toBeTruthy();
     expect(onBack).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+      { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+    ]));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 

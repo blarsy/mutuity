@@ -7,6 +7,7 @@ import { CampaignPublicInfoScreen } from "../screens/campaigns/CampaignPublicInf
 import { CampaignModerationStatus } from "../services/graphql/generated";
 import { fetchCampaignById } from "../services/graphql/campaigns";
 import type { CampaignItem } from "../services/graphql/campaigns";
+import { EdgeSwipeBack } from "../components/primitives/EdgeSwipeBack";
 
 type US3Screen = "list" | "detail" | "public" | "moderation";
 
@@ -75,22 +76,25 @@ export function US3Navigator({ currentAccountId, pendingCampaignId, pendingCampa
   }, [pendingCampaignId, pendingCampaignModeration, onConsumePendingCampaign]);
 
   if (activeScreen === "detail" && selectedCampaign) {
+    const backToList = (): void => {
+      setActiveScreen("list");
+      setIsNewCampaign(false);
+      setRefreshToken((prev) => prev + 1);
+    };
     return (
+      <EdgeSwipeBack onBack={backToList}>
       <CampaignDetailScreen
         campaign={selectedCampaign}
         creatorAccountId={currentAccountId}
         isNew={isNewCampaign}
-        onBack={() => {
-          setActiveScreen("list");
-          setIsNewCampaign(false);
-          setRefreshToken((prev) => prev + 1);
-        }}
+        onBack={backToList}
         onSaved={() => {
           setActiveScreen("list");
           setIsNewCampaign(false);
           setRefreshToken((prev) => prev + 1);
         }}
       />
+      </EdgeSwipeBack>
     );
   }
 

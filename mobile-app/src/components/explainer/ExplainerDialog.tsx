@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CrossIcon from "../../assets/img/CROSS.svg";
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
+import { useBackGestureOverlay } from "../primitives/EdgeSwipeBack";
 
 /** Maximum height the dialog content may occupy, as a fraction of the screen height. */
 const MAX_CONTENT_HEIGHT_RATIO = 0.9;
@@ -46,6 +47,7 @@ export function ExplainerDialog({
   testID
 }: ExplainerDialogProps): React.JSX.Element | null {
   const totalSlides = slides.length;
+  useBackGestureOverlay(visible && totalSlides > 0);
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const maxDialogHeight = Math.max(0, windowHeight - insets.top - insets.bottom - 32);

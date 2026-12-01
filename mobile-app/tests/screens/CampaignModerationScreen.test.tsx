@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { Pressable, Text } from "react-native";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -14,6 +14,8 @@ import { ResourceDetailScreen } from "../../src/screens/resources/ResourceDetail
 import { NeedDetailScreen } from "../../src/screens/needs/NeedDetailScreen";
 import { US3Navigator } from "../../src/navigation/US3Navigator";
 import { fetchCampaignById } from "../../src/services/graphql/campaigns";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
 jest.mock("../../src/screens/resources/ResourceDetailScreen", () => ({ ResourceDetailScreen: jest.fn(() => null) }));
 jest.mock("../../src/screens/needs/NeedDetailScreen", () => ({ NeedDetailScreen: jest.fn(() => null) }));
@@ -113,6 +115,26 @@ function renderScreen(initialCampaign: CampaignItem = campaign): ReturnType<type
 describe("CampaignModerationScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("does not leave moderation behind an open preview or rejection dialog", async () => {
+    const onBack = jest.fn();
+    const screen = render(<SafeAreaProvider><PaperProvider><CampaignModerationScreen campaign={campaign} creatorAccountId="account-1" onBack={onBack} /></PaperProvider></SafeAreaProvider>);
+    const swipe = () => act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+      { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+    ]));
+    await screen.findByTestId("resource-card-resource-1");
+    fireEvent.press(screen.getByTestId("resource-card-resource-1"));
+    swipe();
+    expect(onBack).not.toHaveBeenCalled();
+    fireEvent(screen.getByTestId("campaign-listing-preview"), "requestClose");
+    fireEvent.press(screen.getAllByRole("button", { name: "Reject" })[0]!);
+    swipe();
+    expect(onBack).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(getByGestureTestId("edge-swipe-back").config.enabled).toBe(true));
+    swipe();
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it.each(["need", "resource"] as const)("opens a %s card in a full-screen public preview and returns without losing moderation state", async (kind) => {

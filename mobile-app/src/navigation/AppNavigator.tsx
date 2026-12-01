@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from "../services/auth/AuthProvider";
 import { registerMonitoringNavigation } from "../services/monitoring/sentry";
 import { useCurrentAccount } from "../services/auth/useCurrentAccount";
 import { AppCard, PrimaryButton, ScreenContainer } from "../components/primitives";
+import { EdgeSwipeBack } from "../components/primitives/EdgeSwipeBack";
 import { AccountAvatar } from "../components/AccountAvatar";
 import { TokenBalanceInfo } from "../components/contribution/TokenBalanceInfo";
 import { authenticateWithPassword, registerWithPassword, requestPasswordReset } from "../services/graphql/auth";
@@ -215,6 +216,7 @@ function AuthScreenShell({
 }: AuthScreenShellProps): React.JSX.Element {
   if (activeScreen === "register") {
     return (
+      <EdgeSwipeBack onBack={onSwitchToSignIn}>
       <RegisterScreen
         initialValues={{ fullName: socialRegistrationContext?.initialName ?? "", email: socialRegistrationContext?.initialEmail ?? "" }}
         {...(socialRegistrationContext ? { socialContext: socialRegistrationContext } : {})}
@@ -224,11 +226,13 @@ function AuthScreenShell({
         onSwitchToSignIn={onSwitchToSignIn}
         onDismiss={onDismiss}
       />
+      </EdgeSwipeBack>
     );
   }
 
   if (activeScreen === "forgotPassword") {
     return (
+      <EdgeSwipeBack onBack={onSwitchToSignIn}>
       <ForgotPasswordScreen
         initialEmail={resetEmail}
         onSubmit={async ({ email }) => {
@@ -237,6 +241,7 @@ function AuthScreenShell({
         onSwitchToSignIn={onSwitchToSignIn}
         onDismiss={onDismiss}
       />
+      </EdgeSwipeBack>
     );
   }
 
@@ -503,24 +508,28 @@ export function MyHubScreen({ authenticated, onRequestAuth, pendingSection, onCo
   if (notificationEditorLoading) return <LoadingScreen />;
   if (notificationEditorError) {
     return (
+      <EdgeSwipeBack onBack={() => setNotificationEditorError(false)}>
       <ScreenContainer>
         <Text>{t("notificationsDeepLinkError", { ns: "us4" })}</Text>
         <PrimaryButton label={t("backLabel", { ns: "us4" })} onPress={() => setNotificationEditorError(false)} />
       </ScreenContainer>
+      </EdgeSwipeBack>
     );
   }
 
   if (isCreating || editingResource) {
+    const closeEditor = (): void => {
+      setIsCreating(false);
+      setEditingResource(null);
+      setPendingResourceCampaignId(null);
+    };
     return (
+      <EdgeSwipeBack onBack={closeEditor}>
       <EditResourceScreen
         creatorAccountId={accountId}
         initialResource={editingResource}
         initialCampaignId={pendingResourceCampaignId}
-        onBack={() => {
-          setIsCreating(false);
-          setEditingResource(null);
-          setPendingResourceCampaignId(null);
-        }}
+        onBack={closeEditor}
         onSaved={() => {
           setIsCreating(false);
           setEditingResource(null);
@@ -529,6 +538,7 @@ export function MyHubScreen({ authenticated, onRequestAuth, pendingSection, onCo
         }}
         onOpenCampaign={(campaignId) => setOpenedCampaignId(campaignId)}
       />
+      </EdgeSwipeBack>
     );
   }
 
@@ -591,6 +601,7 @@ export function MyHubScreen({ authenticated, onRequestAuth, pendingSection, onCo
   if (openedWorkspaceConversation && accountId) {
     const draftConversation = openedWorkspaceConversation.id === null ? openedWorkspaceConversation : null;
     return (
+      <EdgeSwipeBack onBack={() => setOpenedWorkspaceConversation(null)}>
       <ChatDetailScreen
         key={openedWorkspaceConversation.id ?? draftConversation?.draft.id}
         conversationId={openedWorkspaceConversation.id}
@@ -610,20 +621,23 @@ export function MyHubScreen({ authenticated, onRequestAuth, pendingSection, onCo
           }
         } : {})}
       />
+      </EdgeSwipeBack>
     );
   }
 
   if (isCreatingNeed || editingNeed) {
+    const closeEditor = (): void => {
+      setIsCreatingNeed(false);
+      setEditingNeed(null);
+      setPendingNeedCampaignId(null);
+    };
     return (
+      <EdgeSwipeBack onBack={closeEditor}>
       <EditNeedScreen
         creatorAccountId={accountId}
         initialNeed={editingNeed}
         initialCampaignId={pendingNeedCampaignId}
-        onBack={() => {
-          setIsCreatingNeed(false);
-          setEditingNeed(null);
-          setPendingNeedCampaignId(null);
-        }}
+        onBack={closeEditor}
         onSaved={() => {
           setIsCreatingNeed(false);
           setEditingNeed(null);
@@ -632,10 +646,13 @@ export function MyHubScreen({ authenticated, onRequestAuth, pendingSection, onCo
         }}
         onOpenCampaign={(campaignId) => setOpenedCampaignId(campaignId)}
       />
+      </EdgeSwipeBack>
     );
   }
 
-  return renderActiveSurface();
+  return activeSection === null ? renderActiveSurface() : (
+    <EdgeSwipeBack onBack={backToHub}>{renderActiveSurface()}</EdgeSwipeBack>
+  );
 }
 
 
@@ -740,6 +757,7 @@ function ChatScreen({
 
   if (activeConversation) {
     return (
+      <EdgeSwipeBack onBack={onCloseConversation}>
       <ChatDetailScreen
         conversationId={activeConversation.id}
         conversationKind={activeConversation.kind}
@@ -751,6 +769,7 @@ function ChatScreen({
         onOpenLinkedAccount={(otherAccountId) => setOpenedAccountId(otherAccountId)}
         onMessagesRead={onMessagesRead}
       />
+      </EdgeSwipeBack>
     );
   }
 
@@ -1238,10 +1257,12 @@ function RootNavigator(): React.JSX.Element {
         {versionStatus.updateRequired ? (
           <UpdateRequiredScreen />
         ) : showSupport ? (
+          <EdgeSwipeBack onBack={() => setShowSupport(false)}>
           <SupportScreen
             appVersion={versionStatus.currentVersion}
             onBack={() => setShowSupport(false)}
           />
+          </EdgeSwipeBack>
         ) : loading ? (
           <LoadingScreen />
         ) : authEntry ? (

@@ -1,8 +1,11 @@
 import React from "react";
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { PaperProvider } from "react-native-paper";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
 import { MyResourcesScreen } from "../../src/screens/resources/MyResourcesScreen";
+import { EdgeSwipeBack } from "../../src/components/primitives/EdgeSwipeBack";
 import type { MyResourceItem } from "../../src/services/graphql/resources";
 
 jest.mock("react-i18next", () => ({
@@ -37,6 +40,26 @@ const sampleResources: MyResourceItem[] = [
 const renderWithPaper = (ui: React.ReactElement) => render(ui, { wrapper: PaperProvider });
 
 describe("MyResourcesScreen", () => {
+  it("keeps the section open while its delete dialog is visible", async () => {
+    const onBack = jest.fn();
+    const screen = renderWithPaper(
+      <EdgeSwipeBack onBack={onBack}>
+        <MyResourcesScreen creatorAccountId="owner" onAddResource={() => undefined} onEditResource={() => undefined} injectedResources={sampleResources} onBackToHub={onBack} />
+      </EdgeSwipeBack>
+    );
+    const swipe = () => act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+      { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+    ]));
+    fireEvent.press(screen.getByLabelText("Delete Resource"), { stopPropagation: jest.fn() });
+    expect(await screen.findByText("Delete resource?")).toBeTruthy();
+    swipe();
+    expect(onBack).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("Cancel"));
+    await waitFor(() => expect(getByGestureTestId("edge-swipe-back").config.enabled).toBe(true));
+    swipe();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   it("renders injected resources instead of showing a loading state", () => {
     const { queryByText, getByText } = renderWithPaper(
       <MyResourcesScreen

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import CrossIcon from "../../assets/img/CROSS.svg";
 import { designTokens } from "../../theme/tokens";
+import { useBackGestureOverlay } from "./EdgeSwipeBack";
 
 const DIALOG_MARGIN = 16;
 
@@ -35,6 +36,7 @@ export function ThemedDialog({
 }: ThemedDialogProps): React.JSX.Element | null {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  useBackGestureOverlay(visible);
   const maxHeight = Math.max(0, height - insets.top - insets.bottom - DIALOG_MARGIN * 2);
 
   if (!visible) {

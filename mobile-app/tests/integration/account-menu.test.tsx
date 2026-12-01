@@ -7,6 +7,8 @@ import { appFontFamilies } from "../../src/theme/fonts";
 import { useTokenBalance } from "../../src/services/realtime/useTokenBalance";
 import { fetchNeedForEdit } from "../../src/services/graphql/needs";
 import { fetchResourceForEdit } from "../../src/services/graphql/resources";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
 const mockSignOut = jest.fn().mockResolvedValue(undefined);
 const mockNavigate = jest.fn();
@@ -262,6 +264,39 @@ const sections: Array<[MyHubSection, string]> = [
   ["preferences", "Preferences screen"],
   ["contribution", "Economics screen"]
 ];
+
+function swipeBack(): void {
+  act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+    { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+  ]));
+}
+
+it.each(sections)("swipes back from %s to the My Hub dashboard", (section, title) => {
+  const screen = render(<MyHubScreen authenticated onRequestAuth={jest.fn()} />);
+  fireEvent.press(screen.getByTestId(`my-hub-section-${section}`));
+  expect(screen.getByText(title)).toBeTruthy();
+  swipeBack();
+  expect(screen.getByTestId("my-hub-dashboard")).toBeTruthy();
+});
+
+it("swipes back from a listing editor to its section and then to My Hub", () => {
+  const screen = render(<MyHubScreen authenticated onRequestAuth={jest.fn()} />);
+  fireEvent.press(screen.getByTestId("my-hub-section-myResources"));
+  fireEvent.press(screen.getByText("Add resource"));
+  expect(screen.getByText("Edit resource screen")).toBeTruthy();
+  swipeBack();
+  expect(screen.getByText("Resources screen")).toBeTruthy();
+  swipeBack();
+  expect(screen.getByTestId("my-hub-dashboard")).toBeTruthy();
+});
+
+it("swipes back from Support to the main navigation", () => {
+  const screen = render(<AppNavigator />);
+  fireEvent.press(screen.getByLabelText("Support"));
+  expect(screen.getByTestId("support-screen")).toBeTruthy();
+  swipeBack();
+  expect(screen.queryByTestId("support-screen")).toBeNull();
+});
 
 it.each(sections)("opens %s directly from the dashboard and returns to Hub", (section, title) => {
   const screen = render(<MyHubScreen authenticated onRequestAuth={jest.fn()} />);

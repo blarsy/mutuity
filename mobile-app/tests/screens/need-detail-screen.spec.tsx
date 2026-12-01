@@ -1,7 +1,10 @@
 import React from "react";
-import { fireEvent, render, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Image } from "react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
 import { NeedDetailScreen } from "../../src/screens/needs/NeedDetailScreen";
 import { NeedClaimStatus, NeedIntensity } from "../../src/services/graphql/generated";
@@ -68,6 +71,44 @@ describe("NeedDetailScreen", () => {
     fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 200 } } });
     fireEvent.press(screen.getByLabelText("Back"));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses edge back and disables it for the claim dialog and image viewer", async () => {
+    const onBack = jest.fn();
+    const screen = render(
+      <SafeAreaProvider>
+        <PaperProvider>
+          <NeedDetailScreen needId={need.id} need={{ ...need, imageUrls: ["https://example.com/image.jpg"] }} currentAccountId="account-2" onBack={onBack} />
+        </PaperProvider>
+      </SafeAreaProvider>
+    );
+    const swipe = () => act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+      { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+    ]));
+
+    fireEvent.press(screen.getByLabelText("Claim need"));
+    swipe();
+    expect(onBack).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("Cancel"));
+    fireEvent.press(screen.getByTestId("need-detail-scroll").findByType(Image).parent!);
+    swipe();
+    expect(onBack).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByLabelText("Close"));
+    await waitFor(() => expect(getByGestureTestId("edge-swipe-back").config.enabled).toBe(true));
+    swipe();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports edge back in need loading and error states", () => {
+    const onBack = jest.fn();
+    const screen = render(<SafeAreaProvider><PaperProvider><NeedDetailScreen needId={need.id} loading onBack={onBack} /></PaperProvider></SafeAreaProvider>);
+    const swipe = () => act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+      { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+    ]));
+    swipe();
+    screen.rerender(<SafeAreaProvider><PaperProvider><NeedDetailScreen needId={need.id} need={need} errorMessage="offline" onBack={onBack} /></PaperProvider></SafeAreaProvider>);
+    swipe();
+    expect(onBack).toHaveBeenCalledTimes(2);
   });
 
   it("shows public need information and opens the creator profile", () => {

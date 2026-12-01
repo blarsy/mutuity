@@ -1,6 +1,9 @@
 import React from "react";
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { PaperProvider } from "react-native-paper";
+import { Image } from "react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { ResourceDetailScreen } from "../../src/screens/resources/ResourceDetailScreen";
 import type { ResourceDetailItem } from "../../src/services/graphql/resources";
 import { useTokenBalance } from "../../src/services/realtime/useTokenBalance";
@@ -40,6 +43,38 @@ it("keeps the back button outside the scrolling content", () => {
   fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 200 } } });
   fireEvent.press(screen.getByLabelText("Back"));
   expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it("uses the existing back callback for an edge swipe and suspends it for overlays", async () => {
+  const onBack = jest.fn();
+  const screen = render(<ResourceDetailScreen {...props} resource={{ ...resource, imageUrls: ["https://example.com/image.jpg"] }} onBack={onBack} />, { wrapper });
+  const swipe = () => act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+    { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+  ]));
+
+  fireEvent.press(screen.getByLabelText("Send bid"));
+  swipe();
+  expect(onBack).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText("Cancel"));
+  fireEvent.press(screen.getByTestId("resource-detail-scroll").findByType(Image).parent!);
+  swipe();
+  expect(onBack).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByLabelText("Close"));
+  await waitFor(() => expect(getByGestureTestId("edge-swipe-back").config.enabled).toBe(true));
+  swipe();
+  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it("supports edge back in resource loading and error states", () => {
+  const onBack = jest.fn();
+  const screen = render(<ResourceDetailScreen {...props} loading onBack={onBack} />, { wrapper });
+  const swipe = () => act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+    { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+  ]));
+  swipe();
+  screen.rerender(<ResourceDetailScreen {...props} errorMessage="offline" onBack={onBack} />);
+  swipe();
+  expect(onBack).toHaveBeenCalledTimes(2);
 });
 
 it("subscribes only while the bid dialog is open and validates the latest hook balance", async () => {

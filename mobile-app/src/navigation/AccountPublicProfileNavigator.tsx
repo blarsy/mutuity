@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { AccountPublicProfileScreen, type AccountPublicProfileScreenProps } from "../screens/profile/AccountPublicProfileScreen";
 import { ResourceDetailScreen } from "../screens/resources/ResourceDetailScreen";
 import { NeedDetailScreen } from "../screens/needs/NeedDetailScreen";
+import { EdgeSwipeBack } from "../components/primitives/EdgeSwipeBack";
 
 type ProfileListing = { kind: "resource" | "need"; id: string };
 
@@ -41,10 +42,12 @@ export function AccountPublicProfileNavigator({
   }
 
   return (
+    <EdgeSwipeBack onBack={profileProps.onBack}>
     <AccountPublicProfileScreen
       {...profileProps}
       onOpenResource={(id) => setListing({ kind: "resource", id })}
       onOpenNeed={(id) => setListing({ kind: "need", id })}
     />
+    </EdgeSwipeBack>
   );
 }

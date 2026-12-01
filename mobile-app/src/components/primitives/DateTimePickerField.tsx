@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
 import { FormFieldLabel } from "./FormFieldLabel";
+import { useBackGestureOverlay } from "./EdgeSwipeBack";
 
 export interface DateTimePickerFieldProps {
   label: string;
@@ -28,6 +29,7 @@ export function DateTimePickerField({
   const [dateOpen, setDateOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
   const [tempDate, setTempDate] = useState<Date | undefined>(undefined);
+  useBackGestureOverlay(dateOpen || timeOpen);
 
   const displayValue = useMemo(() => {
     if (!value) {

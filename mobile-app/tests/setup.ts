@@ -1,4 +1,5 @@
 import "@testing-library/jest-native/extend-expect";
+import "react-native-gesture-handler/jestSetup";
 import "../src/i18n";
 
 jest.mock("@react-native-community/netinfo", () =>

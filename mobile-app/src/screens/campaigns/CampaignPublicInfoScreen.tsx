@@ -13,6 +13,7 @@ import {
 } from "../../components/primitives";
 import { ErrorState } from "../../components/state/ErrorState";
 import { LoadingState } from "../../components/state/LoadingState";
+import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { AccountPublicProfileNavigator } from "../../navigation/AccountPublicProfileNavigator";
 import { fetchPublicCampaignById, type CampaignItem } from "../../services/graphql/campaigns";
 import { fetchCampaignPublicListings, type CampaignPublicListings } from "../../services/graphql/campaignPublicListings";
@@ -127,15 +128,18 @@ export function CampaignPublicInfoScreen({
 
   if (resolvedLoading) {
     return (
+      <EdgeSwipeBack onBack={onBack}>
       <ScreenContainer testID="campaign-public-screen">
         <NavigationBackHeader onBack={onBack} />
         <LoadingState label={t("loading", { ns: "common", defaultValue: "Loading..." })} />
       </ScreenContainer>
+      </EdgeSwipeBack>
     );
   }
 
   if (resolvedErrorMessage) {
     return (
+      <EdgeSwipeBack onBack={onBack}>
       <ScreenContainer testID="campaign-public-screen">
         <NavigationBackHeader onBack={onBack} />
         <ErrorState
@@ -150,17 +154,20 @@ export function CampaignPublicInfoScreen({
           }}
         />
       </ScreenContainer>
+      </EdgeSwipeBack>
     );
   }
 
   if (!resolvedCampaign) {
     return (
+      <EdgeSwipeBack onBack={onBack}>
       <ScreenContainer testID="campaign-public-screen">
         <NavigationBackHeader onBack={onBack} />
         <Text accessibilityRole="alert" variant="bodyMedium">
           {t("campaignPublicNotFound", { ns: "us3", defaultValue: "This campaign is not available." })}
         </Text>
       </ScreenContainer>
+      </EdgeSwipeBack>
     );
   }
 
@@ -173,6 +180,7 @@ export function CampaignPublicInfoScreen({
   const locale = i18n.language;
 
   return (
+    <EdgeSwipeBack onBack={onBack}>
     <ScreenContainer testID="campaign-public-screen" style={styles.root}>
       <NavigationBackHeader
         onBack={onBack}
@@ -310,6 +318,7 @@ export function CampaignPublicInfoScreen({
         </View>
       </ScrollView>
     </ScreenContainer>
+    </EdgeSwipeBack>
   );
 }
 

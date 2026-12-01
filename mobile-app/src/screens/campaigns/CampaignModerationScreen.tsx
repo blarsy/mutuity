@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { Chip, Divider, Icon, PaperProvider, Text, useTheme } from "react-native-paper";
 
 import { AppButton as Button } from "../../components/primitives/AppButton";
@@ -335,6 +336,7 @@ export function CampaignModerationScreen({
 
   return (
     <>
+    <EdgeSwipeBack onBack={onBack} enabled={!preview && !rejection}>
     <CampaignDetailScreen
       campaign={{
         ...campaign,
@@ -363,6 +365,7 @@ export function CampaignModerationScreen({
           .catch(() => undefined);
       }}
     />
+    </EdgeSwipeBack>
     {preview ? (
       <Modal
         visible

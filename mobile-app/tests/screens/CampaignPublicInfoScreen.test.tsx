@@ -9,6 +9,8 @@ import { apolloClient } from "../../src/services/graphql/client";
 import { CampaignModerationStatus } from "../../src/services/graphql/generated";
 import { print } from "graphql";
 import type { CampaignItem } from "../../src/services/graphql/campaigns";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
 jest.mock("../../src/assets/img/TOKENS.svg", () => "TokenSymbol");
 jest.mock("../../src/screens/resources/ResourceDetailScreen", () => ({ ResourceDetailScreen: jest.fn(() => null) }));
@@ -40,6 +42,16 @@ describe("CampaignPublicInfoScreen listings", () => {
   beforeEach(() => {
     jest.mocked(fetchCampaignPublicListings).mockReset();
     jest.mocked(apolloClient.query).mockReset();
+  });
+
+  it("swipes back from the public campaign using its existing callback", () => {
+    jest.mocked(fetchCampaignPublicListings).mockResolvedValue({ resources: [], needs: [] });
+    const onBack = jest.fn();
+    render(<PaperProvider><CampaignPublicInfoScreen campaignId="c1" campaign={campaign} onBack={onBack} /></PaperProvider>);
+    act(() => fireGestureHandler(getByGestureTestId("edge-swipe-back"), [
+      { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
+    ]));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("loads public campaign information for an anonymous visitor", async () => {

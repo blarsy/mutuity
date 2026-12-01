@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Icon, IconButton, Portal, Text } from "react-native-paper";
+import { Icon, IconButton, Text } from "react-native-paper";
 
 import { AppButton as Button } from "../../components/primitives/AppButton";
 import { useTranslation } from "react-i18next";
@@ -196,7 +196,6 @@ export function MyNeedsScreen({
         </ScrollView>
       )}
 
-      <Portal>
         <ThemedDialog
           visible={Boolean(pendingDeleteNeed)}
           onDismiss={() => setPendingDeleteNeed(null)}
@@ -225,7 +224,6 @@ export function MyNeedsScreen({
             </Button>
           ]}
         />
-      </Portal>
     </ScreenContainer>
   );
 }

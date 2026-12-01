@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import ChatIcon from "../../assets/img/CHAT.svg";
 
 import { FormTextInput, NavigationBackHeader, ThemedDialog } from "../../components/primitives";
+import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { TokenAmount } from "../../components/TokenAmount";
 import { claimNeedById, fetchNeedById, type NeedDetailItem } from "../../services/graphql/needs";
 import { NeedClaimStatus, NeedIntensity } from "../../services/graphql/generated";
@@ -174,6 +175,7 @@ export function NeedDetailScreen({
 
   if (resolvedLoading || resolvedErrorMessage || !resolvedNeed) {
     return (
+      <EdgeSwipeBack onBack={onBack}>
       <View style={styles.stateRoot}>
         <NavigationBackHeader onBack={onBack} accessibilityLabel={t("backLabel", { defaultValue: "Back" })} />
         <View style={styles.stateBody}>
@@ -188,6 +190,7 @@ export function NeedDetailScreen({
           ) : null}
         </View>
       </View>
+      </EdgeSwipeBack>
     );
   }
 
@@ -202,6 +205,7 @@ export function NeedDetailScreen({
   ].filter((value): value is string => value !== null);
 
   return (
+    <EdgeSwipeBack onBack={onBack} enabled={!claimDialogVisible && !focusedImageUrl}>
     <View style={styles.root} testID="need-detail-screen">
       {onBack ? (
         <View style={styles.backHeader}>
@@ -398,6 +402,7 @@ export function NeedDetailScreen({
       </Snackbar>
       </ScrollView>
     </View>
+    </EdgeSwipeBack>
   );
 }
 
