@@ -1,5 +1,28 @@
 # Mobile app
 
+## iOS build configurations
+
+`TARGET_ENV` selects backend/app settings; it does not select the native build
+configuration. The npm scripts explicitly select both:
+
+| npm script | Environment | Xcode configuration |
+| --- | --- | --- |
+| `ios` | local | Debug |
+| `ios:test` | test | Debug |
+| `ios:review` | review | Release |
+| `ios:prod` | prod | Release |
+| `storybook:ios` | local | Debug |
+
+Run these scripts from the mobile app directory. Debug supports Metro and the
+development client. Release bundles JavaScript and disables development tooling
+(`__DEV__` is false). `start:review` and `start:prod` only start Metro; they do not
+create a Release binary.
+
+React Native's CocoaPods build phase switches its prebuilt framework to match the
+Xcode configuration automatically. Do not run Debug and Release builds against
+the same Pods directory concurrently. If an unmarked stale framework breaks a
+Debug build, use the recovery below.
+
 ## iOS development build troubleshooting
 
 If an x86_64 simulator Debug build fails to link `RCTPackagerConnection` from

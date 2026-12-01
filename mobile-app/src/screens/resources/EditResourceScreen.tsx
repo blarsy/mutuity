@@ -31,6 +31,7 @@ import { fetchMyProfile } from "../../services/graphql/profile";
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
 import { CampaignListingFeedback, useCampaignListingRules } from "../campaigns/CampaignListingFeedback";
+import { RichTextField } from "../../components/RichTextField";
 
 export interface EditResourceScreenProps {
   creatorAccountId: string | null;
@@ -55,6 +56,7 @@ export function EditResourceScreen({
 }: EditResourceScreenProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const { isConnected, isInternetReachable } = useNetworkStatus();
+  const scrollViewRef = useRef<ScrollView>(null);
 
   const [title, setTitle] = useState(initialResource?.title ?? "");
   const [tokenAmount, setTokenAmount] = useState(initialResource?.defaultTokenAmount ?? 0);
@@ -276,7 +278,7 @@ export function EditResourceScreen({
         accessibilityLabel={t("backToMyHubLabel", { defaultValue: "Back to My Hub" })}
       />
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView ref={scrollViewRef} keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" variant="headlineSmall" style={styles.pageTitle}>
           {initialResource
             ? t("editResourceLabel", { defaultValue: "Edit Resource" })
@@ -299,13 +301,12 @@ export function EditResourceScreen({
           onChangeText={setTitle}
         />
 
-        <FormTextInput
+        <RichTextField
           label={t("resourceDescriptionEditLabel", { defaultValue: "Description" })}
           accessibilityLabel={t("resourceDescriptionEditLabel", { defaultValue: "Description" })}
           value={description}
-          onChangeText={setDescription}
-          multiline
-          numberOfLines={4}
+          onChange={setDescription}
+          scrollViewRef={scrollViewRef}
         />
 
         <Divider style={styles.divider} />

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Chip, Icon, Snackbar, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import { CampaignModerationStatus } from "../../services/graphql/generated";
 import { createCampaignForAccount, updateCampaignById, type CampaignItem } from "../../services/graphql/campaigns";
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
+import { RichTextField } from "../../components/RichTextField";
 
 export interface CampaignDetailScreenProps {
   campaign: CampaignItem;
@@ -78,6 +79,7 @@ export function CampaignDetailScreen({
   onSaved
 }: CampaignDetailScreenProps): React.JSX.Element {
   const { t, i18n } = useTranslation(["common", "us3"]);
+  const scrollViewRef = useRef<ScrollView>(null);
   const [title, setTitle] = useState(campaign.title);
   const [theme, setTheme] = useState(campaign.theme ?? "");
   const [description, setDescription] = useState(campaign.description);
@@ -304,7 +306,7 @@ export function CampaignDetailScreen({
 
       {moderationMode ? moderationJournal : null}
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView ref={scrollViewRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {moderationMode && isApproved ? (
           <View accessibilityRole="alert" style={styles.approvedAlert}>
             <Icon source="information-outline" size={22} color={designTokens.colors.primary} />
@@ -329,14 +331,13 @@ export function CampaignDetailScreen({
               disabled={formDisabled}
             />
 
-            <FormTextInput
+            <RichTextField
               label={withRequiredMark(t("campaignThemeLabel", { ns: "us3", defaultValue: "Theme" }))}
               accessibilityLabel={t("campaignThemeLabel", { ns: "us3", defaultValue: "Theme" })}
               value={theme}
-              onChangeText={setTheme}
-              multiline
-              numberOfLines={3}
-              disabled={formDisabled}
+              onChange={setTheme}
+              scrollViewRef={scrollViewRef}
+              editable={!formDisabled}
             />
 
             <FormTextInput

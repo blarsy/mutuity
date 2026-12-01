@@ -23,6 +23,7 @@ import { NavigationBackHeader, FormTextInput, ThemedDialog } from "../../compone
 import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { TokenAmount } from "../../components/TokenAmount";
 import { TokenBalanceInfo } from "../../components/contribution/TokenBalanceInfo";
+import { InlineHtml } from "../../components/InlineHtml";
 import { submitResourceBid } from "../../services/graphql/bids";
 import { useTokenBalance } from "../../services/realtime/useTokenBalance";
 import { fetchResourceById, type ResourceDetailItem } from "../../services/graphql/resources";
@@ -500,18 +501,11 @@ export function ResourceDetailScreen({
       <View style={styles.hr} />
 
       <DetailField title={t("descriptionLabel", { defaultValue: "Description" })} titleOnOwnLine>
-        <Text variant="bodyMedium" style={styles.bodyText}>
-          {resolvedResource.description || t("resourceDescriptionEmpty", { defaultValue: "No description provided." })}
-        </Text>
-      </DetailField>
-
-      <View style={styles.hr} />
-
-      <DetailField title={t("natureLabel", { defaultValue: "Nature" })} titleOnOwnLine>
-        <View style={styles.chipsWrap}>
-          {resolvedResource.isProduct ? <ResourceInfoChip>{t("isProductLabel", { defaultValue: "Product" })}</ResourceInfoChip> : null}
-          {resolvedResource.isService ? <ResourceInfoChip>{t("isServiceLabel", { defaultValue: "Service" })}</ResourceInfoChip> : null}
-        </View>
+        <InlineHtml
+          html={resolvedResource.description ?? ""}
+          baseStyle={styles.bodyText}
+          emptyFallback={t("resourceDescriptionEmpty", { defaultValue: "No description provided." })}
+        />
       </DetailField>
 
       <View style={styles.hr} />
@@ -533,6 +527,39 @@ export function ResourceDetailScreen({
           <View style={styles.hr} />
         </>
       ) : null}
+
+      <DetailField title={t("addressLabel", { defaultValue: "Address" })} titleOnOwnLine>
+        <View style={styles.addressColumn}>
+          <Text variant="bodySmall" style={styles.addressText}>
+            {resolvedResource.locationLabel || t("noAddressDefinedLabel", { defaultValue: "No address defined" })}
+          </Text>
+          {hasCoordinates && mapRegion ? (
+            <View style={styles.locationMapContainer}>
+              <MapView
+                showsUserLocation={false}
+                style={styles.locationMap}
+                mapType="standard"
+                region={mapRegion}
+                zoomEnabled={false}
+                {...mapProviderProps}
+              >
+                <Marker coordinate={{ latitude: resolvedResource.latitude!, longitude: resolvedResource.longitude! }} />
+              </MapView>
+            </View>
+          ) : null}
+        </View>
+      </DetailField>
+
+      <View style={styles.hr} />
+
+      <DetailField title={t("natureLabel", { defaultValue: "Nature" })} titleOnOwnLine>
+        <View style={styles.chipsWrap}>
+          {resolvedResource.isProduct ? <ResourceInfoChip>{t("isProductLabel", { defaultValue: "Product" })}</ResourceInfoChip> : null}
+          {resolvedResource.isService ? <ResourceInfoChip>{t("isServiceLabel", { defaultValue: "Service" })}</ResourceInfoChip> : null}
+        </View>
+      </DetailField>
+
+      <View style={styles.hr} />
 
       {resolvedResource.categoryLabels.length > 0 ? (
         <>
@@ -576,28 +603,6 @@ export function ResourceDetailScreen({
       </DetailField>
 
       <View style={styles.hr} />
-
-      <DetailField title={t("addressLabel", { defaultValue: "Address" })} titleOnOwnLine>
-        <View style={styles.addressColumn}>
-          <Text variant="bodySmall" style={styles.addressText}>
-            {resolvedResource.locationLabel || t("noAddressDefinedLabel", { defaultValue: "No address defined" })}
-          </Text>
-          {hasCoordinates && mapRegion ? (
-            <View style={styles.locationMapContainer}>
-              <MapView
-                showsUserLocation={false}
-                style={styles.locationMap}
-                mapType="standard"
-                region={mapRegion}
-                zoomEnabled={false}
-                {...mapProviderProps}
-              >
-                <Marker coordinate={{ latitude: resolvedResource.latitude!, longitude: resolvedResource.longitude! }} />
-              </MapView>
-            </View>
-          ) : null}
-        </View>
-      </DetailField>
 
       <Modal
         visible={Boolean(focusedImageUrl)}

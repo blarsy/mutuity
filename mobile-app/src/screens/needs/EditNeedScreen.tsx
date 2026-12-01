@@ -30,6 +30,7 @@ import { fetchMyProfile } from "../../services/graphql/profile";
 import { useTokenBalance } from "../../services/realtime/useTokenBalance";
 import { TokenBalanceInfo } from "../../components/contribution/TokenBalanceInfo";
 import { CampaignListingFeedback, useCampaignListingRules } from "../campaigns/CampaignListingFeedback";
+import { RichTextField } from "../../components/RichTextField";
 
 export interface EditNeedScreenProps {
   creatorAccountId: string | null;
@@ -74,6 +75,7 @@ export function EditNeedScreen({
 }: EditNeedScreenProps): React.JSX.Element {
   const { t } = useTranslation(["common", "us2"]);
   const balanceState = useTokenBalance(creatorAccountId, tokenBalance === undefined && Boolean(creatorAccountId));
+  const scrollViewRef = useRef<ScrollView>(null);
   const [title, setTitle] = useState(initialNeed?.title ?? "");
   const [description, setDescription] = useState(initialNeed?.description ?? "");
   const [imageUrls, setImageUrls] = useState<string[]>(initialNeed?.imageUrls ?? []);
@@ -292,7 +294,7 @@ export function EditNeedScreen({
         accessibilityLabel={t("backToMyHubLabel", { ns: "common", defaultValue: "Back to My Hub" })}
       />
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView ref={scrollViewRef} keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" variant="headlineSmall" style={styles.pageTitle}>
           {initialNeed
             ? t("editNeedLabel", { ns: "us2", defaultValue: "Edit need" })
@@ -315,13 +317,12 @@ export function EditNeedScreen({
           onChangeText={setTitle}
         />
 
-        <FormTextInput
+        <RichTextField
           label={t("needDescriptionLabel", { ns: "us2", defaultValue: "Description" })}
           accessibilityLabel={t("needDescriptionLabel", { ns: "us2", defaultValue: "Description" })}
           value={description}
-          onChangeText={setDescription}
-          multiline
-          numberOfLines={4}
+          onChange={setDescription}
+          scrollViewRef={scrollViewRef}
         />
 
         <FormFieldLabel>

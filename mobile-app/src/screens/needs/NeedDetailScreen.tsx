@@ -21,6 +21,7 @@ import ChatIcon from "../../assets/img/CHAT.svg";
 
 import { FormTextInput, NavigationBackHeader, ThemedDialog } from "../../components/primitives";
 import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
+import { InlineHtml } from "../../components/InlineHtml";
 import { TokenAmount } from "../../components/TokenAmount";
 import { claimNeedById, fetchNeedById, type NeedDetailItem } from "../../services/graphql/needs";
 import { NeedClaimStatus, NeedIntensity } from "../../services/graphql/generated";
@@ -273,9 +274,11 @@ export function NeedDetailScreen({
 
         <View style={styles.hr} />
         <DetailField title={t("needDescriptionLabel", { ns: "us2", defaultValue: "Description" })} titleOnOwnLine>
-          <Text variant="bodyMedium" style={styles.bodyText}>
-            {resolvedNeed.description || t("needDescriptionEmpty", { ns: "us2", defaultValue: "No description yet." })}
-          </Text>
+          <InlineHtml
+            html={resolvedNeed.description ?? ""}
+            baseStyle={styles.bodyText}
+            emptyFallback={t("needDescriptionEmpty", { ns: "us2", defaultValue: "No description yet." })}
+          />
         </DetailField>
 
         <View style={styles.hr} />

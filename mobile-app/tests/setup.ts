@@ -2,6 +2,31 @@ import "@testing-library/jest-native/extend-expect";
 import "react-native-gesture-handler/jestSetup";
 import "../src/i18n";
 
+jest.mock("../src/components/RichTextField", () => {
+	const mockReact = require("react");
+	const { TextInput } = require("react-native");
+
+	return {
+		RichTextField: ({
+			label,
+			accessibilityLabel,
+			value,
+			onChange
+		}: {
+			label: string;
+			accessibilityLabel: string;
+			value: string;
+			onChange: (value: string) => void;
+		}) => mockReact.createElement(TextInput, {
+			accessibilityLabel,
+			value,
+			onChangeText: onChange,
+			multiline: true,
+			placeholder: label
+		})
+	};
+});
+
 jest.mock("@react-native-community/netinfo", () =>
 	require("@react-native-community/netinfo/jest/netinfo-mock")
 );
