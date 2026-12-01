@@ -1,10 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
   Image,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +11,6 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent
 } from "react-native";
-import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { Banner, Chip, Icon, IconButton, Snackbar, Text } from "react-native-paper";
 
 import { AppButton as Button } from "../../components/primitives/AppButton";
@@ -24,6 +22,7 @@ import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { TokenAmount } from "../../components/TokenAmount";
 import { TokenBalanceInfo } from "../../components/contribution/TokenBalanceInfo";
 import { InlineHtml } from "../../components/InlineHtml";
+import { ListingLocation } from "../../components/ListingLocation";
 import { submitResourceBid } from "../../services/graphql/bids";
 import { useTokenBalance } from "../../services/realtime/useTokenBalance";
 import { fetchResourceById, type ResourceDetailItem } from "../../services/graphql/resources";
@@ -31,9 +30,6 @@ import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
 
 const IMAGE_BORDER_RADIUS = 12;
-const MAP_REGION_DELTA = 0.02;
-const mapProviderProps: { provider?: typeof PROVIDER_GOOGLE } = Platform.OS === "android" ? { provider: PROVIDER_GOOGLE } : {};
-
 interface ResourceDetailScreenProps {
   resourceId: string;
   resource?: ResourceDetailItem | null;
@@ -139,20 +135,6 @@ function isExpired(value: string | null): boolean {
   return expiration.getTime() <= Date.now();
 }
 
-function buildMapRegion(latitude: number, longitude: number): {
-  latitude: number;
-  longitude: number;
-  latitudeDelta: number;
-  longitudeDelta: number;
-} {
-  return {
-    latitude,
-    longitude,
-    latitudeDelta: MAP_REGION_DELTA,
-    longitudeDelta: MAP_REGION_DELTA
-  };
-}
-
 export function ResourceDetailScreen({
   resourceId,
   resource,
@@ -210,33 +192,23 @@ export function ResourceDetailScreen({
   const resolvedResource = resource ?? remoteResource;
   const resolvedLoading = loading || (!hasInjectedResource && remoteLoading);
   const resolvedErrorMessage = errorMessage ?? (!hasInjectedResource ? remoteErrorMessage : null);
+  const expirationDateLabel = formatDate(resolvedResource?.expiresAt ?? null, i18n.language);
+  const expirationRelativeLabel = formatRelative(resolvedResource?.expiresAt ?? null);
+  const isViewerOwner = resolvedResource?.creatorAccountId === currentAccountId;
+  const hasTokenAmount = typeof resolvedResource?.defaultTokenAmount === "number" && resolvedResource.defaultTokenAmount > 0;
+  const images = resolvedResource?.imageUrls ?? [];
+  const hasMultipleImages = images.length > 1;
 
   useEffect(() => {
     setCurrentImageIndex(0);
     setSwipedToEnd(false);
   }, [resolvedResource?.id]);
 
-  const images = resolvedResource?.imageUrls ?? [];
-  const hasMultipleImages = images.length > 1;
   const windowDimension = Dimensions.get("window");
   const viewportWidth = Math.max(0, windowDimension.width - 20);
   const viewportHeight = Math.min(380, Math.max(220, Math.round(windowDimension.height * 0.35)));
   const absoluteMaxImgSize = windowDimension.width >= 1024 ? 500 : windowDimension.width >= 768 ? 400 : 300;
   const imageSize = Math.min(absoluteMaxImgSize, Math.min(viewportWidth, viewportHeight));
-  const expirationDateLabel = formatDate(resolvedResource?.expiresAt ?? null, i18n.language);
-  const expirationRelativeLabel = formatRelative(resolvedResource?.expiresAt ?? null);
-  const hasCoordinates = typeof resolvedResource?.latitude === "number" && typeof resolvedResource?.longitude === "number";
-  const isViewerOwner = resolvedResource?.creatorAccountId === currentAccountId;
-  const hasTokenAmount = typeof resolvedResource?.defaultTokenAmount === "number" && resolvedResource.defaultTokenAmount > 0;
-
-  const mapRegion = useMemo(() => {
-    if (!hasCoordinates || !resolvedResource) {
-      return null;
-    }
-
-    return buildMapRegion(resolvedResource.latitude!, resolvedResource.longitude!);
-  }, [hasCoordinates, resolvedResource]);
-
   const openBidDialog = (): void => {
     if (!resolvedResource) {
       return;
@@ -530,23 +502,12 @@ export function ResourceDetailScreen({
 
       <DetailField title={t("addressLabel", { defaultValue: "Address" })} titleOnOwnLine>
         <View style={styles.addressColumn}>
-          <Text variant="bodySmall" style={styles.addressText}>
-            {resolvedResource.locationLabel || t("noAddressDefinedLabel", { defaultValue: "No address defined" })}
-          </Text>
-          {hasCoordinates && mapRegion ? (
-            <View style={styles.locationMapContainer}>
-              <MapView
-                showsUserLocation={false}
-                style={styles.locationMap}
-                mapType="standard"
-                region={mapRegion}
-                zoomEnabled={false}
-                {...mapProviderProps}
-              >
-                <Marker coordinate={{ latitude: resolvedResource.latitude!, longitude: resolvedResource.longitude! }} />
-              </MapView>
-            </View>
-          ) : null}
+          <ListingLocation
+            address={resolvedResource.locationLabel}
+            latitude={resolvedResource.latitude}
+            longitude={resolvedResource.longitude}
+            currentAccountId={currentAccountId}
+          />
         </View>
       </DetailField>
 
@@ -869,21 +830,6 @@ const styles = StyleSheet.create({
   addressColumn: {
     flexDirection: "column",
     gap: 6
-  },
-  addressText: {
-    paddingVertical: 5,
-    fontFamily: appFontFamilies.general
-  },
-  locationMap: {
-    width: "100%",
-    height: 220
-  },
-  locationMapContainer: {
-    width: "100%",
-    height: 220,
-    borderRadius: IMAGE_BORDER_RADIUS,
-    overflow: "hidden",
-    backgroundColor: "#ffffff"
   },
   focusedImageOverlay: {
     flex: 1,

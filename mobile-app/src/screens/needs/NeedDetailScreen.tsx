@@ -1,10 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
   Image,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,8 +11,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent
 } from "react-native";
-import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
-import { Chip, Icon, IconButton, Snackbar, Text } from "react-native-paper";
+import { Chip, IconButton, Snackbar, Text } from "react-native-paper";
 
 import { AppButton as Button } from "../../components/primitives/AppButton";
 import { useTranslation } from "react-i18next";
@@ -22,6 +20,7 @@ import ChatIcon from "../../assets/img/CHAT.svg";
 import { FormTextInput, NavigationBackHeader, ThemedDialog } from "../../components/primitives";
 import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { InlineHtml } from "../../components/InlineHtml";
+import { ListingLocation } from "../../components/ListingLocation";
 import { TokenAmount } from "../../components/TokenAmount";
 import { claimNeedById, fetchNeedById, type NeedDetailItem } from "../../services/graphql/needs";
 import { NeedClaimStatus, NeedIntensity } from "../../services/graphql/generated";
@@ -29,8 +28,6 @@ import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
 
 const IMAGE_BORDER_RADIUS = 12;
-const MAP_REGION_DELTA = 0.02;
-const mapProviderProps: { provider?: typeof PROVIDER_GOOGLE } = Platform.OS === "android" ? { provider: PROVIDER_GOOGLE } : {};
 
 interface NeedDetailScreenProps {
   needId: string;
@@ -133,14 +130,6 @@ export function NeedDetailScreen({
   const viewportWidth = Math.max(0, windowDimension.width - 20);
   const viewportHeight = Math.min(380, Math.max(220, Math.round(windowDimension.height * 0.35)));
   const imageSize = Math.min(windowDimension.width >= 768 ? 400 : 300, viewportWidth, viewportHeight);
-  const hasCoordinates = typeof resolvedNeed?.location?.latitude === "number" && typeof resolvedNeed.location.longitude === "number";
-  const mapRegion = useMemo(() => hasCoordinates && resolvedNeed?.location ? {
-    latitude: resolvedNeed.location.latitude!,
-    longitude: resolvedNeed.location.longitude!,
-    latitudeDelta: MAP_REGION_DELTA,
-    longitudeDelta: MAP_REGION_DELTA
-  } : null, [hasCoordinates, resolvedNeed]);
-
   useEffect(() => { setCurrentImageIndex(0); }, [resolvedNeed?.id]);
 
   const handleImageScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
@@ -334,14 +323,12 @@ export function NeedDetailScreen({
 
         <View style={styles.hr} />
         <DetailField title={t("needLocationLabel", { ns: "us2", defaultValue: "Location" })} titleOnOwnLine>
-          <Text variant="bodySmall" style={styles.bodyText}>{resolvedNeed.location?.label || t("noAddressDefinedLabel", { defaultValue: "No address defined" })}</Text>
-          {hasCoordinates && mapRegion ? (
-            <View style={styles.locationMapContainer}>
-              <MapView style={styles.locationMap} region={mapRegion} zoomEnabled={false} {...mapProviderProps}>
-                <Marker coordinate={{ latitude: mapRegion.latitude, longitude: mapRegion.longitude }} />
-              </MapView>
-            </View>
-          ) : null}
+          <ListingLocation
+            address={resolvedNeed.location?.label}
+            latitude={resolvedNeed.location?.latitude}
+            longitude={resolvedNeed.location?.longitude}
+            currentAccountId={currentAccountId}
+          />
         </DetailField>
 
         <Text variant="bodySmall" style={styles.publishedText}>
@@ -441,8 +428,6 @@ const styles = StyleSheet.create({
   infoChip: { backgroundColor: designTokens.colors.primaryContainer, marginRight: 4, marginBottom: 4 },
   infoChipText: { textTransform: "uppercase", fontFamily: appFontFamilies.general },
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 2 },
-  locationMapContainer: { width: "100%", height: 220, borderRadius: IMAGE_BORDER_RADIUS, overflow: "hidden", backgroundColor: "#ffffff" },
-  locationMap: { width: "100%", height: 220 },
   imageDotsRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   imageDot: { width: 7, height: 7, borderRadius: 999, backgroundColor: "#d9d9d9" },
   imageDotActive: { backgroundColor: designTokens.colors.primary },
