@@ -460,12 +460,9 @@ export function ResourceDetailScreen({
             />
           ) : null}
           {!isViewerOwner && currentAccountId && resolvedResource.canBeExchanged ? (
-            <IconButton
-              icon="hand-coin"
-              size={26}
-              onPress={openBidDialog}
-              accessibilityLabel={t("sendBidLabel", { defaultValue: "Send bid" })}
-            />
+            <Button mode="contained" onPress={openBidDialog}>
+              {t("makeOfferLabel", { defaultValue: "Make an offer" })}
+            </Button>
           ) : null}
         </View>
       </DetailField>

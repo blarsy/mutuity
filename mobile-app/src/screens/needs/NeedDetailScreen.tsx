@@ -245,18 +245,19 @@ export function NeedDetailScreen({
               />
             ) : null}
             {!isViewerOwner && currentAccountId ? (
-              <IconButton
-                icon="hand-wave"
-                size={26}
+              <Button
+                mode="contained"
+                style={styles.claimButton}
                 onPress={() => {
                   setClaimMessage(existingClaim?.message ?? "");
                   setClaimErrorMessage(null);
                   setClaimDialogVisible(true);
                 }}
-                accessibilityLabel={existingClaim?.status === NeedClaimStatus.Open
+              >
+                {existingClaim?.status === NeedClaimStatus.Open
                   ? t("updateClaimNoteLabel", { ns: "us2", defaultValue: "Update claim note" })
-                  : t("claimNeedLabel", { ns: "us2", defaultValue: "Claim need" })}
-              />
+                  : t("claimNeedLabel", { ns: "us2", defaultValue: "Propose help" })}
+              </Button>
             ) : null}
           </View>
         </DetailField>
@@ -410,6 +411,7 @@ const styles = StyleSheet.create({
   needImage: { borderRadius: IMAGE_BORDER_RADIUS, backgroundColor: "#ffffff" },
   creatorRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   creatorNameZone: { flex: 1 },
+  claimButton: { flexShrink: 1 },
   creatorNameText: { color: designTokens.colors.primary, textDecorationLine: "underline", fontFamily: appFontFamilies.general },
   hr: { height: 2, backgroundColor: designTokens.colors.primaryContainer },
   fieldOwnLine: { gap: 6 },

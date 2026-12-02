@@ -5,10 +5,14 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Image } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { createInstance } from "i18next";
+import { I18nextProvider } from "react-i18next";
 
 import { NeedDetailScreen } from "../../src/screens/needs/NeedDetailScreen";
 import { NeedClaimStatus, NeedIntensity } from "../../src/services/graphql/generated";
 import type { NeedDetailItem } from "../../src/services/graphql/needs";
+import frCommon from "../../src/i18n/locales/fr/common.json";
+import frUs2 from "../../src/i18n/locales/fr/us2.json";
 
 import "../../src/i18n";
 
@@ -86,7 +90,7 @@ describe("NeedDetailScreen", () => {
       { state: State.BEGAN }, { state: State.ACTIVE, translationX: 100 }, { state: State.END, translationX: 100 }
     ]));
 
-    fireEvent.press(screen.getByLabelText("Claim need"));
+    fireEvent.press(screen.getByRole("button", { name: "Propose help" }));
     swipe();
     expect(onBack).not.toHaveBeenCalled();
     fireEvent.press(screen.getByText("Cancel"));
@@ -154,12 +158,13 @@ describe("NeedDetailScreen", () => {
     fireEvent.press(screen.getByLabelText("Chat"));
     expect(onOpenNeedChat).toHaveBeenCalledWith(need);
 
-    fireEvent.press(screen.getByLabelText("Claim need"));
+    fireEvent.press(screen.getByRole("button", { name: "Propose help" }));
     expect(screen.getByTestId("need-claim-dialog")).toBeTruthy();
     fireEvent.changeText(screen.getByPlaceholderText("Explain how you can help"), "  I can help Saturday.  ");
     fireEvent.press(screen.getByText("Submit claim"));
 
     await waitFor(() => expect(mockClaimNeedById).toHaveBeenCalledWith(need.id, "I can help Saturday."));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Update claim note" })).toBeTruthy());
   });
 
   it("hides chat and claim actions from the need creator", () => {
@@ -177,7 +182,26 @@ describe("NeedDetailScreen", () => {
     );
 
     expect(screen.queryByLabelText("Chat")).toBeNull();
-    expect(screen.queryByLabelText("Claim need")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Propose help" })).toBeNull();
+  });
+
+  it("hides the help action from signed-out visitors", () => {
+    const screen = render(
+      <SafeAreaProvider><PaperProvider><NeedDetailScreen needId={need.id} need={need} /></PaperProvider></SafeAreaProvider>
+    );
+    expect(screen.queryByRole("button", { name: "Propose help" })).toBeNull();
+  });
+
+  it("shows the localized French help button", () => {
+    const i18n = createInstance();
+    void i18n.init({ lng: "fr", initAsync: false, defaultNS: "common", resources: { fr: { common: frCommon, us2: frUs2 } } });
+    const screen = render(
+      <I18nextProvider i18n={i18n}>
+        <SafeAreaProvider><PaperProvider><NeedDetailScreen needId={need.id} need={need} currentAccountId="account-2" /></PaperProvider></SafeAreaProvider>
+      </I18nextProvider>
+    );
+    fireEvent.press(screen.getByRole("button", { name: "Proposer son aide" }));
+    expect(screen.getByTestId("need-claim-dialog")).toBeTruthy();
   });
 
   it("prefills and updates an existing open claim", () => {
@@ -201,7 +225,7 @@ describe("NeedDetailScreen", () => {
       </SafeAreaProvider>
     );
 
-    fireEvent.press(screen.getByLabelText("Update claim note"));
+    fireEvent.press(screen.getByRole("button", { name: "Update claim note" }));
 
     expect(screen.getByText("Update your claim")).toBeTruthy();
     expect(screen.getByDisplayValue("I am available Sunday.")).toBeTruthy();
