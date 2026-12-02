@@ -226,7 +226,7 @@ export function NeedDetailScreen({
           </View>
         ) : null}
 
-        <DetailField title={t("broughtByLabel", { defaultValue: "Brought by" })} titleOnOwnLine>
+        <DetailField title={t("requestedByLabel", { defaultValue: "Requested by" })} titleOnOwnLine>
           <View style={styles.creatorRow}>
             <Pressable
               disabled={!onOpenCreatorAccount}

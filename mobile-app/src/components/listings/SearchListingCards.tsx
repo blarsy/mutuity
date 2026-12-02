@@ -144,7 +144,7 @@ export function NeedSearchCard({
             {listing.title}
           </Text>
           <Text variant="labelSmall" style={styles.author}>
-            {`${t("broughtByLabel", { defaultValue: "Brought by" })} ${listing.creatorDisplayName ?? t("anonymousLabel", { defaultValue: "Anonymous" })}`}
+            {`${t("requestedByLabel", { defaultValue: "Requested by" })} ${listing.creatorDisplayName ?? t("anonymousLabel", { defaultValue: "Anonymous" })}`}
           </Text>
           <Text variant="labelSmall" style={styles.tokenLine}>
             {t("needTokenAmount", {

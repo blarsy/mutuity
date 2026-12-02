@@ -45,7 +45,7 @@
     "titleLabel": "Titre du besoin",
     "descriptionLabel": "Description",
     "locationLabel": "Lieu",
-    "intensityLabel": "Montant de Tope de référence",
+    "intensityLabel": "Montant suggéré",
     "intensityLegUp": "Coup de pouce",
     "intensitySharing": "Partage",
     "intensityCommitment": "Engagement",

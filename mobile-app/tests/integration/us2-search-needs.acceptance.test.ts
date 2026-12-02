@@ -98,7 +98,7 @@ describe("US2 search needs acceptance", () => {
     );
 
     expect(screen.getByPlaceholderText("Search needs")).toBeTruthy();
-    expect(screen.getAllByText("Brought by Nora Ibrahim")).toHaveLength(2);
+    expect(screen.getAllByText("Requested by Nora Ibrahim")).toHaveLength(2);
     expect(screen.getByTestId("need-card-need-sharing").findByType(Image)).toBeTruthy();
 
     fireEvent.changeText(screen.getByPlaceholderText("Search needs"), "child");

@@ -169,7 +169,8 @@ describe("AccountPublicProfileScreen", () => {
     );
     expect(needContent.getByText("Help planting seedlings").props.numberOfLines).toBe(2);
     expect(needContent.getByText("Published 06/02/2026")).toBeTruthy();
-    expect(needContent.getByText("Brought by Nora Ibrahim")).toBeTruthy();
+    expect(needContent.getByText("Requested by Nora Ibrahim")).toBeTruthy();
+    expect(within(resourceCard).getByText("Brought by Nora Ibrahim")).toBeTruthy();
     expect(needContent.getByText("Sharing")).toBeTruthy();
     expect(needContent.getByText("12 Topes")).toBeTruthy();
     expect(needCard.findByType(Image).props.source).toEqual({ uri: "https://example.com/seedlings.jpg" });

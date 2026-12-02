@@ -129,6 +129,7 @@ describe("NeedDetailScreen", () => {
     expect(screen.getByText("Two people are needed on Saturday.")).toBeTruthy();
     expect(screen.getByText("Multiple people required")).toBeTruthy();
     expect(screen.getByText("Central district")).toBeTruthy();
+    expect(screen.getByText("Requested by")).toBeTruthy();
 
     fireEvent.press(screen.getByText("Alex Morgan"));
     expect(onOpenCreatorAccount).toHaveBeenCalledWith("account-1");

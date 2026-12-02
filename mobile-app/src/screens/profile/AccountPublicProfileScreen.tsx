@@ -357,7 +357,7 @@ export function AccountPublicProfileScreen({
                       <View style={styles.resourceCardBody}>
                         <Text variant="titleMedium" numberOfLines={2} style={styles.resourceTitle}>{need.title}</Text>
                         <Text variant="labelSmall" style={styles.resourceCardAuthor}>
-                          {`${t("broughtByLabel", { defaultValue: "Brought by" })} ${resolvedProfile.displayName || t("anonymousLabel", { defaultValue: "Anonymous" })}`}
+                          {`${t("requestedByLabel", { defaultValue: "Requested by" })} ${resolvedProfile.displayName || t("anonymousLabel", { defaultValue: "Anonymous" })}`}
                         </Text>
                         <View style={styles.resourceCardFlagsRow}>
                           <Text variant="labelSmall" style={styles.resourceCardFlagText}>

@@ -156,7 +156,7 @@ describe("NeedSearchCard", () => {
     const screen = renderCard(<NeedSearchCard listing={need} onPress={onPress} />);
     expect(screen.UNSAFE_getByType(Image).props.source).toEqual({ uri: need.imageUrls?.[0] });
     expect(screen.UNSAFE_getByType(Image).props.style).toMatchObject({ width: 92, height: 92 });
-    expect(screen.getByText("Brought by Bob")).toBeTruthy();
+    expect(screen.getByText("Requested by Bob")).toBeTruthy();
     const date = new Intl.DateTimeFormat("en", {
       day: "2-digit", month: "2-digit", year: "numeric"
     }).format(new Date(need.createdAt!));
@@ -180,7 +180,7 @@ describe("NeedSearchCard", () => {
     );
     expect(screen.getByTestId("need-card-minimal")).toBeTruthy();
     expect(screen.getByText("Published -")).toBeTruthy();
-    expect(screen.getByText("Brought by Anonymous")).toBeTruthy();
+    expect(screen.getByText("Requested by Anonymous")).toBeTruthy();
     expect(screen.UNSAFE_getByType(Icon).props.source).toBe("image-outline");
     expect(screen.UNSAFE_queryAllByType(Image)).toHaveLength(0);
     expect(screen.UNSAFE_queryAllByType(Pressable)).toHaveLength(0);
@@ -198,7 +198,7 @@ describe("NeedSearchCard", () => {
       day: "2-digit", month: "2-digit", year: "numeric"
     }).format(new Date(need.createdAt!));
     expect(screen.getByText(`Publié ${date}`)).toBeTruthy();
-    expect(screen.getByText("Proposé par Anonyme")).toBeTruthy();
+    expect(screen.getByText("Demandé par Anonyme")).toBeTruthy();
     expect(screen.getByText(screen.i18n.t("needTokenAmount", { ns: "us2", amount: 0 }))).toBeTruthy();
   });
 });
