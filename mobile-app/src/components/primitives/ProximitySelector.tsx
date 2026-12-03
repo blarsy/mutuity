@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Slider from "@react-native-community/slider";
-import { Checkbox, Icon, Text } from "react-native-paper";
+import { Checkbox, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
 
 import { designTokens } from "../../theme/tokens";
+import { FilterCaret } from "./FilterCaret";
 import { ProximityLocationEditor, type ProximityLocationValue } from "./ProximityLocationEditor";
 
 export interface ProximitySelectorProps {
@@ -59,7 +60,7 @@ export function ProximitySelector({
             <Text variant="titleSmall">{title}</Text>
             <Text variant="bodyMedium">{summary}</Text>
           </View>
-          <Icon source="chevron-right" size={24} color={designTokens.colors.primary} />
+          <FilterCaret />
         </Pressable>
       )}
       dialogHeader={

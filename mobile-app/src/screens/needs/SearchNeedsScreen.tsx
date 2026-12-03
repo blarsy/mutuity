@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Chip, Divider, Icon, IconButton, Text, TextInput } from "react-native-paper";
+import { Chip, Divider, IconButton, Text, TextInput } from "react-native-paper";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -16,6 +16,7 @@ import { LoadingState } from "../../components/state/LoadingState";
 import { CampaignExplainerButton } from "../../components/campaignExplainer/CampaignExplainerButton";
 import { NeedSearchCard } from "../../components/listings/SearchListingCards";
 import { PriceGradientBar } from "../../components/primitives/PriceGradientBar";
+import { FilterCaret } from "../../components/primitives/FilterCaret";
 import { fetchLinkableCampaigns, type LinkableCampaignItem } from "../../services/graphql/campaigns";
 import {
   fetchSearchNeeds,
@@ -323,7 +324,7 @@ export function SearchNeedsScreen({
           testID="needs-campaign-filter-button"
         >
           <View style={styles.accordionHeader}>
-            <View>
+            <View style={styles.intensityHeading}>
               <View style={styles.accordionTitleRow}>
                 <Text variant="titleSmall">{t("campaignsLabel", { defaultValue: "Campaigns" })}</Text>
                 <CampaignExplainerButton
@@ -337,7 +338,7 @@ export function SearchNeedsScreen({
                   : `${selectedCampaignIds.length} ${t("selectedLabel", { defaultValue: "selected" })}`}
               </Text>
             </View>
-            <IconButton icon="chevron-right" size={18} onPress={() => setShowCampaignsDialog(true)} />
+            <FilterCaret />
           </View>
         </Pressable>
 
@@ -377,7 +378,7 @@ export function SearchNeedsScreen({
                 </Text>
               ) : null}
             </View>
-            <Icon source={showIntensityFilter ? "chevron-up" : "chevron-right"} size={24} color={designTokens.colors.primary} />
+            <FilterCaret expanded={showIntensityFilter} />
           </Pressable>
           {showIntensityFilter ? <View style={styles.intensityControl}>
             <PriceGradientBar

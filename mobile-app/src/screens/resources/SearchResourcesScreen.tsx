@@ -20,6 +20,7 @@ import { ErrorState } from "../../components/state/ErrorState";
 import { LoadingState } from "../../components/state/LoadingState";
 import { CampaignExplainerButton } from "../../components/campaignExplainer/CampaignExplainerButton";
 import { ResourceSearchCard } from "../../components/listings/SearchListingCards";
+import { FilterCaret } from "../../components/primitives/FilterCaret";
 import { fetchLinkableCampaigns, type LinkableCampaignItem } from "../../services/graphql/campaigns";
 import {
   fetchResourceCategories,
@@ -384,7 +385,7 @@ export function SearchResourcesScreen({
 
           <Pressable accessibilityRole="button" onPress={() => setShowCategoriesDialog(true)}>
             <View style={styles.accordionHeader}>
-              <View>
+              <View style={styles.filterHeading}>
                 <Text variant="titleSmall">{t("categoriesTitle", { defaultValue: "Categories" })}</Text>
                 {selectedCategoryCodes.length === 0 &&
                   <Text variant="bodySmall" style={styles.accordionSubtitle}>
@@ -392,7 +393,7 @@ export function SearchResourcesScreen({
                   </Text>
                 }
               </View>
-              <IconButton icon="chevron-right" size={18} onPress={() => setShowCategoriesDialog(true)} />
+              <FilterCaret />
             </View>
           </Pressable>
 
@@ -416,7 +417,7 @@ export function SearchResourcesScreen({
 
           <Pressable accessibilityRole="button" onPress={() => setShowCampaignsDialog(true)}>
             <View style={styles.accordionHeader}>
-              <View>
+              <View style={styles.filterHeading}>
                 <View style={styles.accordionTitleRow}>
                   <Text variant="titleSmall">{t("campaignsLabel", { defaultValue: "Campaigns" })}</Text>
                   <CampaignExplainerButton
@@ -430,7 +431,7 @@ export function SearchResourcesScreen({
                     : `${selectedCampaignIds.length} ${t("selectedLabel", { defaultValue: "selected" })}`}
                 </Text>
               </View>
-              <IconButton icon="chevron-right" size={18} onPress={() => setShowCampaignsDialog(true)} />
+              <FilterCaret />
             </View>
           </Pressable>
 
@@ -454,12 +455,8 @@ export function SearchResourcesScreen({
 
           <Pressable accessibilityRole="button" onPress={() => setShowOptions((previous) => !previous)}>
             <View style={styles.accordionHeader}>
-              <Text variant="titleSmall">{t("optionsTitle", { defaultValue: "Options" })}</Text>
-              <IconButton
-                icon={showOptions ? "chevron-up" : "chevron-right"}
-                size={18}
-                onPress={() => setShowOptions((previous) => !previous)}
-              />
+              <Text variant="titleSmall" style={styles.filterHeading}>{t("optionsTitle", { defaultValue: "Options" })}</Text>
+              <FilterCaret expanded={showOptions} />
             </View>
           </Pressable>
 
@@ -649,6 +646,9 @@ const styles = StyleSheet.create({
   },
   accordionSubtitle: {
     opacity: 0.75
+  },
+  filterHeading: {
+    flex: 1
   },
   optionGroups: {
     gap: 2
