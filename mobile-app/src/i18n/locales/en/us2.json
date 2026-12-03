@@ -5,7 +5,6 @@
   "needIntensityCommitmentShort": "Commitment",
   "needIntensityRareContributionShort": "Rare contribution",
   "addNeedLabel": "Add need",
-  "claimDialogHint": "You are claiming {{title}}. Add an optional note for its creator.",
   "claimDialogOptionalMessage": "Optional message",
   "claimDialogPlaceholder": "Explain how you can help",
   "claimDialogSave": "Save claim",

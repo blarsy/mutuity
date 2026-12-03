@@ -355,13 +355,6 @@ export function NeedDetailScreen({
         }}
         content={(
           <View style={styles.claimDialogContent}>
-            <Text variant="bodyMedium">
-              {t("claimDialogHint", {
-                ns: "us2",
-                defaultValue: "You are claiming {{title}}. Add an optional note for its creator.",
-                title: resolvedNeed.title
-              })}
-            </Text>
             <FormTextInput
               label={t("claimDialogOptionalMessage", { ns: "us2", defaultValue: "Optional message" })}
               placeholder={t("claimDialogPlaceholder", { ns: "us2", defaultValue: "Explain how you can help" })}

@@ -105,7 +105,10 @@ it("subscribes only while the bid dialog is open and validates the latest hook b
   await screen.findByTestId("bid-token-balance");
   expect(useTokenBalance).toHaveBeenLastCalledWith("bidder", true);
   expect(screen.getByTestId("bid-token-balance")).toHaveTextContent("Available balance: 20");
+  expect(screen.getByTestId("bid-token-amount-group")).toHaveStyle({ alignSelf: "center", width: "100%" });
+  expect(screen.getByTestId("bid-token-balance")).toHaveStyle({ fontSize: 16, textAlign: "center" });
   const amountGroup = within(screen.getByTestId("bid-token-amount-group"));
+  expect(amountGroup.getByText("Tope amount")).toHaveStyle({ textAlign: "center" });
   expect(amountGroup.getByLabelText("Tope amount")).toBeTruthy();
   expect(amountGroup.getByTestId("bid-token-balance")).toBeTruthy();
   expect(amountGroup.queryByLabelText("Valid for (hours)")).toBeNull();

@@ -600,18 +600,14 @@ export function ResourceDetailScreen({
         onDismiss={closeBidDialog}
         content={(
           <View style={styles.bidDialogContent}>
-            <Text variant="bodyMedium" style={styles.bidDialogInfoText}>
-              {t("bidDialogResourceLabel", {
-                defaultValue: "You are bidding on {{title}} by {{owner}}.",
-                title: resolvedResource.title,
-                owner: resolvedResource.creatorDisplayName
-              })}
-            </Text>
-
-            <View testID="bid-token-amount-group">
+            <View testID="bid-token-amount-group" style={styles.bidAmountGroup}>
+              <Text style={styles.bidAmountLabel}>
+                {t("amountOfTokenLabel", { defaultValue: "Tope amount" })}
+              </Text>
               <FormTextInput
-                label={t("amountOfTokenLabel", { defaultValue: "Tope amount" })}
                 accessibilityLabel={t("amountOfTokenLabel", { defaultValue: "Tope amount" })}
+                style={styles.bidAmountInput}
+                contentStyle={styles.bidAmountInputContent}
                 value={bidAmountValue}
                 onChangeText={(value) => {
                   setBidAmountValue(value);
@@ -624,6 +620,7 @@ export function ResourceDetailScreen({
                 loading={loadingTokenBalance}
                 error={tokenBalance === undefined ? balanceState.error : null}
                 testID="bid-token-balance"
+                textStyle={styles.bidBalanceText}
               />
             </View>
 
@@ -862,6 +859,24 @@ const styles = StyleSheet.create({
   },
   bidDialogContent: {
     gap: 10
+  },
+  bidAmountGroup: {
+    alignSelf: "center",
+    width: "100%"
+  },
+  bidAmountLabel: {
+    textAlign: "center"
+  },
+  bidAmountInput: {
+    fontSize: 22
+  },
+  bidAmountInputContent: {
+    textAlign: "center"
+  },
+  bidBalanceText: {
+    fontSize: 16,
+    lineHeight: 22,
+    textAlign: "center"
   },
   bidDialogInfoText: {
     fontFamily: appFontFamilies.general,

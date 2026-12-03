@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type StyleProp, type TextStyle } from "react-native";
 import { Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
 import TokenSymbolSvg from "../../assets/img/TOKENS.svg";
@@ -10,6 +10,7 @@ interface TokenBalanceInfoProps {
   error?: unknown;
   summary?: boolean;
   testID?: string;
+  textStyle?: StyleProp<TextStyle>;
 }
 
 /** Informational only: never a disabled button or an amount constraint. */
@@ -18,7 +19,8 @@ export function TokenBalanceInfo({
   loading = false,
   error,
   summary = false,
-  testID = "available-token-balance"
+  testID = "available-token-balance",
+  textStyle
 }: TokenBalanceInfoProps): React.JSX.Element {
   const { t, i18n } = useTranslation("common");
   const formattedBalance = typeof balance === "number" && Number.isFinite(balance)
@@ -42,7 +44,7 @@ export function TokenBalanceInfo({
           </View>
         </>
       ) : (
-        <Text variant="bodySmall" style={styles.text} testID={testID}>
+        <Text variant="bodySmall" style={[styles.text, textStyle]} testID={testID}>
           {t("tokenBalanceAvailableLabel", {
             defaultValue: "Available balance: {{balance}}",
             balance: formattedBalance
@@ -50,12 +52,12 @@ export function TokenBalanceInfo({
         </Text>
       )}
       {loading ? (
-        <Text variant="bodySmall" style={styles.text}>
+        <Text variant="bodySmall" style={[styles.text, textStyle]}>
           {t("tokenBalanceLoadingLabel", { defaultValue: "Loading token balance..." })}
         </Text>
       ) : null}
       {error ? (
-        <Text variant="bodySmall" style={styles.text}>
+        <Text variant="bodySmall" style={[styles.text, textStyle]}>
           {t("tokenBalanceLoadError", { defaultValue: "We could not update your balance." })}
         </Text>
       ) : null}
