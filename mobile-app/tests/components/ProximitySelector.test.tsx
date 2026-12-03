@@ -6,7 +6,14 @@ import * as ExpoLocation from "expo-location";
 import { ProximitySelector, type ProximitySelectorProps } from "../../src/components/primitives/ProximitySelector";
 import i18n from "../../src/i18n";
 
-jest.mock("expo-location", () => ({ geocodeAsync: jest.fn(), reverseGeocodeAsync: jest.fn() }));
+jest.mock("expo-location", () => ({
+  Accuracy: { Balanced: 3 },
+  PermissionStatus: { GRANTED: "granted", DENIED: "denied" },
+  requestForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+  geocodeAsync: jest.fn(),
+  reverseGeocodeAsync: jest.fn()
+}));
 jest.mock("@react-native-community/slider", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const { View } = jest.requireActual<typeof import("react-native")>("react-native");
@@ -74,6 +81,51 @@ describe("ProximitySelector", () => {
     expect(view.props.onExcludeUnlocatedChange).toHaveBeenCalledWith(true);
     expect(view.props.onChange).toHaveBeenCalledWith(view.props.value);
     expect(view.queryByTestId("location-map")).toBeNull();
+  });
+
+  it("only requests current location on explicit taps and permits retry after denial", async () => {
+    jest.mocked(ExpoLocation.requestForegroundPermissionsAsync)
+      .mockResolvedValueOnce({ status: "denied", granted: false, canAskAgain: false } as never)
+      .mockResolvedValueOnce({ status: "granted", granted: true } as never);
+    jest.mocked(ExpoLocation.getCurrentPositionAsync).mockResolvedValue({ coords: { latitude: 48, longitude: 2 } } as never);
+    jest.mocked(ExpoLocation.reverseGeocodeAsync).mockResolvedValue([{ city: "Paris" }] as never);
+    const view = setup();
+    fireEvent.press(view.getByTestId("proximity-selector"));
+    expect(ExpoLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(ExpoLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+    await act(async () => fireEvent.press(view.getByText("Use my current location")));
+    expect(view.getByText("Location permission is required to use your current location.")).toBeTruthy();
+    expect(ExpoLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+    await act(async () => fireEvent.press(view.getByText("Use my current location")));
+    expect(ExpoLocation.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(2);
+    expect(view.getByDisplayValue("Paris")).toBeTruthy();
+    expect(view.props.onChange).not.toHaveBeenCalled();
+    fireEvent.press(view.getByText("OK"));
+    expect(view.props.onChange).toHaveBeenCalledWith({ label: "Paris", latitude: 48, longitude: 2 });
+  });
+
+  it("resolves a typed address on confirmation without device location permission", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true, json: async () => [{ display_name: "Paris, France", lat: "48.85", lon: "2.35" }]
+    } as Response);
+    const view = setup();
+    fireEvent.press(view.getByTestId("proximity-selector"));
+    fireEvent.changeText(view.getByDisplayValue("Tournai center"), "Paris");
+    await act(async () => fireEvent.press(view.getByText("OK")));
+    expect(view.props.onChange).toHaveBeenCalledWith({ label: "Paris", latitude: 48.85, longitude: 2.35 });
+    expect(ExpoLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(ExpoLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+    expect(ExpoLocation.geocodeAsync).not.toHaveBeenCalled();
+  });
+
+  it("shows a current-location error if device services fail", async () => {
+    jest.mocked(ExpoLocation.requestForegroundPermissionsAsync).mockResolvedValue({ status: "granted" } as never);
+    jest.mocked(ExpoLocation.getCurrentPositionAsync).mockRejectedValue(new Error("services disabled"));
+    const view = setup();
+    fireEvent.press(view.getByTestId("proximity-selector"));
+    await act(async () => fireEvent.press(view.getByText("Use my current location")));
+    expect(view.getByText("Unable to retrieve your current location right now.")).toBeTruthy();
+    expect(view.props.onChange).not.toHaveBeenCalled();
   });
 
   it("discards edits on cancel and resets the drafts when reopened", () => {

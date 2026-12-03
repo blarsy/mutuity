@@ -190,18 +190,20 @@ describe("remote needs search", () => {
     expect(view.getByTestId("need-card-initial")).toBeTruthy();
   });
 
-  it("uses device coordinates in preference to the account, and an explicit choice in preference to both", async () => {
+  it("uses the account by default and restores it after clearing an explicit location", async () => {
     jest.mocked(fetchSearchNeeds).mockResolvedValue([]);
     jest.mocked(fetchMyProfile).mockResolvedValue({ location: { label: "Home", latitude: 51, longitude: 4 } } as never);
     jest.mocked(ExpoLocation.requestForegroundPermissionsAsync).mockResolvedValue({ granted: true } as never);
     jest.mocked(ExpoLocation.getCurrentPositionAsync).mockResolvedValue({ coords: { latitude: 49, longitude: 3 } } as never);
     const view = screen("a");
-    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 49, longitude: 3 }, distanceKm: 50 })), { timeout: 2000 });
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 51, longitude: 4 }, distanceKm: 50 })), { timeout: 2000 });
+    expect(ExpoLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(ExpoLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
     fireEvent.press(view.getByText("Proximity"));
     fireEvent.press(view.getByText("Choose other"));
     await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 48, longitude: 2 }, distanceKm: 50 })), { timeout: 2000 });
     fireEvent.press(view.getByLabelText("Clear filters"));
-    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 49, longitude: 3 }, distanceKm: 50 })), { timeout: 2000 });
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 51, longitude: 4 }, distanceKm: 50 })), { timeout: 2000 });
   });
 
   it("uses the account location if device location is unavailable", async () => {

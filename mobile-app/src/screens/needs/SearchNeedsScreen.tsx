@@ -91,7 +91,7 @@ export function SearchNeedsScreen({
   const { t } = useTranslation(["common", "us2"]);
   const defaultLocationLabel = t("locationDefault", { defaultValue: "Tournai center" });
   const { referenceLocation, setReferenceLocation, resetReferenceLocation } = useSearchReferenceLocation(
-    currentAccountId, defaultLocationLabel, t("currentLocationLabel", { defaultValue: "Current location" })
+    currentAccountId, defaultLocationLabel
   );
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedIntensities, setSelectedIntensities] = useState<NeedIntensity[]>([]);

@@ -47,7 +47,7 @@ it("expands the address to navigation and displays a static minimap", async () =
   const openUrl = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   const screen = render(<ListingLocation {...listing} currentAccountId="viewer" />, { wrapper });
 
-  await waitFor(() => expect(screen.getByText("Calculated from your current location")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("Calculated from your saved address")).toBeTruthy());
   expect(screen.getByText(listing.address)).toBeTruthy();
   expect(screen.getByTestId("listing-location-map")).toBeTruthy();
   expect(screen.queryByText("Open in navigation app")).toBeNull();
@@ -61,10 +61,17 @@ it("expands the address to navigation and displays a static minimap", async () =
   );
 });
 
-it("prefers an already-permitted device location and lets the viewer switch to the saved address", async () => {
+it("uses the saved address without reading the device even if permission was granted", async () => {
   const screen = render(<ListingLocation {...listing} currentAccountId="viewer" />, { wrapper });
 
-  await waitFor(() => expect(screen.getByText("Calculated from your current location")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("Calculated from your saved address")).toBeTruthy());
+  expect(screen.getByText("About 11.1 km away")).toBeTruthy();
+  expect(mockLocation.getForegroundPermissionsAsync).not.toHaveBeenCalled();
+  expect(mockLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  expect(mockLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+
+  await act(async () => fireEvent.press(screen.getByLabelText("Recalculate distance from current location")));
+  expect(screen.getByText("Calculated from your current location")).toBeTruthy();
   expect(screen.getByText("About 1.1 km away")).toBeTruthy();
   expect(mockLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
 
@@ -75,8 +82,7 @@ it("prefers an already-permitted device location and lets the viewer switch to t
 
 it("falls back to the saved address and prompts for permission when device location is requested", async () => {
   mockLocation.getForegroundPermissionsAsync
-    .mockResolvedValueOnce({ granted: false } as Awaited<ReturnType<typeof ExpoLocation.getForegroundPermissionsAsync>>)
-    .mockResolvedValueOnce({ granted: false } as Awaited<ReturnType<typeof ExpoLocation.getForegroundPermissionsAsync>>);
+    .mockResolvedValue({ granted: false } as Awaited<ReturnType<typeof ExpoLocation.getForegroundPermissionsAsync>>);
 
   const screen = render(<ListingLocation {...listing} currentAccountId="viewer" />, { wrapper });
   await waitFor(() => expect(screen.getByText("Calculated from your saved address")).toBeTruthy());
@@ -88,4 +94,54 @@ it("falls back to the saved address and prompts for permission when device locat
 
   expect(mockLocation.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
   expect(screen.getByText("Calculated from your current location")).toBeTruthy();
+});
+
+it("preserves the saved distance and allows explicit retries after denial", async () => {
+  mockLocation.getForegroundPermissionsAsync.mockResolvedValue({ granted: false } as never);
+  mockLocation.requestForegroundPermissionsAsync.mockResolvedValueOnce({ granted: false, canAskAgain: false } as never)
+    .mockResolvedValueOnce({ granted: true } as never);
+  const screen = render(<ListingLocation {...listing} currentAccountId="viewer" />, { wrapper });
+  await waitFor(() => expect(screen.getByText("Calculated from your saved address")).toBeTruthy());
+  await act(async () => fireEvent.press(screen.getByLabelText("Recalculate distance from current location")));
+  expect(screen.getByText("Location permission is required to use your current location.")).toBeTruthy();
+  expect(screen.getByText("Calculated from your saved address")).toBeTruthy();
+  expect(mockLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+  await act(async () => fireEvent.press(screen.getByLabelText("Recalculate distance from current location")));
+  expect(mockLocation.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText("Location permission is required to use your current location.")).toBeNull();
+  expect(screen.getByText("Calculated from your current location")).toBeTruthy();
+});
+
+it("shows an unavailable message when the explicit lookup fails and supports no saved address", async () => {
+  mockLocation.getCurrentPositionAsync.mockRejectedValue(new Error("services disabled"));
+  const screen = render(<ListingLocation {...listing} />, { wrapper });
+  expect(screen.getByText("Distance unavailable")).toBeTruthy();
+  expect(mockLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
+  await act(async () => fireEvent.press(screen.getByLabelText("Recalculate distance from current location")));
+  expect(screen.getByText("Unable to retrieve your current location right now.")).toBeTruthy();
+  expect(screen.getByText("Distance unavailable")).toBeTruthy();
+});
+
+it("ignores a late device position after changing accounts", async () => {
+  let resolvePosition!: (value: Awaited<ReturnType<typeof ExpoLocation.getCurrentPositionAsync>>) => void;
+  mockLocation.getCurrentPositionAsync.mockReturnValue(new Promise((resolve) => { resolvePosition = resolve; }));
+  const screen = render(<ListingLocation {...listing} currentAccountId="viewer" />, { wrapper });
+  await waitFor(() => expect(screen.getByText("Calculated from your saved address")).toBeTruthy());
+  await act(async () => { fireEvent.press(screen.getByLabelText("Recalculate distance from current location")); });
+  screen.rerender(<ListingLocation {...listing} currentAccountId="other" />);
+  await act(async () => { resolvePosition({ coords: { latitude: 50.6172, longitude: 3.3889 } } as never); });
+  await waitFor(() => expect(screen.getByText("Calculated from your saved address")).toBeTruthy());
+  expect(screen.queryByText("Calculated from your current location")).toBeNull();
+});
+
+it("keeps the saved address if the user selects it while a device lookup is pending", async () => {
+  let resolvePosition!: (value: Awaited<ReturnType<typeof ExpoLocation.getCurrentPositionAsync>>) => void;
+  mockLocation.getCurrentPositionAsync.mockReturnValue(new Promise((resolve) => { resolvePosition = resolve; }));
+  const screen = render(<ListingLocation {...listing} currentAccountId="viewer" />, { wrapper });
+  await waitFor(() => expect(screen.getByText("Calculated from your saved address")).toBeTruthy());
+  await act(async () => { fireEvent.press(screen.getByLabelText("Recalculate distance from current location")); });
+  fireEvent.press(screen.getByLabelText("Recalculate distance from saved address"));
+  await act(async () => { resolvePosition({ coords: { latitude: 50.6172, longitude: 3.3889 } } as never); });
+  expect(screen.getByText("Calculated from your saved address")).toBeTruthy();
+  expect(screen.queryByText("Calculated from your current location")).toBeNull();
 });

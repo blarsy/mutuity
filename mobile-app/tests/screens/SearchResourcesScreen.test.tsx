@@ -231,7 +231,7 @@ describe("SearchResourcesScreen remote search", () => {
     expect(mockFetch.mock.calls[2]?.[0]).toMatchObject({ hasReferenceLocation: false, referenceLocation: null });
   });
 
-  it("searches from the device before the account and returns to it when filters are cleared", async () => {
+  it("searches from the account by default and returns to it when filters are cleared", async () => {
     mockFetch.mockResolvedValue([]);
     jest.mocked(fetchMyProfile).mockResolvedValue({ location: { label: "Home", latitude: 51, longitude: 4 } } as never);
     jest.mocked(ExpoLocation.requestForegroundPermissionsAsync).mockResolvedValue({ granted: true } as never);
@@ -239,14 +239,16 @@ describe("SearchResourcesScreen remote search", () => {
     const screen = render(<PaperProvider><SearchResourcesScreen currentAccountId="a" campaignOptions={[]} categoryOptions={[]} /></PaperProvider>);
     await flush();
     await debounce();
-    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 48, longitude: 2 }, distanceKm: 50 }));
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 51, longitude: 4 }, distanceKm: 50 }));
+    expect(ExpoLocation.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(ExpoLocation.getCurrentPositionAsync).not.toHaveBeenCalled();
     fireEvent.press(screen.getByText("Proximity"));
     fireEvent.press(screen.getByText("Set Paris"));
     await debounce();
     expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 48.85, longitude: 2.35 } }));
     fireEvent.press(screen.getByLabelText("Clear filters"));
     await debounce();
-    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 48, longitude: 2 }, distanceKm: 50 }));
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ referenceLocation: { latitude: 51, longitude: 4 }, distanceKm: 50 }));
   });
 
   it("uses the account location when device permission is denied", async () => {

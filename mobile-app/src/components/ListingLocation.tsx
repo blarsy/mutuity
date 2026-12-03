@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 import * as ExpoLocation from "expo-location";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
@@ -37,22 +37,6 @@ function calculateDistanceKm(from: Coordinates, to: Coordinates): number {
   return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
-async function getDeviceCoordinates(requestPermission: boolean): Promise<Coordinates | null> {
-  try {
-    let permission = await ExpoLocation.getForegroundPermissionsAsync();
-    if (!permission.granted && requestPermission) {
-      permission = await ExpoLocation.requestForegroundPermissionsAsync();
-    }
-    if (!permission.granted) return null;
-
-    const position = await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.Balanced });
-    const coordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-    return isValidCoordinates(coordinates) ? coordinates : null;
-  } catch {
-    return null;
-  }
-}
-
 function navigationUrl(address: string, coordinates: Coordinates | null): string {
   const destination = encodeURIComponent(address || (coordinates ? `${coordinates.latitude},${coordinates.longitude}` : ""));
   return Platform.OS === "ios"
@@ -67,6 +51,8 @@ export function ListingLocation({ address, latitude, longitude, currentAccountId
   const [selectedOrigin, setSelectedOrigin] = useState<LocationOrigin | null>(null);
   const [refreshingDevice, setRefreshingDevice] = useState(false);
   const [initializing, setInitializing] = useState(true);
+  const [deviceError, setDeviceError] = useState<"permission" | "unavailable" | null>(null);
+  const locationGeneration = useRef(0);
   const targetCoordinates = useMemo(() => {
     const value = { latitude, longitude };
     return isValidCoordinates(value) ? value : null;
@@ -81,40 +67,50 @@ export function ListingLocation({ address, latitude, longitude, currentAccountId
 
   useEffect(() => {
     let active = true;
+    locationGeneration.current += 1;
     setSavedOrigin(null);
     setSelectedOrigin(null);
-    setInitializing(true);
+    setDeviceError(null);
+    setRefreshingDevice(false);
+    setInitializing(Boolean(targetCoordinates && currentAccountId));
 
-    if (!targetCoordinates) {
-      setInitializing(false);
-      return () => { active = false; };
-    }
-
-    if (currentAccountId) {
+    if (targetCoordinates && currentAccountId) {
       void fetchMyProfile(currentAccountId).then((profile) => {
         const location = profile?.location;
         if (!active || !isValidCoordinates(location)) return;
         const origin: LocationOrigin = { latitude: location.latitude, longitude: location.longitude, source: "account" };
         setSavedOrigin(origin);
         setSelectedOrigin((current) => current?.source === "device" ? current : origin);
-      }).catch(() => undefined);
+      }).catch(() => undefined).finally(() => {
+        if (active) setInitializing(false);
+      });
     }
 
-    void getDeviceCoordinates(false).then((coordinates) => {
-      if (!active || !coordinates) return;
-      setSelectedOrigin({ ...coordinates, source: "device" });
-    }).finally(() => {
-      if (active) setInitializing(false);
-    });
-
-    return () => { active = false; };
+    return () => { active = false; locationGeneration.current += 1; };
   }, [currentAccountId, targetCoordinates]);
 
   const handleRefreshDeviceLocation = useCallback(async () => {
+    const generation = locationGeneration.current;
     setRefreshingDevice(true);
-    const coordinates = await getDeviceCoordinates(true);
-    if (coordinates) setSelectedOrigin({ ...coordinates, source: "device" });
-    setRefreshingDevice(false);
+    setDeviceError(null);
+    try {
+      let permission = await ExpoLocation.getForegroundPermissionsAsync();
+      if (!permission.granted) permission = await ExpoLocation.requestForegroundPermissionsAsync();
+      if (locationGeneration.current !== generation) return;
+      if (!permission.granted) {
+        setDeviceError("permission");
+        return;
+      }
+      const position = await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.Balanced });
+      if (locationGeneration.current !== generation) return;
+      const coordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      if (isValidCoordinates(coordinates)) setSelectedOrigin({ ...coordinates, source: "device" });
+      else setDeviceError("unavailable");
+    } catch {
+      if (locationGeneration.current === generation) setDeviceError("unavailable");
+    } finally {
+      if (locationGeneration.current === generation) setRefreshingDevice(false);
+    }
   }, []);
 
   const handleOpenNavigation = useCallback(() => {
@@ -183,10 +179,22 @@ export function ListingLocation({ address, latitude, longitude, currentAccountId
                 icon="home-map-marker"
                 size={22}
                 accessibilityLabel={t("recalculateFromSavedAddressLabel", { defaultValue: "Recalculate distance from saved address" })}
-                onPress={() => setSelectedOrigin(savedOrigin)}
+                onPress={() => {
+                  locationGeneration.current += 1;
+                  setRefreshingDevice(false);
+                  setDeviceError(null);
+                  setSelectedOrigin(savedOrigin);
+                }}
               />
             ) : null}
           </View>
+          {deviceError ? (
+            <Text variant="bodySmall" style={styles.errorText} accessibilityRole="alert">
+              {deviceError === "permission"
+                ? t("locationPermissionDeniedLabel", { defaultValue: "Location permission is required to use your current location." })
+                : t("currentLocationUnavailableLabel", { defaultValue: "Unable to retrieve your current location right now." })}
+            </Text>
+          ) : null}
           {mapRegion ? (
             <View testID="listing-location-map" style={styles.mapContainer}>
               <MapView
@@ -221,6 +229,7 @@ const styles = StyleSheet.create({
   distanceCopy: { flex: 1, gap: 2 },
   distanceText: { fontFamily: appFontFamilies.altGeneral },
   originText: { color: "#555555", fontFamily: appFontFamilies.general },
+  errorText: { color: designTokens.colors.primary, fontFamily: appFontFamilies.general },
   mapContainer: { width: "100%", height: 220, borderRadius: 12, overflow: "hidden", backgroundColor: "#ffffff" },
   map: { width: "100%", height: 220 }
 });

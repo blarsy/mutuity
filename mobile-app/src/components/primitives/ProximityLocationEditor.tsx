@@ -480,7 +480,7 @@ export function ProximityLocationEditor({
       setLocationSuggestions([]);
     } catch {
       setEditorError(
-        t("locationLookupFailedLabel", {
+        t("currentLocationUnavailableLabel", {
           defaultValue: "Unable to retrieve your current location right now."
         })
       );
@@ -520,8 +520,23 @@ export function ProximityLocationEditor({
 
     setEditorLoading(true);
     try {
-      const geocoded = await ExpoLocation.geocodeAsync(nextValue);
-      const firstMatch = geocoded[0];
+      // Android's native geocoder requires location permission, even for a typed address.
+      // First try the same permission-free service used for address suggestions.
+      let firstMatch: { latitude: number; longitude: number } | undefined;
+      const cached = suggestionsCache.current.get(nextValue.toLowerCase());
+      if (cached?.length) firstMatch = cached[0];
+      if (!firstMatch) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), SUGGESTIONS_REQUEST_TIMEOUT_MS);
+        try {
+          firstMatch = (await searchLocationSuggestions(nextValue, controller.signal))[0];
+        } catch {
+          // Fall back to the native geocoder when the service is unavailable.
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      }
+      if (!firstMatch) firstMatch = (await ExpoLocation.geocodeAsync(nextValue))[0];
       const nextLocation: ProximityLocationValue = { label: nextValue };
       if (firstMatch?.latitude !== undefined) {
         nextLocation.latitude = firstMatch.latitude;

@@ -280,6 +280,7 @@
   "locationCoordinatesUnavailable": "Choisissez un lieu avec des coordonnées pour filtrer par distance.",
   "searchResourcesLimit": "Affichage limité à 50 résultats. Affinez votre recherche ; d'autres résultats peuvent manquer.",
   "locationPermissionDeniedLabel": "L'autorisation de localisation est requise pour utiliser votre position actuelle.",
+  "currentLocationUnavailableLabel": "Impossible de récupérer votre position actuelle pour le moment.",
   "locationPlaceholderLabel": "Saisir un lieu",
   "locationSuggestionsRateLimitedLabel": "Les suggestions d'adresses sont temporairement limitées. Continuez à taper ou touchez la carte.",
   "logoutLabel": "Déconnexion",

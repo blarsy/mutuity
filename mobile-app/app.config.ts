@@ -21,8 +21,8 @@ interface ExternalAppSettings {
   };
 }
 
-const APP_VERSION = "1.0.14";
-const APP_VERSION_CODE = 181;
+const APP_VERSION = "1.0.15";
+const APP_VERSION_CODE = 190;
 
 function resolveTargetEnv(value: string | undefined): TargetEnv {
   const normalized = value?.toLowerCase();
