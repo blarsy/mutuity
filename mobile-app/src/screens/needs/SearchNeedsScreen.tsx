@@ -426,9 +426,6 @@ export function SearchNeedsScreen({
         ) : null}
 
         {resolvedErrorMessage ? <ErrorState message={resolvedErrorMessage} onRetry={handleRetry} /> : null}
-        {!hasInjectedNeeds && sourceNeeds.length >= 50 ? (
-          <Text variant="bodySmall">{t("searchNeedsLimit", { ns: "us2", defaultValue: "Showing up to 50 results. Refine your search; other matches may be missing." })}</Text>
-        ) : null}
         {resolvedLoading ? <LoadingState label={t("loading", { ns: "common", defaultValue: "Loading..." })} /> : null}
         {resolvedLoading && sourceNeeds.length === 0 ? null : filteredNeeds.length === 0 ? (
           <EmptyState
@@ -450,6 +447,9 @@ export function SearchNeedsScreen({
             ))}
           </View>
         )}
+        {!hasInjectedNeeds && sourceNeeds.length >= 50 ? (
+          <Text variant="bodySmall">{t("searchNeedsLimit", { ns: "us2", defaultValue: "Showing up to 50 results. Refine your search; other matches may be missing." })}</Text>
+        ) : null}
       </ScrollView>
 
       <PickerDialog

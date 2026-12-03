@@ -551,9 +551,6 @@ export function SearchResourcesScreen({
           ) : null}
 
           {resolvedErrorMessage ? <ErrorState message={resolvedErrorMessage} onRetry={handleRetry} /> : null}
-          {!hasInjectedResources && sourceResources.length >= 50 ? (
-            <Text variant="bodySmall">{t("searchResourcesLimit", { defaultValue: "Showing up to 50 results. Refine your search; other matches may be missing." })}</Text>
-          ) : null}
           {resolvedLoading ? <LoadingState label={t("loading", { defaultValue: "Loading..." })} /> : null}
           {resolvedLoading && (loading || !hasLoadedResources) ? null : filteredResources.length === 0 ? (
             <EmptyState
@@ -578,6 +575,9 @@ export function SearchResourcesScreen({
               ))}
             </View>
           )}
+          {!hasInjectedResources && sourceResources.length >= 50 ? (
+            <Text variant="bodySmall">{t("searchResourcesLimit", { defaultValue: "Showing up to 50 results. Refine your search; other matches may be missing." })}</Text>
+          ) : null}
       </ScrollView>
 
       <PickerDialog
