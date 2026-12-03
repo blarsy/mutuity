@@ -110,7 +110,7 @@ describe("US2 search needs acceptance", () => {
     });
 
     fireEvent.changeText(screen.getByPlaceholderText("Search needs"), "");
-    fireEvent.press(screen.getByTestId("need-intensity-chip-sharing"));
+    fireEvent.press(screen.getByTestId("need-intensity-checkbox-sharing"));
 
     expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
     expect(screen.queryByTestId("need-card-need-urgent")).toBeNull();

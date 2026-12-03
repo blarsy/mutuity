@@ -62,7 +62,7 @@ describe("remote needs search", () => {
       referenceLocation: { latitude: 50.6072, longitude: 3.3889 }, distanceKm: 50
     });
     fireEvent.changeText(view.getByLabelText("Max Tope amount"), "20");
-    fireEvent.press(view.getByTestId("need-intensity-chip-sharing"));
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-sharing"));
     fireEvent.press(view.getByLabelText("Hide claimed needs"));
     fireEvent.press(view.getByTestId("needs-campaign-filter-button"));
     fireEvent.press(view.getByText("B"));
@@ -90,6 +90,37 @@ describe("remote needs search", () => {
     await act(async () => { newer.resolve([need("different title")]); });
     expect(view.getByTestId("need-card-different title")).toBeTruthy();
     expect(view.queryByText("We could not load needs.")).toBeNull();
+  });
+
+  it("orders gradient zones by amount and filters by any checked intensity, with none meaning all", async () => {
+    jest.mocked(fetchSearchNeeds).mockResolvedValue([
+      need("leg-up", { intensity: NeedIntensity.LegUp }),
+      need("sharing", { intensity: NeedIntensity.Sharing }),
+      need("commitment", { intensity: NeedIntensity.Commitment }),
+      need("rare", { intensity: NeedIntensity.RareContribution })
+    ]);
+    const view = screen();
+    await waitFor(() => expect(view.getByTestId("need-card-rare")).toBeTruthy());
+    const zoneIds = ["leg_up", "sharing", "commitment", "rare_contribution"];
+    const zones = view.getAllByRole("checkbox").filter((element) =>
+      element.props.testID?.startsWith("need-intensity-checkbox-")
+    );
+    expect(zones.map((zone) => zone.props.testID)).toEqual(zoneIds.map((id) => `need-intensity-checkbox-${id}`));
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-rare_contribution"));
+    expect(view.getByTestId("need-card-leg-up")).toBeTruthy();
+    expect(view.getByTestId("need-card-rare")).toBeTruthy();
+    expect(view.queryByTestId("need-card-sharing")).toBeNull();
+    expect(view.queryByTestId("need-card-commitment")).toBeNull();
+    expect(view.getByTestId("need-intensity-checkbox-leg_up")).toHaveAccessibilityState({ checked: true });
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
+    expect(view.queryByTestId("need-card-leg-up")).toBeNull();
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-rare_contribution"));
+    expect(view.getByTestId("need-card-leg-up")).toBeTruthy();
+    expect(view.getByTestId("need-card-sharing")).toBeTruthy();
+    expect(view.getByTestId("need-card-commitment")).toBeTruthy();
+    expect(view.getByTestId("need-card-rare")).toBeTruthy();
+    expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
   });
 
   it("hides prior-account results immediately when accounts change", async () => {

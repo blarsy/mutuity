@@ -15,6 +15,7 @@ import { ErrorState } from "../../components/state/ErrorState";
 import { LoadingState } from "../../components/state/LoadingState";
 import { CampaignExplainerButton } from "../../components/campaignExplainer/CampaignExplainerButton";
 import { NeedSearchCard } from "../../components/listings/SearchListingCards";
+import { PriceGradientBar } from "../../components/primitives/PriceGradientBar";
 import { fetchLinkableCampaigns, type LinkableCampaignItem } from "../../services/graphql/campaigns";
 import {
   fetchSearchNeeds,
@@ -57,7 +58,7 @@ function intensityLabelMeta(intensity: NeedIntensity): { key: string; defaultVal
 }
 
 function intensityFilterOptions(): NeedIntensity[] {
-  return [NeedIntensity.Sharing, NeedIntensity.Commitment, NeedIntensity.LegUp, NeedIntensity.RareContribution];
+  return [NeedIntensity.LegUp, NeedIntensity.Sharing, NeedIntensity.Commitment, NeedIntensity.RareContribution];
 }
 
 function useDebouncedValue<T>(value: T, delayMs: number): T {
@@ -379,21 +380,19 @@ export function SearchNeedsScreen({
           <Text variant="titleSmall" style={styles.sectionTitle}>
             {t("needIntensityFilterLabel", { ns: "us2", defaultValue: "Need intensity filter" })}
           </Text>
-          <View style={styles.chipsRow}>
-            {intensityFilterOptions().map((intensity) => (
-              <Chip
-                mode="outlined"
-                key={`intensity-${String(intensity)}`}
-                selected={selectedIntensities.includes(intensity)}
-                onPress={() => toggleIntensity(intensity)}
-                testID={`need-intensity-chip-${String(intensity).toLowerCase()}`}
-              >
-                {t(intensityLabelMeta(intensity).key, {
+          <View style={styles.intensityControl}>
+            <PriceGradientBar
+              testID="need-intensity-gradient"
+              options={intensityFilterOptions().map((intensity) => ({
+                label: t(intensityLabelMeta(intensity).key, {
                   ns: "us2",
                   defaultValue: intensityLabelMeta(intensity).defaultValue
-                })}
-              </Chip>
-            ))}
+                }),
+                selected: selectedIntensities.includes(intensity),
+                onPress: () => toggleIntensity(intensity),
+                testID: `need-intensity-checkbox-${String(intensity).toLowerCase()}`
+              }))}
+            />
           </View>
         </View>
 
@@ -520,10 +519,7 @@ const styles = StyleSheet.create({
     gap: designTokens.spacing.xs,
     paddingVertical: designTokens.spacing.xs
   },
-  chipsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: designTokens.spacing.xs,
+  intensityControl: {
     marginTop: designTokens.spacing.xs
   },
   checkboxRow: {
