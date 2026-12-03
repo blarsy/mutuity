@@ -15,6 +15,7 @@ import { Banner, Chip, Icon, IconButton, Snackbar, Text } from "react-native-pap
 
 import { AppButton as Button } from "../../components/primitives/AppButton";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import ChatIcon from "../../assets/img/CHAT.svg";
 
 import { NavigationBackHeader, FormTextInput, ThemedDialog } from "../../components/primitives";
@@ -93,7 +94,7 @@ function formatDate(value: string | null, locale: string): string {
   }).format(date);
 }
 
-function formatRelative(value: string | null): string {
+function formatRelative(value: string | null, t: TFunction): string {
   if (!value) {
     return "";
   }
@@ -108,18 +109,24 @@ function formatRelative(value: string | null): string {
   const absoluteMinutes = Math.abs(deltaMinutes);
 
   if (absoluteMinutes < 60) {
-    return deltaMinutes >= 0 ? `in ${absoluteMinutes} min` : `${absoluteMinutes} min ago`;
+    return deltaMinutes >= 0
+      ? t("relativeTimeInMinutes", { value: absoluteMinutes, defaultValue: "in {{value}} min" })
+      : t("relativeTimeMinutesAgo", { value: absoluteMinutes, defaultValue: "{{value}} min ago" });
   }
 
   const deltaHours = Math.round(deltaMinutes / 60);
   const absoluteHours = Math.abs(deltaHours);
   if (absoluteHours < 24) {
-    return deltaHours >= 0 ? `in ${absoluteHours} h` : `${absoluteHours} h ago`;
+    return deltaHours >= 0
+      ? t("relativeTimeInHours", { value: absoluteHours, defaultValue: "in {{value}} h" })
+      : t("relativeTimeHoursAgo", { value: absoluteHours, defaultValue: "{{value}} h ago" });
   }
 
   const deltaDays = Math.round(deltaHours / 24);
   const absoluteDays = Math.abs(deltaDays);
-  return deltaDays >= 0 ? `in ${absoluteDays} days` : `${absoluteDays} days ago`;
+  return deltaDays >= 0
+    ? t("relativeTimeInDays", { count: absoluteDays, defaultValue_one: "in {{count}} day", defaultValue_other: "in {{count}} days" })
+    : t("relativeTimeDaysAgo", { count: absoluteDays, defaultValue_one: "{{count}} day ago", defaultValue_other: "{{count}} days ago" });
 }
 
 function isExpired(value: string | null): boolean {
@@ -193,7 +200,7 @@ export function ResourceDetailScreen({
   const resolvedLoading = loading || (!hasInjectedResource && remoteLoading);
   const resolvedErrorMessage = errorMessage ?? (!hasInjectedResource ? remoteErrorMessage : null);
   const expirationDateLabel = formatDate(resolvedResource?.expiresAt ?? null, i18n.language);
-  const expirationRelativeLabel = formatRelative(resolvedResource?.expiresAt ?? null);
+  const expirationRelativeLabel = formatRelative(resolvedResource?.expiresAt ?? null, t);
   const isViewerOwner = resolvedResource?.creatorAccountId === currentAccountId;
   const hasTokenAmount = typeof resolvedResource?.defaultTokenAmount === "number" && resolvedResource.defaultTokenAmount > 0;
   const images = resolvedResource?.imageUrls ?? [];
