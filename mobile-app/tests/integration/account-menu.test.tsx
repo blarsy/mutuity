@@ -140,7 +140,7 @@ it("shows the app-wide read-only balance without toggling its subscription with 
   expect(menu.getByText("Token balance")).toBeTruthy();
   expect(menu.getByTestId("account-menu-token-balance")).toHaveTextContent("3,115");
   expect(menu.getAllByRole("button").map(button => button.props.accessibilityLabel))
-    .toEqual(["Profile", "Contribution", "Preferences", "Log out"]);
+    .toEqual(["Open contribution", "Profile", "Contribution", "Preferences", "Log out"]);
   fireEvent.press(menu.getByTestId("account-menu-token-balance"));
   expect(screen.getByTestId("account-menu")).toBeTruthy();
   expect(mockNavigate).not.toHaveBeenCalled();
@@ -163,6 +163,7 @@ it("does not invent a zero balance when offline", () => {
 it.each([
   ["Profile", "Profile screen"],
   ["Contribution", "Economics screen"],
+  ["Open contribution", "Economics screen"],
   ["Preferences", "Preferences screen"]
 ])("opens %s in My Hub and dismisses the menu", async (label, destination) => {
   const screen = render(<AppNavigator />);

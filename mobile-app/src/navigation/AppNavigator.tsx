@@ -1203,13 +1203,23 @@ function RootNavigator(): React.JSX.Element {
               )}
             >
               <View style={styles.accountMenuBalance}>
-                <TokenBalanceInfo
-                  summary
-                  balance={menuBalance.balance}
-                  loading={menuBalance.loading}
-                  error={menuBalance.error}
-                  testID="account-menu-token-balance"
-                />
+                <View style={styles.accountMenuBalanceInfo}>
+                  <TokenBalanceInfo
+                    summary
+                    balance={menuBalance.balance}
+                    loading={menuBalance.loading}
+                    error={menuBalance.error}
+                    testID="account-menu-token-balance"
+                  />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("openContribution", { ns: "us1", defaultValue: "Open contribution" })}
+                  onPress={() => openMyHubFromAccountMenu("contribution")}
+                  style={styles.accountMenuBalanceButton}
+                >
+                  <MaterialCommunityIcons name="plus-circle-outline" size={24} color="#000000" />
+                </Pressable>
               </View>
               <Divider />
               <Menu.Item
@@ -1514,7 +1524,18 @@ const styles = StyleSheet.create({
   accountMenuBalance: {
     minWidth: 180,
     paddingHorizontal: 16,
-    paddingVertical: 12
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center"
+  },
+  accountMenuBalanceInfo: {
+    flex: 1
+  },
+  accountMenuBalanceButton: {
+    width: 44,
+    height: 44,
+    alignItems: "flex-end",
+    justifyContent: "center"
   },
   accountMenuItemTitle: {
     color: "#000000",
