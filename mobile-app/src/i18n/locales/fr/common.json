@@ -1,4 +1,7 @@
 {
+  "proximitySummary": "{{distance}} km autour de {{address}}",
+  "proximityNoReference": "Partout · choisir une adresse de référence",
+  "searchRadiusLabel": "Rayon de recherche",
   "listingCampaignStatusPENDING": "Candidature à la campagne en attente",
   "listingCampaignStatusACCEPTED": "Accepté dans la campagne",
   "listingCampaignStatusREJECTED": "Candidature à la campagne refusée",

@@ -21,6 +21,11 @@ export interface ProximityLocationValue {
 export interface ProximityLocationEditorProps {
   value: ProximityLocationValue | null;
   onChange: (value: ProximityLocationValue | null) => void;
+  renderTrigger?: (openEditor: () => void) => React.ReactNode;
+  dialogHeader?: React.ReactNode;
+  dialogFooter?: React.ReactNode;
+  dialogTitle?: string;
+  onConfirm?: () => void;
 }
 
 interface LocationSuggestion {
@@ -237,7 +242,9 @@ async function reverseGeocodeLabel(latitude: number, longitude: number): Promise
   return formatReverseGeocodedLabel(reverseGeocoded[0] as ReverseGeocodedAddress | undefined);
 }
 
-export function ProximityLocationEditor({ value, onChange }: ProximityLocationEditorProps): React.JSX.Element {
+export function ProximityLocationEditor({
+  value, onChange, renderTrigger, dialogHeader, dialogFooter, dialogTitle, onConfirm
+}: ProximityLocationEditorProps): React.JSX.Element {
   const { t } = useTranslation();
   const [showEditorDialog, setShowEditorDialog] = useState(false);
   const [draftLocationLabel, setDraftLocationLabel] = useState(value?.label ?? "");
@@ -491,20 +498,23 @@ export function ProximityLocationEditor({ value, onChange }: ProximityLocationEd
   };
 
   const saveEditor = async (): Promise<void> => {
+    const commitLocation = (location: ProximityLocationValue | null): void => {
+      onChange(location);
+      onConfirm?.();
+      setShowEditorDialog(false);
+    };
     const nextValue = draftLocationLabel.trim();
     if (nextValue.length === 0) {
-      onChange(null);
-      setShowEditorDialog(false);
+      commitLocation(null);
       return;
     }
 
     if (hasDraftCoordinates(draftCoordinates)) {
-      onChange({
+      commitLocation({
         label: nextValue,
         latitude: draftCoordinates.latitude,
         longitude: draftCoordinates.longitude
       });
-      setShowEditorDialog(false);
       return;
     }
 
@@ -519,11 +529,9 @@ export function ProximityLocationEditor({ value, onChange }: ProximityLocationEd
       if (firstMatch?.longitude !== undefined) {
         nextLocation.longitude = firstMatch.longitude;
       }
-      onChange(nextLocation);
-      setShowEditorDialog(false);
+      commitLocation(nextLocation);
     } catch {
-      onChange({ label: nextValue });
-      setShowEditorDialog(false);
+      commitLocation({ label: nextValue });
     } finally {
       setEditorLoading(false);
     }
@@ -531,7 +539,7 @@ export function ProximityLocationEditor({ value, onChange }: ProximityLocationEd
 
   return (
     <View style={styles.root}>
-      {value ? (
+      {renderTrigger ? renderTrigger(openEditor) : value ? (
         <View style={styles.valueRow}>
           <Text numberOfLines={2} style={styles.valueText}>
             {value.label}
@@ -557,7 +565,7 @@ export function ProximityLocationEditor({ value, onChange }: ProximityLocationEd
         </View>
       )}
 
-      {canRenderMap && value && !showEditorDialog && effectiveLatitude !== undefined && effectiveLongitude !== undefined ? (
+      {!renderTrigger && canRenderMap && value && !showEditorDialog && effectiveLatitude !== undefined && effectiveLongitude !== undefined ? (
         <MapView
           {...mapProviderProps}
           style={styles.mapPreview}
@@ -579,10 +587,11 @@ export function ProximityLocationEditor({ value, onChange }: ProximityLocationEd
       {showEditorDialog ? (
         <ThemedDialog
           visible={showEditorDialog}
-          title={t("locationLabel", { defaultValue: "Location" })}
+          title={dialogTitle ?? t("locationLabel", { defaultValue: "Location" })}
           onDismiss={() => setShowEditorDialog(false)}
           content={
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dialogContent}>
+              {dialogHeader}
               <Button
                 mode="outlined"
                 icon="crosshairs-gps"
@@ -604,7 +613,7 @@ export function ProximityLocationEditor({ value, onChange }: ProximityLocationEd
                   setDraftCoordinates({});
                   setEditorError(null);
                 }}
-                autoFocus
+                autoFocus={!renderTrigger}
                 right={
                   suggestionsLoading ? (
                     <TextInput.Icon
@@ -666,6 +675,7 @@ export function ProximityLocationEditor({ value, onChange }: ProximityLocationEd
                   </View>
                 ) : null}
               </View>
+              {dialogFooter}
             </ScrollView>
           }
           actions={[

@@ -50,7 +50,13 @@ describe("US1 search resources acceptance", () => {
 
     expect(screen.queryByPlaceholderText("Search resources")).toBeTruthy();
     expect(screen.getByText("Categories")).toBeTruthy();
-    fireEvent.press(screen.getByText("Proximity"));
-    expect(screen.getByText("Exclude unlocated resources")).toBeTruthy();
+    expect(screen.getByText(/50 km around/)).toBeTruthy();
+    expect(screen.queryByTestId("proximity-distance-slider")).toBeNull();
+    fireEvent.press(screen.getByTestId("proximity-selector"));
+    expect(screen.getByTestId("proximity-distance-slider")).toBeTruthy();
+    expect(screen.getByLabelText("Exclude unlocated resources")).toBeTruthy();
+    expect(screen.getByPlaceholderText("Enter a location")).toBeTruthy();
+    fireEvent.press(screen.getByText("Cancel"));
+    expect(screen.queryByTestId("proximity-distance-slider")).toBeNull();
   });
 });

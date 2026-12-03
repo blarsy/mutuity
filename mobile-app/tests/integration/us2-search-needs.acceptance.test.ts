@@ -152,7 +152,7 @@ describe("US2 search needs acceptance", () => {
     });
   });
 
-  it("expands the proximity section with distance controls", () => {
+  it("opens the shared proximity dialog from its radius/address summary", () => {
     const screen = render(
       React.createElement(
         SafeAreaProvider,
@@ -168,10 +168,13 @@ describe("US2 search needs acceptance", () => {
       )
     );
 
-    expect(screen.queryByText("Exclude unlocated needs")).toBeNull();
-
-    fireEvent.press(screen.getByText("Proximity"));
-
-    expect(screen.getByText("Exclude unlocated needs")).toBeTruthy();
+    expect(screen.getByText(/50 km around/)).toBeTruthy();
+    expect(screen.queryByLabelText("Exclude unlocated needs")).toBeNull();
+    fireEvent.press(screen.getByTestId("proximity-selector"));
+    expect(screen.getByTestId("proximity-distance-slider")).toBeTruthy();
+    expect(screen.getByLabelText("Exclude unlocated needs")).toBeTruthy();
+    expect(screen.getByPlaceholderText("Enter a location")).toBeTruthy();
+    fireEvent.press(screen.getByText("Cancel"));
+    expect(screen.queryByTestId("proximity-distance-slider")).toBeNull();
   });
 });

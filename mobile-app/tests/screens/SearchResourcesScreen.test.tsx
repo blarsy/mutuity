@@ -42,8 +42,16 @@ jest.mock("../../src/components/primitives", () => {
         React.createElement(Pressable, { onPress: () => onChange(title === "Categories" ? ["3"] : ["campaign-1", "campaign-2"]) }, React.createElement(Text, null, `Select ${title}`)),
         title === "Categories" ? React.createElement(Pressable, { onPress: () => onChange(["3", "4"]) }, React.createElement(Text, null, "Select multiple categories")) : null,
         title === "Categories" ? React.createElement(Pressable, { onPress: () => onChange([]) }, React.createElement(Text, null, "Clear categories")) : null) : null,
-    ProximityLocationEditor: ({ onChange }: { onChange: (value: object | null) => void }) =>
+    ProximitySelector: ({ onChange, onDistanceChange, onExcludeUnlocatedChange, excludeUnlocatedLabel }: {
+      onChange: (value: object | null) => void;
+      onDistanceChange: (distance: number) => void;
+      onExcludeUnlocatedChange: (exclude: boolean) => void;
+      excludeUnlocatedLabel: string;
+    }) =>
       React.createElement(View, null,
+        React.createElement(Text, null, "Proximity"),
+        React.createElement(Pressable, { onPress: () => onDistanceChange(21) }, React.createElement(Text, null, "Set radius")),
+        React.createElement(Pressable, { onPress: () => onExcludeUnlocatedChange(true) }, React.createElement(Text, null, excludeUnlocatedLabel)),
         React.createElement(Pressable, { onPress: () => onChange({ label: "Paris", latitude: 48.85, longitude: 2.35 }) }, React.createElement(Text, null, "Set Paris")),
         React.createElement(Pressable, { onPress: () => onChange({ label: "Unknown" }) }, React.createElement(Text, null, "Set unknown")),
         React.createElement(Pressable, { onPress: () => onChange(null) }, React.createElement(Text, null, "Clear location")))
@@ -152,6 +160,17 @@ describe("SearchResourcesScreen remote search", () => {
     await debounce();
     expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ categoryCodes: [3] }));
     expect(screen.getByText("Matched second category")).toBeTruthy();
+  });
+
+  it("debounces a confirmed radius from the shared selector into the server filters", async () => {
+    mockFetch.mockResolvedValue([item("original")]);
+    const screen = renderScreen();
+    await flush();
+    fireEvent.press(screen.getByText("Set radius"));
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("original")).toBeTruthy();
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ distanceKm: 21 }));
   });
 
   it("debounces multiple category codes and clearing them back to an unfiltered request", async () => {

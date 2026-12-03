@@ -16,11 +16,13 @@ jest.mock("expo-location", () => ({
 }));
 jest.mock("../../src/services/graphql/profile", () => ({ fetchMyProfile: jest.fn() }));
 jest.mock("../../src/services/graphql/campaigns", () => ({ fetchLinkableCampaigns: jest.fn().mockResolvedValue([]) }));
-jest.mock("../../src/components/primitives/ProximityLocationEditor", () => {
+jest.mock("../../src/components/primitives/ProximitySelector", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const { Pressable, Text } = jest.requireActual<typeof import("react-native")>("react-native");
-  return { ProximityLocationEditor: ({ onChange }: { onChange: (value: unknown) => void }) => (
+  return { ProximitySelector: ({ onChange, onDistanceChange }: { onChange: (value: unknown) => void; onDistanceChange: (distance: number) => void }) => (
     <>
+      <Text>Proximity</Text>
+      <Pressable onPress={() => onDistanceChange(21)}><Text>Set radius</Text></Pressable>
       <Pressable onPress={() => onChange({ label: "Other", latitude: 48, longitude: 2 })}><Text>Choose other</Text></Pressable>
       <Pressable onPress={() => onChange({ label: "Unknown" })}><Text>Choose unresolved</Text></Pressable>
       <Pressable onPress={() => onChange(null)}><Text>Clear location</Text></Pressable>
@@ -122,6 +124,15 @@ describe("remote needs search", () => {
     jest.mocked(fetchSearchNeeds).mockResolvedValue(Array.from({ length: 50 }, (_, index) => need(`need-${index}`)));
     const view = screen();
     await waitFor(() => expect(view.getByText(/Showing up to 50 results/)).toBeTruthy());
+  });
+
+  it("debounces a confirmed radius from the shared selector into the server filters", async () => {
+    jest.mocked(fetchSearchNeeds).mockResolvedValue([need("initial")]);
+    const view = screen();
+    await waitFor(() => expect(view.getByTestId("need-card-initial")).toBeTruthy());
+    fireEvent.press(view.getByText("Set radius"));
+    expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ distanceKm: 21 })), { timeout: 2000 });
   });
 
   it("does not search a different location when an address cannot be resolved", async () => {

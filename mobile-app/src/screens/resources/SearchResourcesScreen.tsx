@@ -5,15 +5,14 @@ import {
   StyleSheet,
   View
 } from "react-native";
-import Slider from "@react-native-community/slider";
-import { Checkbox, Chip, Divider, Icon, IconButton, Text, TextInput } from "react-native-paper";
+import { Checkbox, Chip, Divider, IconButton, Text, TextInput } from "react-native-paper";
 import { useTranslation } from "react-i18next";
 
 import {
   AppSegmentedButtons,
   FormTextInput,
   PickerDialog,
-  ProximityLocationEditor,
+  ProximitySelector,
   ScreenContainer
 } from "../../components/primitives";
 import { EmptyState } from "../../components/state/EmptyState";
@@ -31,27 +30,6 @@ import { designTokens } from "../../theme/tokens";
 import { DEFAULT_SEARCH_DISTANCE_KM, useSearchReferenceLocation } from "../../services/location/useSearchReferenceLocation";
 
 const MAX_DISTANCE_KM = 50;
-
-interface ProximityOptionRowProps {
-  title: string;
-  value: boolean;
-  onChange: (newValue: boolean) => void;
-}
-
-function ProximityOptionRow({ title, value, onChange }: ProximityOptionRowProps): React.JSX.Element {
-  const color = value ? designTokens.colors.primary : "#000";
-
-  return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value }} onPress={() => onChange(!value)}>
-      <View style={styles.optionSelectRow}>
-        <Icon source={value ? "checkbox-marked" : "checkbox-blank-outline"} size={28} color={color} />
-        <Text variant="bodyMedium" style={[styles.optionSelectText, { color }]}>
-          {title}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
 
 export interface SearchResourceItem {
   id: string;
@@ -130,7 +108,6 @@ export function SearchResourcesScreen({
   const [showCategoriesDialog, setShowCategoriesDialog] = useState(false);
   const [showCampaignsDialog, setShowCampaignsDialog] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
-  const [showProximity, setShowProximity] = useState(false);
   const [remoteResources, setRemoteResources] = useState<SearchResourceItem[]>([]);
   const [campaignOptions, setCampaignOptions] = useState<LinkableCampaignItem[]>(injectedCampaignOptions ?? []);
   const [categoryOptions, setCategoryOptions] = useState<ResourceCategoryItem[]>(injectedCategoryOptions ?? []);
@@ -557,56 +534,20 @@ export function SearchResourcesScreen({
 
           <Divider />
 
-          <Pressable accessibilityRole="button" onPress={() => setShowProximity((previous) => !previous)}>
-            <View style={styles.accordionHeader}>
-              <Text variant="titleSmall">{t("proximityTitle", { defaultValue: "Proximity" })}</Text>
-              <IconButton
-                icon={showProximity ? "chevron-up" : "chevron-right"}
-                size={18}
-                onPress={() => setShowProximity((previous) => !previous)}
-              />
-            </View>
-          </Pressable>
-
-          {showProximity ? (
-            <View style={styles.proximitySection}>
-              <ProximityLocationEditor value={referenceLocation} onChange={setReferenceLocation} />
-
-              {referenceLocation && !hasReferenceLocation ? (
-                <Text variant="bodySmall">
-                  {t("locationCoordinatesUnavailable", { defaultValue: "Choose a location with coordinates to filter by distance." })}
-                </Text>
-              ) : null}
-
-              {hasReferenceLocation ? (
-                <View style={styles.distanceZone}>
-                  <Text variant="bodySmall" style={styles.distanceSummaryText}>
-                    {t("maxDistanceLabel", {
-                      defaultValue: "{{distance}} km max",
-                      distance: Math.round(distanceKmValue)
-                    })}
-                  </Text>
-
-                  <Slider
-                    minimumValue={1}
-                    maximumValue={MAX_DISTANCE_KM}
-                    step={5}
-                    value={distanceKmValue}
-                    minimumTrackTintColor={designTokens.colors.primary}
-                    maximumTrackTintColor={designTokens.colors.primary}
-                    thumbTintColor={designTokens.colors.primary}
-                    style={styles.proximitySlider}
-                    onValueChange={(nextValue) => setDistanceFilter(String(Math.round(nextValue)))}
-                  />
-
-                  <ProximityOptionRow
-                    title={t("excludeUnlocatedLabel", { defaultValue: "Exclude unlocated resources" })}
-                    value={excludeUnlocated}
-                    onChange={setExcludeUnlocated}
-                  />
-                </View>
-              ) : null}
-            </View>
+          <ProximitySelector
+            value={referenceLocation}
+            onChange={setReferenceLocation}
+            distanceKm={distanceKmValue}
+            onDistanceChange={(distance) => setDistanceFilter(String(distance))}
+            maxDistanceKm={MAX_DISTANCE_KM}
+            excludeUnlocated={excludeUnlocated}
+            onExcludeUnlocatedChange={setExcludeUnlocated}
+            excludeUnlocatedLabel={t("excludeUnlocatedLabel", { defaultValue: "Exclude unlocated resources" })}
+          />
+          {unresolvedLocation ? (
+            <Text variant="bodySmall">
+              {t("locationCoordinatesUnavailable", { defaultValue: "Choose a location with coordinates to filter by distance." })}
+            </Text>
           ) : null}
 
           {resolvedErrorMessage ? <ErrorState message={resolvedErrorMessage} onRetry={handleRetry} /> : null}
@@ -722,30 +663,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     paddingHorizontal: 0,
     marginVertical: -4
-  },
-  proximitySection: {
-    gap: 4
-  },
-  distanceZone: {
-    gap: 2
-  },
-  distanceSummaryText: {
-    textAlign: "center"
-  },
-  proximitySlider: {
-    width: "80%",
-    alignSelf: "center",
-    paddingVertical: 20
-  },
-  optionSelectRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingVertical: 5,
-    flexShrink: 1
-  },
-  optionSelectText: {
-    flexShrink: 1
   },
   dialogChipsContent: {
     flexDirection: "row",

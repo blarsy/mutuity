@@ -1,4 +1,7 @@
 {
+  "proximitySummary": "{{distance}} km around {{address}}",
+  "proximityNoReference": "Everywhere · choose a reference address",
+  "searchRadiusLabel": "Search radius",
   "listingCampaignStatusPENDING": "Campaign application pending",
   "listingCampaignStatusACCEPTED": "Accepted into campaign",
   "listingCampaignStatusREJECTED": "Campaign application rejected",

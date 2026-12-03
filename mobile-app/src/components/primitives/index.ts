@@ -13,6 +13,7 @@ export { ImagePickerField } from "./ImagePickerField";
 export { PicturesField } from "./PicturesField";
 export { PriceSetter } from "./PriceSetter";
 export { ProximityLocationEditor, type ProximityLocationValue } from "./ProximityLocationEditor";
+export { ProximitySelector, type ProximitySelectorProps } from "./ProximitySelector";
 export { PrimaryButton } from "./PrimaryButton";
 export { ThemedDialog } from "./ThemedDialog";
 export { ScreenContainer } from "./ScreenContainer";
