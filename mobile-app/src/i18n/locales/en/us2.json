@@ -1,4 +1,9 @@
 {
+  "anyIntensityLabel": "Any",
+  "needIntensityLegUpShort": "Leg up",
+  "needIntensitySharingShort": "Sharing",
+  "needIntensityCommitmentShort": "Commitment",
+  "needIntensityRareContributionShort": "Rare contribution",
   "addNeedLabel": "Add need",
   "claimDialogHint": "You are claiming {{title}}. Add an optional note for its creator.",
   "claimDialogOptionalMessage": "Optional message",

@@ -61,9 +61,10 @@ describe("remote needs search", () => {
     expect(jest.mocked(fetchSearchNeeds).mock.calls[0]![0]).toMatchObject({
       referenceLocation: { latitude: 50.6072, longitude: 3.3889 }, distanceKm: 50
     });
-    fireEvent.changeText(view.getByLabelText("Max Tope amount"), "20");
+    expect(view.queryByLabelText("Max Tope amount")).toBeNull();
+    fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
     fireEvent.press(view.getByTestId("need-intensity-checkbox-sharing"));
-    fireEvent.press(view.getByLabelText("Hide claimed needs"));
+    expect(view.queryByLabelText("Hide claimed needs")).toBeNull();
     fireEvent.press(view.getByTestId("needs-campaign-filter-button"));
     fireEvent.press(view.getByText("B"));
     expect(view.getByTestId("needs-campaign-filter-dialog")).toBeTruthy();
@@ -101,6 +102,10 @@ describe("remote needs search", () => {
     ]);
     const view = screen();
     await waitFor(() => expect(view.getByTestId("need-card-rare")).toBeTruthy());
+    expect(view.queryByTestId("need-intensity-gradient")).toBeNull();
+    expect(view.getByTestId("needs-intensity-filter-summary")).toHaveTextContent("Any");
+    expect(view.getByTestId("needs-intensity-filter-button")).toHaveAccessibilityState({ expanded: false });
+    fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
     const zoneIds = ["leg_up", "sharing", "commitment", "rare_contribution"];
     const zones = view.getAllByRole("checkbox").filter((element) =>
       element.props.testID?.startsWith("need-intensity-checkbox-")
@@ -108,6 +113,11 @@ describe("remote needs search", () => {
     expect(zones.map((zone) => zone.props.testID)).toEqual(zoneIds.map((id) => `need-intensity-checkbox-${id}`));
     fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
     fireEvent.press(view.getByTestId("need-intensity-checkbox-rare_contribution"));
+    fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
+    expect(view.getByTestId("needs-intensity-filter-summary")).toHaveTextContent("Leg up, Rare contribution");
+    expect(view.queryByTestId("need-intensity-gradient")).toBeNull();
+    fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
+    expect(view.getByTestId("needs-intensity-filter-button")).toHaveAccessibilityState({ expanded: true });
     expect(view.getByTestId("need-card-leg-up")).toBeTruthy();
     expect(view.getByTestId("need-card-rare")).toBeTruthy();
     expect(view.queryByTestId("need-card-sharing")).toBeNull();
@@ -121,6 +131,8 @@ describe("remote needs search", () => {
     expect(view.getByTestId("need-card-commitment")).toBeTruthy();
     expect(view.getByTestId("need-card-rare")).toBeTruthy();
     expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
+    expect(view.getByTestId("needs-intensity-filter-summary")).toHaveTextContent("Any");
   });
 
   it("hides prior-account results immediately when accounts change", async () => {

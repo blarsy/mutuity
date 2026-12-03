@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Checkbox, Chip, Divider, IconButton, Text, TextInput } from "react-native-paper";
+import { Chip, Divider, Icon, IconButton, Text, TextInput } from "react-native-paper";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -23,7 +23,6 @@ import {
   type SearchNeedsFilters
 } from "../../services/graphql/needs";
 import { NeedIntensity } from "../../services/graphql/generated";
-import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
 import { DEFAULT_SEARCH_DISTANCE_KM, useSearchReferenceLocation } from "../../services/location/useSearchReferenceLocation";
 
@@ -94,11 +93,10 @@ export function SearchNeedsScreen({
     currentAccountId, defaultLocationLabel, t("currentLocationLabel", { defaultValue: "Current location" })
   );
   const [searchTerm, setSearchTerm] = useState("");
-  const [maxTokenAmount, setMaxTokenAmount] = useState("");
   const [selectedIntensities, setSelectedIntensities] = useState<NeedIntensity[]>([]);
+  const [showIntensityFilter, setShowIntensityFilter] = useState(false);
   const [selectedCampaignIds, setSelectedCampaignIds] = useState<string[]>([]);
   const [showCampaignsDialog, setShowCampaignsDialog] = useState(false);
-  const [hideClaimedNeeds, setHideClaimedNeeds] = useState(false);
   const [distanceFilter, setDistanceFilter] = useState(String(DEFAULT_SEARCH_DISTANCE_KM));
   const [excludeUnlocated, setExcludeUnlocated] = useState(false);
   const [remoteResult, setRemoteResult] = useState<{ accountId: string | null; needs: NeedItem[] } | null>(null);
@@ -112,10 +110,8 @@ export function SearchNeedsScreen({
   const filterSnapshot = useMemo(
     () => ({
       searchTerm,
-      maxTokenAmount,
       selectedIntensities,
       selectedCampaignIds,
-      hideClaimedNeeds,
       distanceFilter,
       excludeUnlocated,
       referenceLocationLabel: referenceLocation?.label ?? null,
@@ -125,8 +121,6 @@ export function SearchNeedsScreen({
     [
       distanceFilter,
       excludeUnlocated,
-      hideClaimedNeeds,
-      maxTokenAmount,
       referenceLocation,
       searchTerm,
       selectedCampaignIds,
@@ -150,10 +144,6 @@ export function SearchNeedsScreen({
     longitude: referenceLocation?.longitude ?? null
   }), [searchTerm, hasReferenceLocation, distanceKmValue, referenceLocation?.latitude, referenceLocation?.longitude]);
   const debouncedServerFilters = useDebouncedValue(serverFilters, 500);
-  const currentMaxTokenAmount = useMemo(() => {
-    const parsed = Number.parseInt(filterSnapshot.maxTokenAmount, 10);
-    return Number.isFinite(parsed) ? Math.max(0, parsed) : null;
-  }, [filterSnapshot.maxTokenAmount]);
 
   useEffect(() => {
     if (hasInjectedNeeds) {
@@ -225,12 +215,10 @@ export function SearchNeedsScreen({
       const matchesIntensity =
         filterSnapshot.selectedIntensities.length === 0 ||
         filterSnapshot.selectedIntensities.includes(need.intensity);
-      const matchesTokenAmount = currentMaxTokenAmount === null || need.proposedTokenAmount <= currentMaxTokenAmount;
       const matchesCampaign =
         filterSnapshot.selectedCampaignIds.length === 0 ||
         (need.campaignIds ?? (need.campaignId ? [need.campaignId] : []))
           .some((id) => filterSnapshot.selectedCampaignIds.includes(id));
-      const matchesClaimedVisibility = !filterSnapshot.hideClaimedNeeds || !need.isClaimedByCurrentAccount;
       const matchesDistance =
         !hasInjectedNeeds || !hasReferenceLocation || !hasDistanceFilter || !need.located || need.distanceKm <= maxDistance;
       const matchesUnlocated = !filterSnapshot.excludeUnlocated || need.located;
@@ -238,16 +226,21 @@ export function SearchNeedsScreen({
       return (
         matchesSearch &&
         matchesIntensity &&
-        matchesTokenAmount &&
         matchesCampaign &&
-        matchesClaimedVisibility &&
         matchesDistance &&
         matchesUnlocated
       );
     });
-  }, [currentMaxTokenAmount, filterSnapshot, sourceNeeds, hasInjectedNeeds]);
+  }, [filterSnapshot, sourceNeeds, hasInjectedNeeds]);
 
   const resolvedLoading = loading || (!hasInjectedNeeds && remoteLoading);
+  const intensitySummary = intensityFilterOptions()
+    .filter((intensity) => selectedIntensities.includes(intensity))
+    .map((intensity) => {
+      const meta = intensityLabelMeta(intensity);
+      return t(`${meta.key}Short`, { ns: "us2", defaultValue: meta.defaultValue });
+    })
+    .join(", ") || t("anyIntensityLabel", { ns: "us2", defaultValue: "Any" });
   const resolvedErrorMessage = errorMessage ?? (!hasInjectedNeeds && remoteError
     ? t("needsLoadError", { ns: "us2", defaultValue: "We could not load needs." }) : null);
 
@@ -270,10 +263,8 @@ export function SearchNeedsScreen({
 
   const clearFilters = (): void => {
     setSearchTerm("");
-    setMaxTokenAmount("");
     setSelectedIntensities([]);
     setSelectedCampaignIds([]);
-    setHideClaimedNeeds(false);
     setDistanceFilter(String(DEFAULT_SEARCH_DISTANCE_KM));
     setExcludeUnlocated(false);
     resetReferenceLocation();
@@ -324,14 +315,6 @@ export function SearchNeedsScreen({
           />
         </View>
 
-        <FormTextInput
-          label={t("maxNeedTokenAmountLabel", { ns: "us2", defaultValue: "Max Tope amount" })}
-          accessibilityLabel={t("maxNeedTokenAmountLabel", { ns: "us2", defaultValue: "Max Tope amount" })}
-          value={maxTokenAmount}
-          onChangeText={setMaxTokenAmount}
-          keyboardType="number-pad"
-        />
-
         <Divider />
 
         <Pressable
@@ -377,10 +360,26 @@ export function SearchNeedsScreen({
         <Divider />
 
         <View>
-          <Text variant="titleSmall" style={styles.sectionTitle}>
-            {t("needIntensityFilterLabel", { ns: "us2", defaultValue: "Need intensity filter" })}
-          </Text>
-          <View style={styles.intensityControl}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showIntensityFilter }}
+            onPress={() => setShowIntensityFilter((previous) => !previous)}
+            testID="needs-intensity-filter-button"
+            style={[styles.accordionHeader, styles.intensityHeader]}
+          >
+            <View style={styles.intensityHeading}>
+              <Text variant="titleSmall">
+                {t("needIntensityFilterLabel", { ns: "us2", defaultValue: "Need intensity filter" })}
+              </Text>
+              {!showIntensityFilter ? (
+                <Text variant="bodySmall" style={styles.accordionSubtitle} testID="needs-intensity-filter-summary">
+                  {intensitySummary}
+                </Text>
+              ) : null}
+            </View>
+            <Icon source={showIntensityFilter ? "chevron-up" : "chevron-right"} size={24} color={designTokens.colors.primary} />
+          </Pressable>
+          {showIntensityFilter ? <View style={styles.intensityControl}>
             <PriceGradientBar
               testID="need-intensity-gradient"
               options={intensityFilterOptions().map((intensity) => ({
@@ -393,20 +392,8 @@ export function SearchNeedsScreen({
                 testID: `need-intensity-checkbox-${String(intensity).toLowerCase()}`
               }))}
             />
-          </View>
+          </View> : null}
         </View>
-
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={t("hideClaimedNeeds", { ns: "us2", defaultValue: "Hide claimed needs" })}
-          accessibilityState={{ checked: hideClaimedNeeds }}
-          onPress={() => setHideClaimedNeeds((previous) => !previous)}
-        >
-          <View style={styles.checkboxRow}>
-            <Checkbox status={hideClaimedNeeds ? "checked" : "unchecked"} />
-            <Text>{t("hideClaimedNeeds", { ns: "us2", defaultValue: "Hide claimed needs" })}</Text>
-          </View>
-        </Pressable>
 
         <Divider />
 
@@ -497,11 +484,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fff"
   },
-  sectionTitle: {
-    fontFamily: appFontFamilies.altGeneral,
-    textTransform: "uppercase",
-    letterSpacing: 0.4
-  },
   accordionHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -522,9 +504,12 @@ const styles = StyleSheet.create({
   intensityControl: {
     marginTop: designTokens.spacing.xs
   },
-  checkboxRow: {
-    flexDirection: "row",
-    alignItems: "center"
+  intensityHeader: {
+    minHeight: 48,
+    gap: designTokens.spacing.sm
+  },
+  intensityHeading: {
+    flex: 1
   },
   list: {
     gap: designTokens.spacing.sm

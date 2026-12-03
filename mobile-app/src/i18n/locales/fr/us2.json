@@ -1,4 +1,9 @@
 {
+  "anyIntensityLabel": "Toutes",
+  "needIntensityLegUpShort": "Coup de pouce",
+  "needIntensitySharingShort": "Partage",
+  "needIntensityCommitmentShort": "Engagement",
+  "needIntensityRareContributionShort": "Contribution rare",
   "addNeedLabel": "Ajouter un besoin",
   "claimDialogHint": "Vous souhaitez proposer votre aide pour {{title}}. Ajoutez un message facultatif pour son créateur.",
   "claimDialogOptionalMessage": "Message facultatif",
@@ -72,7 +77,7 @@
   "needToolingRequiredLabel": "Outillage requis",
   "needsLoadError": "Impossible de charger les besoins.",
   "noCampaignLabel": "Aucune campagne",
-  "proximityTitle": "Proximite",
+  "proximityTitle": "Proximité",
   "maxDistanceLabel": "{{distance}} km max",
   "excludeUnlocatedLabel": "Exclure les besoins non localises",
   "requiredCompetenceTextLabel": "Competence requise",

@@ -104,12 +104,10 @@ describe("US2 search needs acceptance", () => {
     fireEvent.changeText(screen.getByPlaceholderText("Search needs"), "child");
     expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
 
-    fireEvent.changeText(screen.getByLabelText("Max Tope amount"), "20");
-    await waitFor(() => {
-      expect(screen.queryByTestId("need-card-need-urgent")).toBeNull();
-    });
+    expect(screen.queryByLabelText("Max Tope amount")).toBeNull();
 
     fireEvent.changeText(screen.getByPlaceholderText("Search needs"), "");
+    fireEvent.press(screen.getByTestId("needs-intensity-filter-button"));
     fireEvent.press(screen.getByTestId("need-intensity-checkbox-sharing"));
 
     expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
