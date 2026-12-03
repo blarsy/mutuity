@@ -141,6 +141,7 @@ export default function appConfig(_: ConfigContext): ExpoConfig {
     slug: "tope-la",
     owner: "tope_la",
     scheme: "topela",
+    icon: "./src/assets/icon.png",
     version: APP_VERSION,
     orientation: "portrait",
     userInterfaceStyle: "light",
