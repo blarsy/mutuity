@@ -456,6 +456,75 @@ describe("out-of-app delivery integration", () => {
     expect(pushRow?.body).toContain(`Push-targeted resource ${stamp}`);
   });
 
+  it("includes a newly created need in the matching recipient's configured digest", async () => {
+    const stamp = Date.now();
+    const creator = await seedDemoAccount({
+      identifier: `need-digest-creator-${stamp}@example.com`,
+      displayName: "Need Digest Creator"
+    });
+    const recipient = await seedDemoAccount({
+      identifier: `need-digest-recipient-${stamp}@example.com`,
+      displayName: "Need Digest Recipient"
+    });
+    // Keep this test location distinct from the many existing local fixtures so
+    // the recipient stays inside the targeting helper's default top-100 cap.
+    const latitude = 0;
+    const longitude = 0;
+
+    await withDbClient(client => client.query(
+      "update app_public.account set latitude = $2, longitude = $3 where id = $1::uuid",
+      [recipient.accountId, latitude, longitude]
+    ));
+    await setDeliveryPreference(recipient.accountId, "new_need_added", "email_summary", 1);
+
+    const need = await seedNeed({
+      creatorAccount: creator,
+      title: `Digest-targeted need ${stamp}`,
+      latitude,
+      longitude
+    });
+
+    const queuedCounts = await getDeliveryCounts(recipient.accountId, "new_need_added");
+    expect(queuedCounts.pushCount).toBe(0);
+    expect(queuedCounts.digestCount).toBe(1);
+    expect(queuedCounts.unbroadcastedDigestCount).toBe(1);
+
+    const queuedItem = await withDbClient(async client => {
+      const result = await client.query<{ exists: boolean }>(
+        `
+          select exists (
+            select 1
+            from app_private.delivery_digest_item
+            where account_id = $1::uuid
+              and event_category = 'new_need_added'
+              and payload #>> '{data,need_id}' = $2::text
+          ) as exists
+        `,
+        [recipient.accountId, need.id]
+      );
+
+      return result.rows[0];
+    });
+    expect(queuedItem?.exists).toBe(true);
+
+    await issueNotificationDigestsTask({
+      nowIso: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()
+    }, {} as never);
+
+    const queuedMail = await getLatestDigestMail(recipient.accountId);
+    expect(queuedMail?.id).toBeTruthy();
+
+    await deliverAuthEmailsTask({ mailId: queuedMail?.id }, {} as never);
+
+    const digestMail = await getLatestDigestMail(recipient.accountId);
+    expect(digestMail?.status).toBe("skipped");
+    expect(digestMail?.text_body).toContain("New needs:");
+    expect(digestMail?.text_body).toContain(`Digest-targeted need ${stamp}`);
+
+    const deliveredCounts = await getDeliveryCounts(recipient.accountId, "new_need_added");
+    expect(deliveredCounts.unbroadcastedDigestCount).toBe(0);
+  });
+
   it("delivers one summary email containing resource, notification, need, and chat message items", async () => {
     const stamp = Date.now();
     const recipient = await seedDemoAccount({
