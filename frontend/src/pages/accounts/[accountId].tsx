@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 
 import {
   buildAccountPageMeta,
+  plainText,
   resolveAccountAvailabilityState,
   type PublicAvailabilityState
 } from "../../features/shared/publicPageSeo";
@@ -188,7 +189,7 @@ export default function AccountDetailsPage({
   return (
     <PageContainer>
       <Head>
-        <title>{pageMeta.title}</title>
+        {plainText(initialAccount?.displayName) ? <title>{`${pageMeta.title} | Tope-là`}</title> : null}
         <meta content={pageMeta.description} name="description" />
         <meta content={pageMeta.title} property="og:title" />
         <meta content={pageMeta.description} property="og:description" />

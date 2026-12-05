@@ -1,4 +1,5 @@
 import NextLink from "next/link";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import { useQuery } from "@apollo/client/react";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
@@ -59,7 +60,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
   const { data, loading, error, refetch } = useQuery<ResourceDetailQuery>(RESOURCE_DETAIL_QUERY, {
     variables: { resourceId }
   });
-  const resource = data?.resourceById ?? null;
+  const resource = data?.resourceById?.id === resourceId ? data.resourceById : null;
   const isCreatorEarly = resource?.creatorAccountId === currentAccountId;
   const { data: bidsData, refetch: refetchBids } = useQuery<ResourceBidsForResourceQuery>(RESOURCE_BIDS_FOR_RESOURCE_QUERY, {
     // This is a readiness guard, not authorization. PostgreSQL RLS scopes bids
@@ -141,6 +142,9 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
 
   return (
     <PageContainer>
+      {resource.title?.trim() ? (
+        <Head><title>{`${resource.title.trim()} | Tope-là`}</title></Head>
+      ) : null}
       <Box sx={{ py: 6 }}>
         <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={2} sx={{ mb: 3 }}>
           <Box>

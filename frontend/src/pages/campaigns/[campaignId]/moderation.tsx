@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import { useMutation, useQuery } from "@apollo/client/react";
 import {
@@ -201,12 +202,12 @@ export default function CampaignModerationPage() {
   const [triageActionError, setTriageActionError] = useState<string | null>(null);
   const [historyExpansion, setHistoryExpansion] = useState<{ campaignId: string; expanded: boolean } | null>(null);
 
-  const campaignIdValue = (campaignId as string) ?? "";
+  const campaignIdValue = typeof campaignId === "string" ? campaignId : "";
 
   const { data, loading, error, refetch } = useQuery<CampaignModerationDetailsData, CampaignModerationDetailsVariables>(
     CAMPAIGN_MODERATION_DETAILS_QUERY,
     {
-      skip: !campaignId,
+      skip: !campaignIdValue,
       variables: { campaignId: campaignIdValue }
     }
   );
@@ -217,7 +218,7 @@ export default function CampaignModerationPage() {
     error: needTriageError,
     refetch: refetchNeedTriage
   } = useQuery<CampaignNeedTriageData, CampaignScopedTriageVariables>(CAMPAIGN_NEED_TRIAGE_QUERY, {
-    skip: !campaignId,
+    skip: !campaignIdValue,
     variables: {
       campaignId: campaignIdValue
     }
@@ -229,7 +230,7 @@ export default function CampaignModerationPage() {
     error: resourceTriageError,
     refetch: refetchResourceTriage
   } = useQuery<CampaignResourceTriageData, CampaignScopedTriageVariables>(CAMPAIGN_RESOURCE_TRIAGE_QUERY, {
-    skip: !campaignId,
+    skip: !campaignIdValue,
     variables: {
       campaignId: campaignIdValue
     }
@@ -253,7 +254,7 @@ export default function CampaignModerationPage() {
     REJECT_CAMPAIGN_RESOURCE_MUTATION
   );
 
-  const campaign = data?.campaignById ?? null;
+  const campaign = campaignIdValue && data?.campaignById?.id === campaignIdValue ? data.campaignById : null;
   const campaignEnd = Date.parse(campaign?.endAt ?? "");
   const campaignEnded = Number.isFinite(campaignEnd) && campaignEnd <= now;
   const historyExpandedByDefault = campaign
@@ -395,6 +396,9 @@ export default function CampaignModerationPage() {
 
   return (
     <PageContainer>
+      {!loading && !error && campaign?.title?.trim() ? (
+        <Head><title>{`${t("moderationNotes.pageTitle")}: ${campaign.title.trim()} | Tope-là`}</title></Head>
+      ) : null}
       <Box sx={{ py: 3 }}>
         <Stack direction="row" spacing={2} sx={{ mb: 3, alignItems: "center" }}>
           <IconButton onClick={() => router.push("/campaigns")}>

@@ -8,6 +8,7 @@ import { AuthProvider } from "../features/auth/AuthProvider";
 import { AppShell } from "../features/layout/AppShell";
 import { AccountEventSubscriptionProvider } from "../services/graphql/accountEvents";
 import { apolloClient } from "../services/graphql/client";
+import { PageTitle } from "../features/shared/PageTitle";
 import { type AppColorMode, createAppTheme } from "../theme";
 import i18n from "../i18n";
 
@@ -15,7 +16,7 @@ const COLOR_MODE_STORAGE_KEY = "mutuity-color-mode";
 const LANGUAGE_STORAGE_KEY = "mutuity-language";
 const SUPPORTED_LANGUAGES = new Set(["fr", "en"]);
 
-export default function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps, router }: AppProps) {
   const [colorMode, setColorMode] = useState<AppColorMode>("light");
 
   useEffect(() => {
@@ -72,6 +73,7 @@ export default function App({ Component, pageProps }: AppProps) {
 
   return (
     <I18nextProvider i18n={i18n}>
+      <PageTitle pathname={router.pathname} section={router.query.section} />
       <ApolloProvider client={apolloClient}>
         <AuthProvider>
           <AccountEventSubscriptionProvider>

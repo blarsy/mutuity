@@ -600,7 +600,6 @@ export default function HomePage() {
       }}
     >
       <Head>
-        <title>{t("pageTitle")}</title>
         <link href="/favicon.ico" rel="icon" />
       </Head>
 

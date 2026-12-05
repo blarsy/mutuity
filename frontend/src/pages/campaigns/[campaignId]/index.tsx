@@ -34,6 +34,7 @@ import { CampaignExplainerDialog } from "../../../features/campaigns/CampaignExp
 import { resolveCampaignParticipationState } from "../../../features/campaigns/campaignParticipation";
 import {
   buildCampaignPageMeta,
+  plainText,
   resolveCampaignAvailabilityState
 } from "../../../features/shared/publicPageSeo";
 import { formatSiteDateTime } from "../../../features/shared/publicDateTime";
@@ -658,7 +659,7 @@ export default function PublicCampaignDetailPage({
   return (
     <PageContainer>
       <Head>
-        <title>{pageMeta.title}</title>
+        {plainText(campaign?.title) ? <title>{`${pageMeta.title} | Tope-là`}</title> : null}
         <meta content={pageMeta.description} name="description" />
         <meta content={pageMeta.title} property="og:title" />
         <meta content={pageMeta.description} property="og:description" />

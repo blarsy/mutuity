@@ -180,6 +180,7 @@
   },
   "moderationNotes": {
     "title": "Ajouter une note de modération",
+    "pageTitle": "Modération de la campagne",
     "journalTitle": "Journal de moderation",
     "historyTitle": "Historique de moderation",
     "campaignDataTitle": "Données de la campagne",

@@ -19,6 +19,7 @@ import enChat from "./locales/en/chat.json";
 import enLegal from "./locales/en/legal.json";
 import enCollective from "./locales/en/collective.json";
 import enSupport from "./locales/en/support.json";
+import enPageTitles from "./locales/en/pageTitles.json";
 
 import frCommon from "./locales/fr/common.json";
 import frLayout from "./locales/fr/layout.json";
@@ -38,6 +39,7 @@ import frChat from "./locales/fr/chat.json";
 import frLegal from "./locales/fr/legal.json";
 import frCollective from "./locales/fr/collective.json";
 import frSupport from "./locales/fr/support.json";
+import frPageTitles from "./locales/fr/pageTitles.json";
 
 void i18n
   .use(initReactI18next)
@@ -61,7 +63,8 @@ void i18n
         chat: enChat,
         legal: enLegal,
         collective: enCollective,
-        support: enSupport
+        support: enSupport,
+        pageTitles: enPageTitles
       },
       fr: {
         common: frCommon,
@@ -81,7 +84,8 @@ void i18n
         chat: frChat,
         legal: frLegal,
         collective: frCollective,
-        support: frSupport
+        support: frSupport,
+        pageTitles: frPageTitles
       }
     },
     lng: "fr",

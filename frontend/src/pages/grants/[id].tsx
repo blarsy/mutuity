@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -25,7 +26,7 @@ export default function GrantClaimPage() {
 
   const [outcome, setOutcome] = useState<ClaimOutcome | null>(null);
 
-  const { data, loading: queryLoading } = useQuery(GetGrantForClaimDocument, {
+  const { data, loading: queryLoading, error: queryError } = useQuery(GetGrantForClaimDocument, {
     variables: { grantId },
     skip: !grantId || isChecking || isRedirecting
   });
@@ -60,7 +61,7 @@ export default function GrantClaimPage() {
 
   const grant = data?.getGrantForClaim?.nodes?.[0] as GrantInfo | null | undefined;
 
-  if (!grant) {
+  if (queryError || !grant || grant.id !== grantId) {
     return (
       <PageContainer sx={{ py: 6 }}>
         <Alert severity="warning">
@@ -82,6 +83,9 @@ export default function GrantClaimPage() {
 
   return (
     <PageContainer sx={{ py: 6 }}>
+      {grant.title?.trim() ? (
+        <Head><title>{`${grant.title.trim()} | Tope-là`}</title></Head>
+      ) : null}
       <Stack spacing={3}>
         <Box>
           <Typography variant="h4" fontWeight={700}>

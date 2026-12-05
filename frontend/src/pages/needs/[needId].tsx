@@ -25,6 +25,7 @@ import { buildNeedContactLoginHref, shouldShowNeedContactCta } from "../../featu
 import { AvatarIconButton } from "../../features/ui/AvatarIconButton";
 import {
   buildNeedPageMeta,
+  plainText,
   resolveNeedAvailabilityState,
   type PublicAvailabilityState
 } from "../../features/shared/publicPageSeo";
@@ -163,7 +164,7 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
   return (
     <PageContainer>
       <Head>
-        <title>{pageMeta.title}</title>
+        {plainText(need?.title) ? <title>{`${pageMeta.title} | Tope-là`}</title> : null}
         <meta content={pageMeta.description} name="description" />
         <meta content={pageMeta.title} property="og:title" />
         <meta content={pageMeta.description} property="og:description" />
