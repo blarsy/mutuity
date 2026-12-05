@@ -34,6 +34,8 @@ admin_functions(signature) as (values
   ('app_public.admin_list_accounts(text,integer,integer)'),
   ('app_public.admin_list_bids(text,integer,integer)'),
   ('app_public.admin_list_resources(text,integer,integer)'),
+  ('app_public.admin_list_needs(text,integer,integer)'),
+  ('app_public.admin_list_claims(text,integer,integer)'),
   ('app_public.admin_list_notifications(text,integer,integer)'),
   ('app_public.admin_list_mails(text,integer,integer)'),
   ('app_public.admin_list_campaigns(text,app_public.campaign_moderation_status,integer,integer)'),

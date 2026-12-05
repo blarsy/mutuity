@@ -88,6 +88,44 @@ async function seedCampaignForAccount(creatorAccountId: string, stamp: number): 
   });
 }
 
+async function seedNeedForAccount(
+  creatorAccountId: string,
+  title: string,
+  isActive: boolean,
+  expiresAt: string
+): Promise<string> {
+  return withDbClient(async client => {
+    const result = await client.query<{ id: string }>(
+      `
+        insert into app_public.need (
+          creator_account_id, title, description, location, intensity,
+          proposed_topes_amount, is_active, expires_at
+        )
+        values ($1, $2, 'Admin listing test', 'Test location', 'sharing', 12, $3, $4)
+        returning id
+      `,
+      [creatorAccountId, title, isActive, expiresAt]
+    );
+
+    return result.rows[0].id;
+  });
+}
+
+async function seedClaim(needId: string, claimerAccountId: string, status = "open"): Promise<string> {
+  return withDbClient(async client => {
+    const result = await client.query<{ id: string }>(
+      `
+        insert into app_public.need_claim (need_id, claimer_account_id, status)
+        values ($1, $2, $3::app_public.need_claim_status)
+        returning id
+      `,
+      [needId, claimerAccountId, status]
+    );
+
+    return result.rows[0].id;
+  });
+}
+
 async function countAuditLogsForContext(context: string): Promise<number> {
   return withDbClient(async client => {
     const result = await client.query<{ count: string }>(
@@ -199,6 +237,125 @@ describe("admin support authorization", () => {
 
     const body = await response.json() as { errors?: { message: string }[] };
     expect(body.errors).toBeDefined();
+  });
+
+  it("denies non-admin access to adminListNeeds and adminListClaims", async () => {
+    const stamp = Date.now();
+    const user = await seedDemoAccount({
+      identifier: `regular-listings-${stamp}@example.com`,
+      role: "identified_account"
+    });
+    const cookie = await loginWithGraphqlSessionCookie(user.identifier, user.password);
+
+    for (const field of ["adminListNeeds", "adminListClaims"]) {
+      const response = await postGraphql({
+        query: `query { ${field}(pLimit: 1) { totalCount nodes { id } } }`
+      }, cookie);
+      const body = await response.json() as { errors?: { message: string }[] };
+      expect(body.errors).toBeDefined();
+      expect(body.errors![0].message).toMatch(/something went wrong/i);
+    }
+  });
+});
+
+describe("admin needs and claims listings", () => {
+  it("lists inactive and expired needs and searches title and creator", async () => {
+    const stamp = Date.now();
+    const admin = await seedDemoAccount({
+      identifier: `admin-need-list-${stamp}@example.com`,
+      role: "admin",
+      displayName: `Need Admin ${stamp}`
+    });
+    const creator = await seedDemoAccount({
+      identifier: `need-creator-${stamp}@example.com`,
+      role: "identified_account",
+      displayName: `Need Creator ${stamp}`
+    });
+    const inactiveNeedTitle = `Inactive Need ${stamp}`;
+    const expiredNeedTitle = `Expired Need ${stamp}`;
+    await seedNeedForAccount(creator.accountId, inactiveNeedTitle, false, new Date(Date.now() + 86400000).toISOString());
+    await seedNeedForAccount(creator.accountId, expiredNeedTitle, true, new Date(Date.now() - 86400000).toISOString());
+    const cookie = await loginWithGraphqlSessionCookie(admin.identifier, admin.password);
+
+    const response = await postGraphql({
+      query: `query($pSearch: String) {
+        adminListNeeds(pSearch: $pSearch, pLimit: 25) {
+          nodes { totalCount title creatorName isActive expirationDatetime }
+        }
+      }`,
+      variables: { pSearch: `Need Creator ${stamp}` }
+    }, cookie);
+    const body = await response.json() as {
+      data?: { adminListNeeds?: { nodes: { totalCount: number; title: string; creatorName: string; isActive: boolean; expirationDatetime: string }[] } };
+      errors?: { message: string }[];
+    };
+    expect(body.errors).toBeUndefined();
+    expect(body.data?.adminListNeeds?.nodes.map(row => row.title).sort()).toEqual([expiredNeedTitle, inactiveNeedTitle].sort());
+    expect(body.data?.adminListNeeds?.nodes.every(row => row.creatorName === `Need Creator ${stamp}`)).toBe(true);
+    expect(body.data?.adminListNeeds?.nodes.some(row => row.isActive === false)).toBe(true);
+    expect(body.data?.adminListNeeds?.nodes.some(row => new Date(row.expirationDatetime).getTime() < Date.now())).toBe(true);
+
+    const limitedResponse = await postGraphql({
+      query: `query($pSearch: String) {
+        adminListNeeds(pSearch: $pSearch, pLimit: 1) { nodes { totalCount title } }
+      }`,
+      variables: { pSearch: `Need Creator ${stamp}` }
+    }, cookie);
+    const limitedBody = await limitedResponse.json() as {
+      data?: { adminListNeeds?: { nodes: { totalCount: number | string; title: string }[] } };
+      errors?: { message: string }[];
+    };
+    expect(limitedBody.errors).toBeUndefined();
+    expect(limitedBody.data?.adminListNeeds?.nodes).toHaveLength(1);
+    expect(Number(limitedBody.data?.adminListNeeds?.nodes[0].totalCount)).toBe(2);
+  });
+
+  it("lists every claim and searches claimer, need creator, or need title", async () => {
+    const stamp = Date.now();
+    const admin = await seedDemoAccount({
+      identifier: `admin-claim-list-${stamp}@example.com`,
+      role: "admin",
+      displayName: `Claim Admin ${stamp}`
+    });
+    const creator = await seedDemoAccount({
+      identifier: `claim-creator-${stamp}@example.com`,
+      role: "identified_account",
+      displayName: `Claim Creator ${stamp}`
+    });
+    const claimer = await seedDemoAccount({
+      identifier: `claimer-${stamp}@example.com`,
+      role: "identified_account",
+      displayName: `Claim Claimer ${stamp}`
+    });
+    const needTitle = `Claim Need ${stamp}`;
+    const needId = await seedNeedForAccount(creator.accountId, needTitle, false, new Date(Date.now() - 86400000).toISOString());
+    const claimId = await seedClaim(needId, claimer.accountId, "expired");
+    const cookie = await loginWithGraphqlSessionCookie(admin.identifier, admin.password);
+
+    for (const search of [`Claim Claimer ${stamp}`, `Claim Creator ${stamp}`, needTitle]) {
+      const response = await postGraphql({
+        query: `query($pSearch: String) {
+          adminListClaims(pSearch: $pSearch, pLimit: 25) {
+            nodes { totalCount id claimerName needCreatorName needTitle status }
+          }
+        }`,
+        variables: { pSearch: search }
+      }, cookie);
+      const body = await response.json() as {
+        data?: { adminListClaims?: { nodes: { totalCount: number | string; id: string; claimerName: string; needCreatorName: string; needTitle: string; status: string }[] } };
+        errors?: { message: string }[];
+      };
+      expect(body.errors).toBeUndefined();
+      const claimRow = body.data?.adminListClaims?.nodes.find(row => row.id === claimId);
+      expect(claimRow).toMatchObject({
+        id: claimId,
+        claimerName: `Claim Claimer ${stamp}`,
+        needCreatorName: `Claim Creator ${stamp}`,
+        needTitle,
+        status: "EXPIRED"
+      });
+      expect(Number(claimRow?.totalCount)).toBe(1);
+    }
   });
 });
 

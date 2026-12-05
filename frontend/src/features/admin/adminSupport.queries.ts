@@ -74,6 +74,45 @@ export const ADMIN_LIST_RESOURCES_QUERY = gql`
   }
 `;
 
+export const ADMIN_LIST_NEEDS_QUERY = gql`
+  query AdminListNeeds($pSearch: String, $pLimit: Int = 25, $pOffset: Int = 0) {
+    adminListNeeds(pSearch: $pSearch, pLimit: $pLimit, pOffset: $pOffset) {
+      totalCount
+      nodes {
+        totalCount
+        id
+        title
+        creatorName
+        intensity
+        tokenAmount
+        location
+        isActive
+        createdAt
+        expirationDatetime
+      }
+    }
+  }
+`;
+
+export const ADMIN_LIST_CLAIMS_QUERY = gql`
+  query AdminListClaims($pSearch: String, $pLimit: Int = 25, $pOffset: Int = 0) {
+    adminListClaims(pSearch: $pSearch, pLimit: $pLimit, pOffset: $pOffset) {
+      totalCount
+      nodes {
+        totalCount
+        id
+        claimerName
+        needCreatorName
+        needTitle
+        status
+        createdAt
+        updatedAt
+        settledAt
+      }
+    }
+  }
+`;
+
 export const ADMIN_LIST_NOTIFICATIONS_QUERY = gql`
   query AdminListNotifications($pSearch: String, $pLimit: Int = 25, $pOffset: Int = 0) {
     adminListNotifications(pSearch: $pSearch, pLimit: $pLimit, pOffset: $pOffset) {

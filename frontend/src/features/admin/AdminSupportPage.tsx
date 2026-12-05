@@ -49,10 +49,12 @@ import {
   ADMIN_LIST_ACCOUNTS_QUERY,
   ADMIN_LIST_BIDS_QUERY,
   ADMIN_LIST_CAMPAIGNS_QUERY,
+  ADMIN_LIST_CLAIMS_QUERY,
   ADMIN_LIST_GRANTS_QUERY,
   ADMIN_LIST_LOGS_QUERY,
   ADMIN_LIST_MAILS_QUERY,
   ADMIN_LIST_NOTIFICATIONS_QUERY,
+  ADMIN_LIST_NEEDS_QUERY,
   ADMIN_LIST_RESOURCES_QUERY,
   ADMIN_LIST_SUPPORT_REPORTS_QUERY,
   ADMIN_RESEND_MAIL_MUTATION
@@ -68,6 +70,8 @@ type AdminSectionKey =
   | "accounts"
   | "bids"
   | "resources"
+  | "needs"
+  | "claims"
   | "notifications"
   | "mails"
   | "campaigns"
@@ -751,6 +755,8 @@ const ADMIN_SECTION_ORDER: AdminSectionKey[] = [
   "accounts",
   "bids",
   "resources",
+  "needs",
+  "claims",
   "notifications",
   "mails",
   "campaigns",
@@ -813,6 +819,43 @@ const ADMIN_SECTIONS: Record<AdminSectionKey, AdminSectionConfig> = {
       { key: "location", label: "Location", render: row => asString(row.location) || "-" },
       { key: "createdAt", label: "Created", render: (row, locale) => renderDate(row.createdAt, locale) },
       { key: "expirationDatetime", label: "Expires", render: (row, locale) => renderDate(row.expirationDatetime, locale) }
+    ]
+  },
+  needs: {
+    key: "needs",
+    title: "Admin Support - Needs",
+    searchLabel: "Search by need title or creator",
+    searchPlaceholder: "Type a need title or creator name",
+    connectionKey: "adminListNeeds",
+    query: ADMIN_LIST_NEEDS_QUERY,
+    columns: [
+      { key: "id", label: "ID", render: row => asString(row.id) },
+      { key: "title", label: "Title", render: row => asString(row.title) || "-" },
+      { key: "creatorName", label: "Creator", render: row => asString(row.creatorName) || "-" },
+      { key: "intensity", label: "Intensity", render: row => asString(row.intensity) || "-" },
+      { key: "tokenAmount", label: "Topes", render: row => asString(row.tokenAmount) || "0" },
+      { key: "location", label: "Location", render: row => asString(row.location) || "-" },
+      { key: "isActive", label: "Active", render: row => row.isActive === true ? "Yes" : "No" },
+      { key: "createdAt", label: "Created", render: (row, locale) => renderDate(row.createdAt, locale) },
+      { key: "expirationDatetime", label: "Expires", render: (row, locale) => renderDate(row.expirationDatetime, locale) }
+    ]
+  },
+  claims: {
+    key: "claims",
+    title: "Admin Support - Claims",
+    searchLabel: "Search by claimer, need creator, or need title",
+    searchPlaceholder: "Type a claimer, need creator, or need title",
+    connectionKey: "adminListClaims",
+    query: ADMIN_LIST_CLAIMS_QUERY,
+    columns: [
+      { key: "id", label: "ID", render: row => asString(row.id) },
+      { key: "claimerName", label: "Claimer", render: row => asString(row.claimerName) || "-" },
+      { key: "needCreatorName", label: "Need creator", render: row => asString(row.needCreatorName) || "-" },
+      { key: "needTitle", label: "Need", render: row => asString(row.needTitle) || "-" },
+      { key: "status", label: "Status", render: row => asString(row.status) || "-" },
+      { key: "createdAt", label: "Created", render: (row, locale) => renderDate(row.createdAt, locale) },
+      { key: "updatedAt", label: "Updated", render: (row, locale) => renderDate(row.updatedAt, locale) },
+      { key: "settledAt", label: "Settled", render: (row, locale) => renderDate(row.settledAt, locale) }
     ]
   },
   notifications: {
@@ -999,12 +1042,12 @@ export default function AdminSupportPage({ section }: AdminSupportPageProps) {
   const connection = data?.[config.connectionKey];
   const rows = connection?.nodes ?? [];
   // PostgreSQL bigint counts may be serialized as strings by PostGraphile.
-  const reportCount = rows[0]?.totalCount;
-  const parsedReportCount = typeof reportCount === "number" || typeof reportCount === "string"
-    ? Number(reportCount)
+  const rowCount = rows[0]?.totalCount;
+  const parsedRowCount = typeof rowCount === "number" || typeof rowCount === "string"
+    ? Number(rowCount)
     : NaN;
-  const totalCount = section === "reports"
-    ? (Number.isSafeInteger(parsedReportCount) && parsedReportCount >= 0 ? parsedReportCount : 0)
+  const totalCount = section === "reports" || section === "needs" || section === "claims"
+    ? (Number.isSafeInteger(parsedRowCount) && parsedRowCount >= 0 ? parsedRowCount : 0)
     : connection?.totalCount ?? 0;
   const hasPreviousPage = offset > 0;
   const hasNextPage = offset + PAGE_SIZE < totalCount;

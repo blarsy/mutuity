@@ -1,8 +1,12 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { parse, print, buildSchema, validate } from "graphql";
 import { Button, Dialog, TextField } from "@mui/material";
-import AdminSupportPage, { adminSectionHref, getAdminSectionConfig, isAdminSectionKey } from "../../src/features/admin/AdminSupportPage";
-import { ADMIN_LIST_SUPPORT_REPORTS_QUERY } from "../../src/features/admin/adminSupport.queries";
+import AdminSupportPage, { adminSectionHref, getAdminSectionConfig, getAdminSectionOrder, isAdminSectionKey } from "../../src/features/admin/AdminSupportPage";
+import {
+  ADMIN_LIST_CLAIMS_QUERY,
+  ADMIN_LIST_NEEDS_QUERY,
+  ADMIN_LIST_SUPPORT_REPORTS_QUERY
+} from "../../src/features/admin/adminSupport.queries";
 import AdminSectionRoute from "../../src/pages/admin/[section]";
 
 let mockStates: unknown[] = [];
@@ -160,5 +164,42 @@ describe("admin support reports", () => {
     expect(tree.find(element => element.props.report === report)).toBeDefined();
     tree.find(element => element.type === Dialog)!.props.onClose();
     expect(renderAction().find(element => element.type === Dialog)!.props.open).toBe(false);
+  });
+});
+
+describe("admin needs and claims sections", () => {
+  it("registers the all-needs and all-claims sections without admin actions", () => {
+    expect(getAdminSectionOrder()).toEqual(expect.arrayContaining(["needs", "claims"]));
+    expect(isAdminSectionKey("needs")).toBe(true);
+    expect(isAdminSectionKey("claims")).toBe(true);
+    expect(adminSectionHref("needs")).toBe("/admin/needs");
+    expect(adminSectionHref("claims")).toBe("/admin/claims");
+
+    const needs = getAdminSectionConfig("needs");
+    expect(needs.query).toBe(ADMIN_LIST_NEEDS_QUERY);
+    expect(needs.searchLabel).toBe("Search by need title or creator");
+    expect(needs.actions).toBeUndefined();
+    expect(needs.pageActions).toBeUndefined();
+    expect(needs.columns.map(column => column.key)).toContain("isActive");
+    expect(needs.columns.map(column => column.key)).toContain("expirationDatetime");
+
+    const claims = getAdminSectionConfig("claims");
+    expect(claims.query).toBe(ADMIN_LIST_CLAIMS_QUERY);
+    expect(claims.searchLabel).toBe("Search by claimer, need creator, or need title");
+    expect(claims.actions).toBeUndefined();
+    expect(claims.pageActions).toBeUndefined();
+    expect(claims.columns.map(column => column.key)).toEqual(expect.arrayContaining([
+      "claimerName", "needCreatorName", "needTitle", "status"
+    ]));
+  });
+
+  it("queries only the requested search fields for needs and claims", () => {
+    const needsDocument = print(parse(ADMIN_LIST_NEEDS_QUERY.loc!.source.body));
+    const claimsDocument = print(parse(ADMIN_LIST_CLAIMS_QUERY.loc!.source.body));
+    expect(needsDocument).toContain("adminListNeeds(pSearch: $pSearch");
+    expect(claimsDocument).toContain("adminListClaims(pSearch: $pSearch");
+    expect(claimsDocument).toContain("claimerName");
+    expect(claimsDocument).toContain("needCreatorName");
+    expect(claimsDocument).toContain("needTitle");
   });
 });

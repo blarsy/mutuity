@@ -14,6 +14,8 @@ Implemented / planned functions include:
 - send_claim_message
 - mark_claim_messages_read
 - settle_need_claim
+- admin_list_needs
+- admin_list_claims
 
 ## Function-only claim/chat writes
 
@@ -150,3 +152,14 @@ has no row from which to read it. Account names are current, not snapshots.
 Account anonymization deletes its reports and rate-limit state because free text
 can contain identifying information. Callers should not include secrets; an
 operational retention policy is still needed for other reports.
+
+## Admin needs and claims listings
+
+Migration 182 adds the read-only `admin_list_needs` and `admin_list_claims`
+functions; migration 183 adds full filtered counts for pagination. Their
+canonical definitions live in [admin/admin_listing_lists.sql](admin/admin_listing_lists.sql).
+Only admins can execute them. Needs include inactive and expired rows and search
+only by need title or creator name. Claims include every status and search by
+claimer name, need creator name, or need title. The row-level `total_count`
+reflects all matching records before pagination; no admin mutations are
+provided.
