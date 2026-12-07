@@ -1271,6 +1271,41 @@ type AdminListCampaignsRecord {
   summary: String
 }
 
+"""A `AdminListClaimsRecord` edge in the connection."""
+type AdminListClaimEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+  """The `AdminListClaimsRecord` at the end of the edge."""
+  node: AdminListClaimsRecord!
+}
+
+"""A connection to a list of `AdminListClaimsRecord` values."""
+type AdminListClaimsConnection {
+  """
+  A list of edges which contains the `AdminListClaimsRecord` and cursor to aid in pagination.
+  """
+  edges: [AdminListClaimEdge!]!
+  """A list of `AdminListClaimsRecord` objects."""
+  nodes: [AdminListClaimsRecord!]!
+  """
+  The count of *all* `AdminListClaimsRecord` you could get from the connection.
+  """
+  totalCount: Int!
+}
+
+"""The return type of our `adminListClaims` query."""
+type AdminListClaimsRecord {
+  claimerName: String
+  createdAt: Datetime
+  id: UUID
+  needCreatorName: String
+  needTitle: String
+  settledAt: Datetime
+  status: NeedClaimStatus
+  totalCount: BigInt
+  updatedAt: Datetime
+}
+
 """A `AdminListGrantsRecord` edge in the connection."""
 type AdminListGrantEdge {
   """A cursor for use in pagination."""
@@ -1363,6 +1398,42 @@ type AdminListMailsRecord {
   id: UUID
   recipientAccountName: String
   subject: String
+}
+
+"""A `AdminListNeedsRecord` edge in the connection."""
+type AdminListNeedEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+  """The `AdminListNeedsRecord` at the end of the edge."""
+  node: AdminListNeedsRecord!
+}
+
+"""A connection to a list of `AdminListNeedsRecord` values."""
+type AdminListNeedsConnection {
+  """
+  A list of edges which contains the `AdminListNeedsRecord` and cursor to aid in pagination.
+  """
+  edges: [AdminListNeedEdge!]!
+  """A list of `AdminListNeedsRecord` objects."""
+  nodes: [AdminListNeedsRecord!]!
+  """
+  The count of *all* `AdminListNeedsRecord` you could get from the connection.
+  """
+  totalCount: Int!
+}
+
+"""The return type of our `adminListNeeds` query."""
+type AdminListNeedsRecord {
+  createdAt: Datetime
+  creatorName: String
+  expirationDatetime: Datetime
+  id: UUID
+  intensity: NeedIntensity
+  isActive: Boolean
+  location: String
+  title: String
+  tokenAmount: Int
+  totalCount: BigInt
 }
 
 """A `AdminListNotificationsRecord` edge in the connection."""
@@ -9762,6 +9833,24 @@ type Query implements Node {
     pSearch: String
     pStatus: CampaignModerationStatus
   ): AdminListCampaignsConnection
+  adminListClaims(
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+    """Only read the first `n` values of the set."""
+    first: Int
+    """Only read the last `n` values of the set."""
+    last: Int
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+    pLimit: Int
+    pOffset: Int
+    pSearch: String
+  ): AdminListClaimsConnection
   adminListGrants(
     """Read all values in the set after (below) this cursor."""
     after: Cursor
@@ -9816,6 +9905,24 @@ type Query implements Node {
     pOffset: Int
     pSearch: String
   ): AdminListMailsConnection
+  adminListNeeds(
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+    """Only read the first `n` values of the set."""
+    first: Int
+    """Only read the last `n` values of the set."""
+    last: Int
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+    pLimit: Int
+    pOffset: Int
+    pSearch: String
+  ): AdminListNeedsConnection
   adminListNotifications(
     """Read all values in the set after (below) this cursor."""
     after: Cursor

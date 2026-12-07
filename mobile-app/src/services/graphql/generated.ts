@@ -947,6 +947,40 @@ export type AdminListCampaignsRecord = {
   summary: Maybe<Scalars['String']['output']>;
 };
 
+/** A `AdminListClaimsRecord` edge in the connection. */
+export type AdminListClaimEdge = {
+  __typename: 'AdminListClaimEdge';
+  /** A cursor for use in pagination. */
+  cursor: Maybe<Scalars['Cursor']['output']>;
+  /** The `AdminListClaimsRecord` at the end of the edge. */
+  node: AdminListClaimsRecord;
+};
+
+/** A connection to a list of `AdminListClaimsRecord` values. */
+export type AdminListClaimsConnection = {
+  __typename: 'AdminListClaimsConnection';
+  /** A list of edges which contains the `AdminListClaimsRecord` and cursor to aid in pagination. */
+  edges: Array<AdminListClaimEdge>;
+  /** A list of `AdminListClaimsRecord` objects. */
+  nodes: Array<AdminListClaimsRecord>;
+  /** The count of *all* `AdminListClaimsRecord` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** The return type of our `adminListClaims` query. */
+export type AdminListClaimsRecord = {
+  __typename: 'AdminListClaimsRecord';
+  claimerName: Maybe<Scalars['String']['output']>;
+  createdAt: Maybe<Scalars['Datetime']['output']>;
+  id: Maybe<Scalars['UUID']['output']>;
+  needCreatorName: Maybe<Scalars['String']['output']>;
+  needTitle: Maybe<Scalars['String']['output']>;
+  settledAt: Maybe<Scalars['Datetime']['output']>;
+  status: Maybe<NeedClaimStatus>;
+  totalCount: Maybe<Scalars['BigInt']['output']>;
+  updatedAt: Maybe<Scalars['Datetime']['output']>;
+};
+
 /** A `AdminListGrantsRecord` edge in the connection. */
 export type AdminListGrantEdge = {
   __typename: 'AdminListGrantEdge';
@@ -1036,6 +1070,41 @@ export type AdminListMailsRecord = {
   id: Maybe<Scalars['UUID']['output']>;
   recipientAccountName: Maybe<Scalars['String']['output']>;
   subject: Maybe<Scalars['String']['output']>;
+};
+
+/** A `AdminListNeedsRecord` edge in the connection. */
+export type AdminListNeedEdge = {
+  __typename: 'AdminListNeedEdge';
+  /** A cursor for use in pagination. */
+  cursor: Maybe<Scalars['Cursor']['output']>;
+  /** The `AdminListNeedsRecord` at the end of the edge. */
+  node: AdminListNeedsRecord;
+};
+
+/** A connection to a list of `AdminListNeedsRecord` values. */
+export type AdminListNeedsConnection = {
+  __typename: 'AdminListNeedsConnection';
+  /** A list of edges which contains the `AdminListNeedsRecord` and cursor to aid in pagination. */
+  edges: Array<AdminListNeedEdge>;
+  /** A list of `AdminListNeedsRecord` objects. */
+  nodes: Array<AdminListNeedsRecord>;
+  /** The count of *all* `AdminListNeedsRecord` you could get from the connection. */
+  totalCount: Scalars['Int']['output'];
+};
+
+/** The return type of our `adminListNeeds` query. */
+export type AdminListNeedsRecord = {
+  __typename: 'AdminListNeedsRecord';
+  createdAt: Maybe<Scalars['Datetime']['output']>;
+  creatorName: Maybe<Scalars['String']['output']>;
+  expirationDatetime: Maybe<Scalars['Datetime']['output']>;
+  id: Maybe<Scalars['UUID']['output']>;
+  intensity: Maybe<NeedIntensity>;
+  isActive: Maybe<Scalars['Boolean']['output']>;
+  location: Maybe<Scalars['String']['output']>;
+  title: Maybe<Scalars['String']['output']>;
+  tokenAmount: Maybe<Scalars['Int']['output']>;
+  totalCount: Maybe<Scalars['BigInt']['output']>;
 };
 
 /** A `AdminListNotificationsRecord` edge in the connection. */
@@ -9076,9 +9145,11 @@ export type Query = Node & {
   adminListAccounts: Maybe<AdminListAccountsConnection>;
   adminListBids: Maybe<AdminListBidsConnection>;
   adminListCampaigns: Maybe<AdminListCampaignsConnection>;
+  adminListClaims: Maybe<AdminListClaimsConnection>;
   adminListGrants: Maybe<AdminListGrantsConnection>;
   adminListLogs: Maybe<AdminListLogsConnection>;
   adminListMails: Maybe<AdminListMailsConnection>;
+  adminListNeeds: Maybe<AdminListNeedsConnection>;
   adminListNotifications: Maybe<AdminListNotificationsConnection>;
   adminListResources: Maybe<AdminListResourcesConnection>;
   adminListSupportReports: Maybe<AdminListSupportReportsConnection>;
@@ -9366,6 +9437,19 @@ export type QueryAdminListCampaignsArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryAdminListClaimsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pLimit?: InputMaybe<Scalars['Int']['input']>;
+  pOffset?: InputMaybe<Scalars['Int']['input']>;
+  pSearch?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryAdminListGrantsArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -9393,6 +9477,19 @@ export type QueryAdminListLogsArgs = {
 
 /** The root query type which gives access points into the data universe. */
 export type QueryAdminListMailsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pLimit?: InputMaybe<Scalars['Int']['input']>;
+  pOffset?: InputMaybe<Scalars['Int']['input']>;
+  pSearch?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryAdminListNeedsArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
