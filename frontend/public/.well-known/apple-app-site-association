@@ -6,9 +6,13 @@
         "appID": "WQF28Y4K43.com.topela",
         "paths": [
           "/accounts/*",
+          "/app/accounts/*",
           "/resources/*",
+          "/app/resources/*",
           "/needs/*",
-          "/campaigns/*"
+          "/app/needs/*",
+          "/campaigns/*",
+          "/app/campaigns/*"
         ]
       }
     ]

@@ -33,7 +33,7 @@ export function parsePublicLinkDestination(url: string): PublicLinkDestination |
     }
 
     const pathname = parsed.pathname;
-    const match = /^\/(accounts|resources|needs|campaigns)\/([^/]+)\/?$/.exec(pathname);
+    const match = /^\/(?:app\/)?(accounts|resources|needs|campaigns)\/([^/]+)\/?$/.exec(pathname);
     if (!match) {
       return null;
     }

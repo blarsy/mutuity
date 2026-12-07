@@ -192,7 +192,23 @@ export default function appConfig(_: ConfigContext): ExpoConfig {
             { scheme: "https", host: "test.tope-la.com", pathPrefix: "/accounts/" },
             { scheme: "https", host: "test.tope-la.com", pathPrefix: "/resources/" },
             { scheme: "https", host: "test.tope-la.com", pathPrefix: "/needs/" },
-            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/campaigns/" }
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/campaigns/" },
+            { scheme: "https", host: "tope-la.com", pathPrefix: "/app/accounts/" },
+            { scheme: "https", host: "tope-la.com", pathPrefix: "/app/resources/" },
+            { scheme: "https", host: "tope-la.com", pathPrefix: "/app/needs/" },
+            { scheme: "https", host: "tope-la.com", pathPrefix: "/app/campaigns/" },
+            { scheme: "https", host: "www.tope-la.com", pathPrefix: "/app/accounts/" },
+            { scheme: "https", host: "www.tope-la.com", pathPrefix: "/app/resources/" },
+            { scheme: "https", host: "www.tope-la.com", pathPrefix: "/app/needs/" },
+            { scheme: "https", host: "www.tope-la.com", pathPrefix: "/app/campaigns/" },
+            { scheme: "https", host: "review.tope-la.com", pathPrefix: "/app/accounts/" },
+            { scheme: "https", host: "review.tope-la.com", pathPrefix: "/app/resources/" },
+            { scheme: "https", host: "review.tope-la.com", pathPrefix: "/app/needs/" },
+            { scheme: "https", host: "review.tope-la.com", pathPrefix: "/app/campaigns/" },
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/app/accounts/" },
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/app/resources/" },
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/app/needs/" },
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/app/campaigns/" }
           ]
         }
       ],

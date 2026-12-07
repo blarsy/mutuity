@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "package_name": "com.topela",
+      "sha256_cert_fingerprints": [
+        "65:0A:96:4D:FE:8B:7E:56:12:3E:18:90:28:83:DD:C0:A7:4F:FB:81:0C:AE:34:94:F3:83:25:D4:CC:2E:D1:64",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+      ]
+    }
+  }
+]
