@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ChatDetailScreen, type ChatDetailConversation } from "../screens/chat/ChatDetailScreen";
@@ -26,11 +26,22 @@ type ActiveConversation =
   | { id: string; kind: "resource" | "need" }
   | { id: null; kind: "resource" | "need"; draft: ChatDetailConversation };
 
-export interface US2ExploreScreenProps {
-  currentAccountId: string | null;
+export interface PublicExploreDestination {
+  kind: "account" | "resource" | "need";
+  id: string;
 }
 
-export function US2ExploreScreen({ currentAccountId }: US2ExploreScreenProps): React.JSX.Element {
+export interface US2ExploreScreenProps {
+  currentAccountId: string | null;
+  pendingPublicDestination?: PublicExploreDestination | null;
+  onConsumePendingPublicDestination?: () => void;
+}
+
+export function US2ExploreScreen({
+  currentAccountId,
+  pendingPublicDestination = null,
+  onConsumePendingPublicDestination
+}: US2ExploreScreenProps): React.JSX.Element {
   const { t } = useTranslation();
   const [activeSurface, setActiveSurface] = useState<ExploreSurface>("resources");
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
@@ -132,6 +143,49 @@ export function US2ExploreScreen({ currentAccountId }: US2ExploreScreenProps): R
       setOpeningConversation(false);
     }
   };
+
+  useEffect(() => {
+    // Log the current state for debugging
+    console.log({
+      activeSurface,
+      selectedResourceId,
+      selectedNeedId,
+      selectedAccountId,
+      selectedCampaignId,
+      activeConversation,
+      openingConversation,
+      openDetailError
+    });
+  }, [
+    activeSurface,
+    selectedResourceId,
+    selectedNeedId,
+    selectedAccountId,
+    selectedCampaignId,
+    activeConversation,
+    openingConversation,
+    openDetailError
+  ]);
+
+  useEffect(() => {
+    if (!pendingPublicDestination) return;
+
+    setOpenDetailError(null);
+    if (pendingPublicDestination.kind === "account") {
+      setSelectedAccountId(pendingPublicDestination.id);
+      setSelectedResourceId(null);
+      setSelectedNeedId(null);
+    } else if (pendingPublicDestination.kind === "resource") {
+      setSelectedResourceId(pendingPublicDestination.id);
+      setSelectedAccountId(null);
+      setSelectedNeedId(null);
+    } else {
+      setSelectedNeedId(pendingPublicDestination.id);
+      setSelectedAccountId(null);
+      setSelectedResourceId(null);
+    }
+    onConsumePendingPublicDestination?.();
+  }, [pendingPublicDestination, onConsumePendingPublicDestination]);
 
   if (openingConversation) {
     return <LoadingState label={t("chatConversationLoading", { defaultValue: "Opening conversation..." })} />;

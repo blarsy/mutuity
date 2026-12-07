@@ -71,7 +71,7 @@ import { designTokens } from "../theme/tokens";
 import { appFontFamilies } from "../theme/fonts";
 import { US2ExploreScreen } from "./US2Navigator";
 import { US3Navigator } from "./US3Navigator";
-import { parsePublicLinkDestination, type PublicLinkDestination } from "../services/deepLinks/publicLinks";
+import { parsePublicLinkDestination } from "../services/deepLinks/publicLinks";
 import {
   TopelaBellIcon,
   TopelaChatIcon,
@@ -836,9 +836,13 @@ function RootNavigator(): React.JSX.Element {
   const [pendingMyHubSection, setPendingMyHubSection] = useState<PendingMyHubSection | null>(null);
   const [pendingCampaignModeration, setPendingCampaignModeration] = useState(false);
   const [pendingCampaignId, setPendingCampaignId] = useState<string | null>(null);
-  const [publicLinkDestination, setPublicLinkDestination] = useState<PublicLinkDestination | null>(null);
   const [minimumVersion, setMinimumVersion] = useState<string>(MINIMUM_SUPPORTED_APP_VERSION);
   const consumePendingCampaign = useCallback(() => setPendingCampaignId(null), []);
+
+  const [pendingExplorePublicDestination, setPendingExplorePublicDestination] = useState<{
+    kind: "account" | "resource" | "need";
+    id: string;
+  } | null>(null);
 
   const versionStatus = useMemo(
     () => getAppVersionStatus(getCurrentAppVersion(), minimumVersion),
@@ -1137,8 +1141,19 @@ function RootNavigator(): React.JSX.Element {
       }
 
       const publicDestination = parsePublicLinkDestination(url);
-      if (publicDestination) {
-        setPublicLinkDestination(publicDestination);
+      if (!publicDestination) {
+        return;
+      }
+
+      if (publicDestination.kind === "campaign") {
+        setPendingCampaignId(publicDestination.id);
+        setPendingCampaignModeration(false);
+        setActiveRouteName("Campaigns");
+        navigationRef.current?.navigate("Campaigns");
+      } else {
+        setPendingExplorePublicDestination({ kind: publicDestination.kind, id: publicDestination.id });
+        setActiveRouteName("Explore");
+        navigationRef.current?.navigate("Explore");
       }
     };
 
@@ -1180,7 +1195,10 @@ function RootNavigator(): React.JSX.Element {
   return (
     <SafeAreaProvider>
       <StatusBar backgroundColor={designTokens.colors.primary} barStyle="light-content" />
-      <SafeAreaView edges={["top", "right", "bottom", "left"]} style={styles.rootSafeArea}>
+      <SafeAreaView
+        edges={["top", "right", "bottom", "left"]}
+        style={styles.rootSafeArea}
+      >
         <Appbar.Header mode="center-aligned" statusBarHeight={0} style={styles.header}>
           <View style={styles.headerLeadingActions}>
             <Appbar.Action
@@ -1290,38 +1308,6 @@ function RootNavigator(): React.JSX.Element {
           </EdgeSwipeBack>
         ) : loading ? (
           <LoadingScreen />
-        ) : publicLinkDestination ? (
-          publicLinkDestination.kind === "account" ? (
-            <AccountPublicProfileNavigator
-              key={`public-account:${publicLinkDestination.id}`}
-              accountId={publicLinkDestination.id}
-              currentAccountId={accountId}
-              onBack={() => setPublicLinkDestination(null)}
-            />
-          ) : publicLinkDestination.kind === "resource" ? (
-            <ResourceDetailScreen
-              key={`public-resource:${publicLinkDestination.id}`}
-              resourceId={publicLinkDestination.id}
-              currentAccountId={accountId}
-              onBack={() => setPublicLinkDestination(null)}
-              onOpenCreatorAccount={(openedAccountId) => setPublicLinkDestination({ kind: "account", id: openedAccountId })}
-            />
-          ) : publicLinkDestination.kind === "need" ? (
-            <NeedDetailScreen
-              key={`public-need:${publicLinkDestination.id}`}
-              needId={publicLinkDestination.id}
-              currentAccountId={accountId}
-              onBack={() => setPublicLinkDestination(null)}
-              onOpenCreatorAccount={(openedAccountId) => setPublicLinkDestination({ kind: "account", id: openedAccountId })}
-            />
-          ) : (
-            <CampaignPublicInfoScreen
-              key={`public-campaign:${publicLinkDestination.id}`}
-              campaignId={publicLinkDestination.id}
-              currentAccountId={accountId}
-              onBack={() => setPublicLinkDestination(null)}
-            />
-          )
         ) : authEntry ? (
           <AuthScreenShell
             activeScreen={authEntry.screen}
@@ -1403,7 +1389,13 @@ function RootNavigator(): React.JSX.Element {
                   name="Explore"
                   options={{ tabBarLabel: t("exploreTabLabel", { ns: "us1" }) }}
                 >
-                  {() => <US2ExploreScreen currentAccountId={accountId} />}
+                  {() => (
+                    <US2ExploreScreen
+                      currentAccountId={accountId}
+                      pendingPublicDestination={pendingExplorePublicDestination}
+                      onConsumePendingPublicDestination={() => setPendingExplorePublicDestination(null)}
+                    />
+                  )}
                 </Tab.Screen>
                 <Tab.Screen name="MyHub" options={{ tabBarLabel: t("myHubTabLabel", { ns: "us1" }) }}>
                   {() => (
