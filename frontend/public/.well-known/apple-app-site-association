@@ -1,0 +1,21 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "WQF28Y4K43.com.topela",
+        "paths": [
+          "/accounts/*",
+          "/resources/*",
+          "/needs/*",
+          "/campaigns/*"
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "WQF28Y4K43.com.topela"
+    ]
+  }
+}

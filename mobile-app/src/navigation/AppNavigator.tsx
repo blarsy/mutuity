@@ -71,6 +71,7 @@ import { designTokens } from "../theme/tokens";
 import { appFontFamilies } from "../theme/fonts";
 import { US2ExploreScreen } from "./US2Navigator";
 import { US3Navigator } from "./US3Navigator";
+import { parsePublicLinkDestination, type PublicLinkDestination } from "../services/deepLinks/publicLinks";
 import {
   TopelaBellIcon,
   TopelaChatIcon,
@@ -835,6 +836,7 @@ function RootNavigator(): React.JSX.Element {
   const [pendingMyHubSection, setPendingMyHubSection] = useState<PendingMyHubSection | null>(null);
   const [pendingCampaignModeration, setPendingCampaignModeration] = useState(false);
   const [pendingCampaignId, setPendingCampaignId] = useState<string | null>(null);
+  const [publicLinkDestination, setPublicLinkDestination] = useState<PublicLinkDestination | null>(null);
   const [minimumVersion, setMinimumVersion] = useState<string>(MINIMUM_SUPPORTED_APP_VERSION);
   const consumePendingCampaign = useCallback(() => setPendingCampaignId(null), []);
 
@@ -1127,15 +1129,28 @@ function RootNavigator(): React.JSX.Element {
   useEffect(() => {
     let isMounted = true;
 
+    const handleIncomingUrl = (url: string): void => {
+      const socialCallback = parseSocialCallbackPayloadFromUrl(url);
+      if (socialCallback) {
+        void handleSocialCallback(url);
+        return;
+      }
+
+      const publicDestination = parsePublicLinkDestination(url);
+      if (publicDestination) {
+        setPublicLinkDestination(publicDestination);
+      }
+    };
+
     void Linking.getInitialURL().then((url) => {
       if (isMounted && url) {
-        void handleSocialCallback(url);
+        handleIncomingUrl(url);
       }
     });
 
     const subscription = Linking.addEventListener("url", ({ url }) => {
       if (isMounted) {
-        void handleSocialCallback(url);
+        handleIncomingUrl(url);
       }
     });
 
@@ -1275,6 +1290,38 @@ function RootNavigator(): React.JSX.Element {
           </EdgeSwipeBack>
         ) : loading ? (
           <LoadingScreen />
+        ) : publicLinkDestination ? (
+          publicLinkDestination.kind === "account" ? (
+            <AccountPublicProfileNavigator
+              key={`public-account:${publicLinkDestination.id}`}
+              accountId={publicLinkDestination.id}
+              currentAccountId={accountId}
+              onBack={() => setPublicLinkDestination(null)}
+            />
+          ) : publicLinkDestination.kind === "resource" ? (
+            <ResourceDetailScreen
+              key={`public-resource:${publicLinkDestination.id}`}
+              resourceId={publicLinkDestination.id}
+              currentAccountId={accountId}
+              onBack={() => setPublicLinkDestination(null)}
+              onOpenCreatorAccount={(openedAccountId) => setPublicLinkDestination({ kind: "account", id: openedAccountId })}
+            />
+          ) : publicLinkDestination.kind === "need" ? (
+            <NeedDetailScreen
+              key={`public-need:${publicLinkDestination.id}`}
+              needId={publicLinkDestination.id}
+              currentAccountId={accountId}
+              onBack={() => setPublicLinkDestination(null)}
+              onOpenCreatorAccount={(openedAccountId) => setPublicLinkDestination({ kind: "account", id: openedAccountId })}
+            />
+          ) : (
+            <CampaignPublicInfoScreen
+              key={`public-campaign:${publicLinkDestination.id}`}
+              campaignId={publicLinkDestination.id}
+              currentAccountId={accountId}
+              onBack={() => setPublicLinkDestination(null)}
+            />
+          )
         ) : authEntry ? (
           <AuthScreenShell
             activeScreen={authEntry.screen}

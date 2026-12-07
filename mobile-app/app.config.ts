@@ -149,6 +149,12 @@ export default function appConfig(_: ConfigContext): ExpoConfig {
       bundleIdentifier: "com.topela",
       buildNumber: String(APP_VERSION_CODE),
       supportsTablet: true,
+      associatedDomains: [
+        "applinks:tope-la.com",
+        "applinks:www.tope-la.com",
+        "applinks:review.tope-la.com",
+        "applinks:test.tope-la.com"
+      ],
       infoPlist: {
         CFBundleAllowMixedLocalizations: true,
         CFBundleLocalizations: ["en", "fr"],
@@ -165,6 +171,31 @@ export default function appConfig(_: ConfigContext): ExpoConfig {
     android: {
       package: "com.topela",
       versionCode: APP_VERSION_CODE,
+      intentFilters: [
+        {
+          action: "VIEW",
+          autoVerify: true,
+          category: ["BROWSABLE", "DEFAULT"],
+          data: [
+            { scheme: "https", host: "tope-la.com", pathPrefix: "/accounts/" },
+            { scheme: "https", host: "tope-la.com", pathPrefix: "/resources/" },
+            { scheme: "https", host: "tope-la.com", pathPrefix: "/needs/" },
+            { scheme: "https", host: "tope-la.com", pathPrefix: "/campaigns/" },
+            { scheme: "https", host: "www.tope-la.com", pathPrefix: "/accounts/" },
+            { scheme: "https", host: "www.tope-la.com", pathPrefix: "/resources/" },
+            { scheme: "https", host: "www.tope-la.com", pathPrefix: "/needs/" },
+            { scheme: "https", host: "www.tope-la.com", pathPrefix: "/campaigns/" },
+            { scheme: "https", host: "review.tope-la.com", pathPrefix: "/accounts/" },
+            { scheme: "https", host: "review.tope-la.com", pathPrefix: "/resources/" },
+            { scheme: "https", host: "review.tope-la.com", pathPrefix: "/needs/" },
+            { scheme: "https", host: "review.tope-la.com", pathPrefix: "/campaigns/" },
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/accounts/" },
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/resources/" },
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/needs/" },
+            { scheme: "https", host: "test.tope-la.com", pathPrefix: "/campaigns/" }
+          ]
+        }
+      ],
       config: {
         googleMaps: {
           apiKey: androidGoogleMapsApiKey

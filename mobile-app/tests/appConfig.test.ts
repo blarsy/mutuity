@@ -94,4 +94,27 @@ describe("build-time environment configuration", () => {
     settings.targetEnv = "prod";
     expect(() => appConfig(context)).toThrow("targetEnv must match review");
   });
+
+  it("configures public HTTPS app links", () => {
+    mockSettings();
+    const config = appConfig(context);
+
+    expect(config.ios?.associatedDomains).toEqual(expect.arrayContaining([
+      "applinks:tope-la.com",
+      "applinks:review.tope-la.com",
+      "applinks:test.tope-la.com"
+    ]));
+
+    const filters = config.android?.intentFilters ?? [];
+    expect(filters).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        action: "VIEW",
+        autoVerify: true,
+        data: expect.arrayContaining([
+          expect.objectContaining({ scheme: "https", host: "tope-la.com", pathPrefix: "/accounts/" }),
+          expect.objectContaining({ scheme: "https", host: "tope-la.com", pathPrefix: "/campaigns/" })
+        ])
+      })
+    ]));
+  });
 });
