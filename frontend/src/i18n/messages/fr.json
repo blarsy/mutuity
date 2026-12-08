@@ -6,7 +6,7 @@
   "campaigns.create.fields.title": "Titre de la campagne",
   "campaigns.create.fields.theme": "Theme",
   "campaigns.create.fields.startAt": "Date de debut",
-  "campaigns.create.fields.airdropAt": "Date d'airdrop",
+  "campaigns.create.fields.airdropAt": "Date du largage",
   "campaigns.create.fields.endAt": "Date de fin",
   "campaigns.create.validation.required": "Ce champ est requis",
   "campaigns.create.validation.dateOrder": "Les dates doivent etre coherentes",

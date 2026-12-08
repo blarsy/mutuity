@@ -61,12 +61,12 @@
       "description": "{{resourceName}}"
     },
     "campaignAirdropComingSoon": {
-      "headline1": "Airdrop bientôt",
+      "headline1": "Largage bientôt",
       "headline2": "{{campaignName}}",
       "description": "Ne le manquez pas !"
     },
     "campaignAirdropDone": {
-      "headline1": "Airdrop reçu !",
+      "headline1": "Largage reçu !",
       "headline2": "{{campaignName}}",
       "description": "Consultez votre page contribution"
     },

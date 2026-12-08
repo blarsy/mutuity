@@ -46,7 +46,7 @@
       "needFirstImage": "Ajouter la premiere image sur un besoin",
       "needDefaultTokenAmount": "Definir pour la premiere fois un montant Topes sur un besoin",
       "needAge24h": "Maintenir un besoin actif pendant au moins 24 heures",
-      "campaignAirdrop": "Remplir les criteres de campagne pour les paiements d'airdrop"
+      "campaignAirdrop": "Remplir les critères de campagne pour recevoir le largage"
     }
   },
   "giftSent": "Don envoyé.",
@@ -82,7 +82,7 @@
     "need_age_24h_reward": "Le besoin est resté actif pendant 24 heures",
     "resource_campaign_multiplier_adjustment": "Ajustement du multiplicateur de campagne pour une ressource",
     "need_campaign_multiplier_adjustment": "Ajustement du multiplicateur de campagne pour un besoin",
-    "campaign_airdrop_received": "Airdrop de campagne reçu"
+    "campaign_airdrop_received": "Largage de campagne reçu"
   },
   "movementDetails": {
     "giftSent": "Envoyé à {{name}}",

@@ -173,9 +173,9 @@
       "image": "Image",
       "noteForManager": "Note pour l'administrateur",
       "rewardsMultiplier": "Multiplicateur de récompense",
-      "airdropAmount": "Montant de l'airdrop",
+      "airdropAmount": "Montant du largage",
       "startDatetime": "Date/heure de début",
-      "airdropDatetime": "Date/heure de l'airdrop",
+      "airdropDatetime": "Date/heure du largage",
       "endDatetime": "Date/heure de fin"
     }
   },
@@ -252,7 +252,7 @@
     "theme": "Thème",
     "submitted": "Soumis",
     "start": "Début",
-    "airdrop": "Airdrop",
+    "airdrop": "Largage",
     "end": "Fin",
     "created": "Créée"
   },
