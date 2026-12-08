@@ -43,7 +43,7 @@ jest.mock("@apollo/client/react", () => ({ useQuery: jest.fn(), useMutation: jes
 const now = Date.parse("2026-10-13T12:00:00Z");
 const campaign = {
   id: "campaign", creatorAccountId: "creator", title: "Campaign title", description: "Description", theme: "Theme",
-  moderationStatus: "APPROVED", imageUrl: null, startAt: "2026-10-12T12:00:00Z", airdropAt: "2026-10-13T12:00:00Z",
+  moderationStatus: "APPROVED", imageUrl: null as string | null, startAt: "2026-10-12T12:00:00Z", airdropAt: "2026-10-13T12:00:00Z",
   endAt: "2026-10-14T12:00:00Z", airdropAmount: 3500, rewardsMultiplier: 7, accountByCreatorAccountId: null
 };
 function formattedDates(overrides: Partial<typeof campaign> = {}) {
@@ -153,6 +153,25 @@ describe("campaign participation state", () => {
 });
 
 describe("campaign detail participation", () => {
+  it("centers a responsive square campaign image and omits it when absent", async () => {
+    await renderCampaign({ imageUrl: "https://example.com/campaign.jpg" });
+    const image = container.querySelector<HTMLImageElement>('img[alt="Campaign title"]');
+    expect(image?.getAttribute("src")).toBe("https://example.com/campaign.jpg");
+    const style = getComputedStyle(image!);
+    expect(style.width).toBe("100%");
+    expect(style.maxWidth).toBe("520px");
+    expect(getComputedStyle(image!.parentElement!).display).toBe("flex");
+    expect(getComputedStyle(image!.parentElement!).justifyContent).toBe("center");
+    expect(style.borderRadius).toBe("12px");
+    const imageRules = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && /aspect-ratio:\s*1\s*\/\s*1/.test(rule.cssText));
+    expect(imageRules.some(rule => image!.matches(rule.selectorText))).toBe(true);
+    expect(style.objectFit).toBe("cover");
+
+    await renderCampaign({ imageUrl: null });
+    expect(container.querySelector('img[alt="Campaign title"]')).toBeNull();
+  });
+
   it.each([
     ["2026-10-11T12:00:00Z", ["false", "false", "false"]],
     ["2026-10-12T12:00:00Z", ["true", "false", "false"]],

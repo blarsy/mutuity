@@ -24,7 +24,7 @@ import { LocationPicker } from "../../components/LocationPicker";
 import { getUserFacingGraphQLErrorMessage } from "../../services/graphql/errorMessages";
 import {
   createNeedInitialValues,
-  createNeedValidationSchema,
+  createNeedEditorValidationSchema,
   type CreateNeedValues,
   type NeedIntensityValue
 } from "./createNeed.validation";
@@ -59,6 +59,12 @@ function normalizeOptionalCoordinate(value: number | string | null | undefined):
 
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : "";
+}
+
+function validationMessages(error: unknown): string[] {
+  if (typeof error === "string") return [error];
+  if (!error || typeof error !== "object") return [];
+  return Object.values(error).flatMap(validationMessages);
 }
 
 function isCampaignActive(now: Date, startAtIso: string, endAtIso: string) {
@@ -167,6 +173,11 @@ export default function EditNeedPage() {
       expiresAt: toDateTimeLocalValue(editNeed.expiresAt)
     };
   }, [accountProfileData?.accountById, editNeedData?.needById, currentCampaignId]);
+
+  const validationSchema = useMemo(
+    () => createNeedEditorValidationSchema(isEditMode ? initialValues.imageUrls : []),
+    [isEditMode, initialValues.imageUrls]
+  );
 
   const submit = async (values: CreateNeedValues, resubmit = false) => {
     const normalizedVariables = {
@@ -287,7 +298,7 @@ export default function EditNeedPage() {
               helpers.setSubmitting(false);
             }
           }}
-          validationSchema={createNeedValidationSchema}
+          validationSchema={validationSchema}
         >
           {({ values, errors, touched, handleChange, handleBlur, isSubmitting, setFieldTouched, setFieldValue, setValues, submitCount, submitForm, status }) => (
             <Form>
@@ -519,6 +530,14 @@ export default function EditNeedPage() {
                   />
                 ) : null}
 
+                {submitCount > 0 && Object.keys(errors).length > 0 ? (
+                  <Alert severity="error">
+                    {t("form.validationError")}
+                    <Box component="ul" sx={{ my: 0, pl: 2 }}>
+                      {validationMessages(errors).map((message, index) => <li key={index}>{message}</li>)}
+                    </Box>
+                  </Alert>
+                ) : null}
                 <Button disabled={isSubmitting || loading || updateLoading} type="submit" variant="contained"
                   onClick={() => { resubmitRequested.current = false; }}>
                   {isEditMode ? t("form.saveButton") : t("form.addButton")}

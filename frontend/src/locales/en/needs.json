@@ -87,6 +87,7 @@
     "requiredCompetenceLabel": "Required competence",
     "requiredPeopleCountLabel": "Required number of people",
     "saveButton": "Save",
+    "validationError": "Please correct the following errors before saving:",
     "addButton": "Add"
   },
   "manage": {

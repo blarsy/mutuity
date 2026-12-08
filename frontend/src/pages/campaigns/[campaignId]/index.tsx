@@ -703,18 +703,22 @@ export default function PublicCampaignDetailPage({
                         ?? campaign.creatorAccountId}
                     </Typography>
                     {campaign.imageUrl ? (
-                      <Box
-                        alt={campaign.title}
-                        component="img"
-                        src={campaign.imageUrl}
-                        sx={{
-                          width: "100%",
-                          aspectRatio: "1 / 1",
-                          objectFit: "cover",
-                          borderRadius: 1,
-                          border: theme => `1px solid ${theme.palette.divider}`
-                        }}
-                      />
+                      <Box sx={{ display: "flex", justifyContent: "center" }}>
+                        <Box
+                          alt={campaign.title}
+                          component="img"
+                          src={campaign.imageUrl}
+                          sx={{
+                            display: "block",
+                            width: "100%",
+                            maxWidth: 520,
+                            aspectRatio: "1 / 1",
+                            objectFit: "cover",
+                            borderRadius: 3,
+                            border: theme => `1px solid ${theme.palette.divider}`
+                          }}
+                        />
+                      </Box>
                     ) : null}
                     <Typography variant="body1">{campaign.description}</Typography>
                     <Box>

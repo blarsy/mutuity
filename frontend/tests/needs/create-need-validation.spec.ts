@@ -1,4 +1,4 @@
-import { createNeedInitialValues, createNeedValidationSchema } from "../../src/features/needs/createNeed.validation";
+import { createNeedEditorValidationSchema, createNeedInitialValues, createNeedValidationSchema } from "../../src/features/needs/createNeed.validation";
 import { createResourceInitialValues, createResourceValidationSchema } from "../../src/features/resources/createResource.validation";
 
 describe("create form location defaults", () => {
@@ -38,5 +38,31 @@ describe("leg-up need token validation", () => {
     await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", {
       ...values, proposedTopesAmount: tokenAmount
     })).rejects.toThrow();
+  });
+});
+
+describe("need editor saved image validation", () => {
+  const savedImage = "file:///simulator/Library/Caches/ImagePicker/saved.jpg";
+  // Formik converts empty strings to undefined before running Yup validation.
+  const values = { ...createNeedInitialValues, title: "Updated need", imageUrls: [savedImage], campaignId: undefined };
+
+  it("preserves saved device-local images when changing other need fields", async () => {
+    await expect(createNeedEditorValidationSchema([savedImage]).validate(values)).resolves.toMatchObject({ title: values.title, imageUrls: [savedImage] });
+  });
+
+  it("still allows removing or replacing saved device-local images", async () => {
+    const schema = createNeedEditorValidationSchema([savedImage]);
+    for (const imageUrls of [[], ["https://example.com/replacement.jpg"]]) {
+      await expect(schema.validate({ ...values, imageUrls })).resolves.toMatchObject({ imageUrls });
+    }
+  });
+
+  it.each([{ savedImages: [] }, { savedImages: ["file:///different-image.jpg"] }])("rejects new device-local images with saved images $savedImages", async ({ savedImages }) => {
+    await expect(createNeedEditorValidationSchema(savedImages).validate(values)).rejects.toThrow("Image must have a valid URL");
+  });
+
+  it("keeps create validation strict and other edit validation active", async () => {
+    await expect(createNeedValidationSchema.validate(values)).rejects.toThrow();
+    await expect(createNeedEditorValidationSchema([savedImage]).validate({ ...values, title: "" })).rejects.toThrow("Title is required");
   });
 });

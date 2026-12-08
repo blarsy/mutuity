@@ -87,6 +87,7 @@
     "requiredCompetenceLabel": "Compétence requise",
     "requiredPeopleCountLabel": "Nombre de personnes requis",
     "saveButton": "Enregistrer",
+    "validationError": "Veuillez corriger les erreurs suivantes avant d'enregistrer :",
     "addButton": "Ajouter"
   },
   "manage": {

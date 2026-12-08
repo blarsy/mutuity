@@ -130,3 +130,15 @@ export const createNeedValidationSchema = Yup.object({
     message: "Select at least one need nature flag (object, competence, tooling, or multiple people)"
   });
 });
+
+export function createNeedEditorValidationSchema(savedImageUrls: readonly string[]) {
+  return createNeedValidationSchema.shape({
+    // Older mobile clients saved device-local URIs. Preserve unchanged images
+    // without letting them block unrelated edits; new images still need URLs.
+    imageUrls: Yup.array().of(Yup.string().required().test(
+      "image-url",
+      "Image must have a valid URL",
+      value => savedImageUrls.includes(value) || Yup.string().url().isValidSync(value)
+    )).default([])
+  });
+}
