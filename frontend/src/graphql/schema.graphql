@@ -9514,6 +9514,7 @@ type Query implements Node {
     favorLocalResources: Boolean
     """Only read the first `n` values of the set."""
     first: Int
+    intensities: [NeedIntensity]
     """Only read the last `n` values of the set."""
     last: Int
     latitude: BigFloat

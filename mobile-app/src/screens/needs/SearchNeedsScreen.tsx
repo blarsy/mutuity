@@ -110,7 +110,6 @@ export function SearchNeedsScreen({
 
   const filterSnapshot = useMemo(
     () => ({
-      searchTerm,
       selectedIntensities,
       selectedCampaignIds,
       distanceFilter,
@@ -123,7 +122,6 @@ export function SearchNeedsScreen({
       distanceFilter,
       excludeUnlocated,
       referenceLocation,
-      searchTerm,
       selectedCampaignIds,
       selectedIntensities
     ]
@@ -141,9 +139,10 @@ export function SearchNeedsScreen({
   const serverFilters = useMemo(() => ({
     searchTerm: searchTerm.trim(),
     distanceKm: hasReferenceLocation ? distanceKmValue : null,
+    intensities: selectedIntensities,
     latitude: referenceLocation?.latitude ?? null,
     longitude: referenceLocation?.longitude ?? null
-  }), [searchTerm, hasReferenceLocation, distanceKmValue, referenceLocation?.latitude, referenceLocation?.longitude]);
+  }), [searchTerm, hasReferenceLocation, distanceKmValue, selectedIntensities, referenceLocation?.latitude, referenceLocation?.longitude]);
   const debouncedServerFilters = useDebouncedValue(serverFilters, 500);
 
   useEffect(() => {
@@ -167,6 +166,7 @@ export function SearchNeedsScreen({
       searchTerm: debouncedServerFilters.searchTerm,
       currentAccountId,
       distanceKm: debouncedServerFilters.distanceKm,
+      intensities: debouncedServerFilters.intensities,
       referenceLocation:
         debouncedServerFilters.latitude !== null && debouncedServerFilters.longitude !== null
           ? {
@@ -204,7 +204,7 @@ export function SearchNeedsScreen({
   );
 
   const filteredNeeds = useMemo(() => {
-    const normalizedSearch = filterSnapshot.searchTerm.trim().toLowerCase();
+    const normalizedSearch = debouncedServerFilters.searchTerm.toLowerCase();
     const maxDistance = Number.parseFloat(filterSnapshot.distanceFilter);
     const hasDistanceFilter = Number.isFinite(maxDistance);
     const hasReferenceLocation = filterSnapshot.referenceLocationLabel !== null;
@@ -232,7 +232,7 @@ export function SearchNeedsScreen({
         matchesUnlocated
       );
     });
-  }, [filterSnapshot, sourceNeeds, hasInjectedNeeds]);
+  }, [debouncedServerFilters.searchTerm, filterSnapshot, sourceNeeds, hasInjectedNeeds]);
 
   const resolvedLoading = loading || (!hasInjectedNeeds && remoteLoading);
   const intensitySummary = intensityFilterOptions()

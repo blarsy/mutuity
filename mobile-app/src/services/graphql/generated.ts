@@ -10444,6 +10444,7 @@ export type QuerySearchNeedsArgs = {
   competenceRequired?: InputMaybe<TriStateFilter>;
   favorLocalResources?: InputMaybe<Scalars['Boolean']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
+  intensities?: InputMaybe<Array<InputMaybe<NeedIntensity>>>;
   last?: InputMaybe<Scalars['Int']['input']>;
   latitude?: InputMaybe<Scalars['BigFloat']['input']>;
   limitCount?: InputMaybe<Scalars['Int']['input']>;

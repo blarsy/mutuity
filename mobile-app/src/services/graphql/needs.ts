@@ -37,6 +37,7 @@ export interface SearchNeedsFilters {
   searchTerm: string;
   currentAccountId?: string | null;
   distanceKm: number | null;
+  intensities?: NeedIntensity[];
   referenceLocation?: {
     latitude?: number;
     longitude?: number;
@@ -400,6 +401,7 @@ export async function fetchSearchNeeds(filters: SearchNeedsFilters): Promise<Nee
     longitude: hasCoordinates ? longitude : null,
     searchText: filters.searchTerm.trim() || null,
     maxDistanceKm: filters.distanceKm,
+    intensities: filters.intensities?.length ? filters.intensities : null,
     viewerId: filters.currentAccountId ?? null,
     includeClaims: Boolean(filters.currentAccountId)
   };

@@ -189,6 +189,7 @@ export const SEARCH_NEEDS_QUERY = gql`
     $longitude: BigFloat
     $searchText: String
     $maxDistanceKm: BigFloat
+    $intensities: [NeedIntensity]
     $viewerId: UUID
     $includeClaims: Boolean!
   ) {
@@ -197,6 +198,7 @@ export const SEARCH_NEEDS_QUERY = gql`
       longitude: $longitude
       searchText: $searchText
       maxDistanceKm: $maxDistanceKm
+      intensities: $intensities
       favorLocalResources: true
       limitCount: 50
     ) {

@@ -9,6 +9,14 @@ drop function if exists app_public.search_needs(
   integer
 );
 
+-- Remove the previous signature so PostGraphile exposes only one searchNeeds.
+drop function if exists app_public.search_needs(
+  numeric, numeric, numeric, numeric, text,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric
+);
+
 drop function if exists app_private.resolve_need_search_coordinates(
   numeric,
   numeric
@@ -208,7 +216,8 @@ create or replace function app_public.search_needs(
   object_required app_public.tri_state_filter default 'neutral',
   limit_count integer default 50,
   favor_local_resources boolean default true,
-  max_distance_km numeric default null
+  max_distance_km numeric default null,
+  intensities app_public.need_intensity[] default null
 )
 returns setof app_public.search_need_result
 language sql
@@ -283,6 +292,8 @@ as $$
     cross join normalized_input i
     where n.is_active
       and coalesce(n.expires_at > now(), true)
+      and (coalesce(cardinality(search_needs.intensities), 0) = 0
+        or n.intensity = any(search_needs.intensities))
       and app_private.matches_tri_state_filter(search_needs.multiple_people_required, n.multiple_people_required)
       and app_private.matches_tri_state_filter(search_needs.tooling_required, n.tooling_required)
       and app_private.matches_tri_state_filter(search_needs.competence_required, n.competence_required)
@@ -346,5 +357,19 @@ comment on function app_public.search_needs(
   app_public.tri_state_filter,
   integer,
   boolean,
-  numeric
+  numeric,
+  app_public.need_intensity[]
 ) is '@name searchNeeds';
+
+revoke all on function app_public.search_needs(
+  numeric, numeric, numeric, numeric, text,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric, app_public.need_intensity[]
+) from public;
+grant execute on function app_public.search_needs(
+  numeric, numeric, numeric, numeric, text,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric, app_public.need_intensity[]
+) to anonymous, identified_account, admin;

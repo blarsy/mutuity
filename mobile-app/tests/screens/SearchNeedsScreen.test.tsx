@@ -54,7 +54,7 @@ describe("remote needs search", () => {
     jest.mocked(ExpoLocation.getCurrentPositionAsync).mockReset();
   });
 
-  it("keeps local filters local and recognizes every public campaign", async () => {
+  it("keeps campaign filters local and recognizes every public campaign", async () => {
     jest.mocked(fetchSearchNeeds).mockResolvedValue([need("one", { campaignIds: ["a", "b"] }), need("two")]);
     const view = screen();
     await waitFor(() => expect(view.getByTestId("need-card-one")).toBeTruthy());
@@ -62,8 +62,6 @@ describe("remote needs search", () => {
       referenceLocation: { latitude: 50.6072, longitude: 3.3889 }, distanceKm: 50
     });
     expect(view.queryByLabelText("Max Tope amount")).toBeNull();
-    fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
-    fireEvent.press(view.getByTestId("need-intensity-checkbox-sharing"));
     expect(view.queryByLabelText("Hide claimed needs")).toBeNull();
     fireEvent.press(view.getByTestId("needs-campaign-filter-button"));
     fireEvent.press(view.getByText("B"));
@@ -91,6 +89,55 @@ describe("remote needs search", () => {
     await act(async () => { newer.resolve([need("different title")]); });
     expect(view.getByTestId("need-card-different title")).toBeTruthy();
     expect(view.queryByText("We could not load needs.")).toBeNull();
+  });
+
+  it("waits 500ms after the last text or intensity change before searching", async () => {
+    jest.useFakeTimers();
+    try {
+      jest.mocked(fetchSearchNeeds).mockResolvedValue([need("initial")]);
+      const view = screen();
+      await act(async () => {});
+      expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+
+      fireEvent.changeText(view.getByPlaceholderText("Search needs"), "first");
+      await act(async () => { jest.advanceTimersByTime(400); });
+      expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+      fireEvent.changeText(view.getByPlaceholderText("Search needs"), "final");
+      await act(async () => { jest.advanceTimersByTime(499); });
+      expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+      await act(async () => { jest.advanceTimersByTime(1); });
+      expect(fetchSearchNeeds).toHaveBeenCalledTimes(2);
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ searchTerm: "final", intensities: [] }));
+
+      fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
+      fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
+      await act(async () => { jest.advanceTimersByTime(499); });
+      expect(fetchSearchNeeds).toHaveBeenCalledTimes(2);
+      await act(async () => { jest.advanceTimersByTime(1); });
+      expect(fetchSearchNeeds).toHaveBeenCalledTimes(3);
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ searchTerm: "final", intensities: [NeedIntensity.LegUp] }));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("debounces text filtering for injected needs without issuing network searches", async () => {
+    jest.useFakeTimers();
+    try {
+      const view = render(<SafeAreaProvider><PaperProvider><SearchNeedsScreen
+        needs={[need("first"), need("second")]} campaignOptions={[]} /></PaperProvider></SafeAreaProvider>);
+      expect(view.getByTestId("need-card-first")).toBeTruthy();
+      expect(view.getByTestId("need-card-second")).toBeTruthy();
+      fireEvent.changeText(view.getByPlaceholderText("Search needs"), "first");
+      await act(async () => { jest.advanceTimersByTime(499); });
+      expect(view.getByTestId("need-card-second")).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(1); });
+      expect(view.getByTestId("need-card-first")).toBeTruthy();
+      expect(view.queryByTestId("need-card-second")).toBeNull();
+      expect(fetchSearchNeeds).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("orders gradient zones by amount and filters by any checked intensity, with none meaning all", async () => {
@@ -133,6 +180,32 @@ describe("remote needs search", () => {
     expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
     expect(view.getByTestId("needs-intensity-filter-summary")).toHaveTextContent("Any");
+  });
+
+  it("debounces intensity changes, ignores stale responses and requeries when cleared", async () => {
+    const stale = deferred<NeedItem[]>();
+    jest.mocked(fetchSearchNeeds)
+      .mockResolvedValueOnce([need("initial", { intensity: NeedIntensity.Sharing })])
+      .mockReturnValueOnce(stale.promise)
+      .mockResolvedValueOnce([need("leg-up", { intensity: NeedIntensity.LegUp }), need("rare", { intensity: NeedIntensity.RareContribution })])
+      .mockResolvedValueOnce([need("all", { intensity: NeedIntensity.Sharing })]);
+    const view = screen();
+    await waitFor(() => expect(view.getByTestId("need-card-initial")).toBeTruthy());
+    expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ intensities: [] }));
+    fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
+    expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ intensities: [NeedIntensity.LegUp] })), { timeout: 2000 });
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-rare_contribution"));
+    await act(async () => { stale.resolve([need("stale", { intensity: NeedIntensity.LegUp })]); });
+    expect(view.queryByTestId("need-card-stale")).toBeNull();
+    await waitFor(() => expect(view.getByTestId("need-card-rare")).toBeTruthy(), { timeout: 2000 });
+    expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ intensities: [NeedIntensity.LegUp, NeedIntensity.RareContribution] }));
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-rare_contribution"));
+    await waitFor(() => expect(view.getByTestId("need-card-all")).toBeTruthy(), { timeout: 2000 });
+    expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ intensities: [] }));
+    expect(fetchSearchNeeds).toHaveBeenCalledTimes(4);
   });
 
   it("hides prior-account results immediately when accounts change", async () => {
