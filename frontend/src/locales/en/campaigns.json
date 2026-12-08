@@ -1,4 +1,5 @@
 {
+  "listingBadge": { "title": "Takes part in the campaign" },
   "picker": {
     "title": "Select campaigns",
     "allCampaigns": "All campaigns",

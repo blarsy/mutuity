@@ -33,6 +33,7 @@ import type { ResourceCategoryOption } from "./types";
 import type { ResourceDetailQuery, ResourceBidsForResourceQuery, ResourceCategoryOptionsQuery, ResourceConversationLookupQuery } from "../../graphql/generated";
 import { PageContainer } from "../../components/PageContainer";
 import { formatSiteDateTime } from "../shared/publicDateTime";
+import { ListingCampaignBadge, useListingCampaign } from "../campaigns/ListingCampaignBadge";
 
 const MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
@@ -61,6 +62,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
     variables: { resourceId }
   });
   const resource = data?.resourceById?.id === resourceId ? data.resourceById : null;
+  const campaign = useListingCampaign("resource", resource?.id ?? null);
   const isCreatorEarly = resource?.creatorAccountId === currentAccountId;
   const { data: bidsData, refetch: refetchBids } = useQuery<ResourceBidsForResourceQuery>(RESOURCE_BIDS_FOR_RESOURCE_QUERY, {
     // This is a readiness guard, not authorization. PostgreSQL RLS scopes bids
@@ -285,7 +287,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
         <Card sx={{ mb: 3 }} variant="outlined">
           <CardContent>
             <Stack spacing={2.5}>
-              { imageUrls.length > 0 && (
+              { (imageUrls.length > 0 || campaign) && (
                 <>
                   <Box
                     sx={{
@@ -300,12 +302,14 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
                       onClick={() => setCurrentImageIndex((prev) => Math.max(0, prev - 1))}
                       size="large"
                       sx={(theme) => ({
+                        display: imageUrls.length <= 1 ? "none" : "inline-flex",
                         visibility: currentImageIndex === 0 || imageUrls.length <= 1 ? "hidden" : "visible",
                         bgcolor: theme.palette.mode === "dark" ? "rgba(0, 0, 0, 0.78)" : "rgba(255, 255, 255, 0.94)",
                         border: `1px solid ${theme.palette.divider}`,
                         color: theme.palette.mode === "dark" ? theme.palette.grey[100] : theme.palette.grey[900],
-                        height: 56,
-                        width: 56,
+                        height: { xs: 32, sm: 56 },
+                        width: { xs: 32, sm: 56 },
+                        flexShrink: 0,
                         transition: "transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease",
                         "&:hover": {
                           bgcolor: theme.palette.mode === "dark" ? "rgba(0, 0, 0, 0.9)" : "rgba(255, 255, 255, 1)",
@@ -331,13 +335,15 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
                         color: "text.secondary",
                         display: "flex",
                         justifyContent: "center",
-                        overflow: "hidden",
+                        overflow: "visible",
+                        position: "relative",
                         width: "100%",
                         maxWidth: 520,
                         aspectRatio: "1 / 1"
                       }}
                     >
                       {!currentImageUrl ? <Typography variant="body2">{t("detail.noImageYet")}</Typography> : null}
+                      {campaign ? <ListingCampaignBadge campaign={campaign} /> : null}
                     </Box>
 
                     <IconButton
@@ -345,12 +351,14 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
                       onClick={() => setCurrentImageIndex((prev) => Math.min(imageUrls.length - 1, prev + 1))}
                       size="large"
                       sx={(theme) => ({
+                        display: imageUrls.length <= 1 ? "none" : "inline-flex",
                         visibility: currentImageIndex >= imageUrls.length - 1 || imageUrls.length <= 1 ? "hidden" : "visible",
                         bgcolor: theme.palette.mode === "dark" ? "rgba(0, 0, 0, 0.78)" : "rgba(255, 255, 255, 0.94)",
                         border: `1px solid ${theme.palette.divider}`,
                         color: theme.palette.mode === "dark" ? theme.palette.grey[100] : theme.palette.grey[900],
-                        height: 56,
-                        width: 56,
+                        height: { xs: 32, sm: 56 },
+                        width: { xs: 32, sm: 56 },
+                        flexShrink: 0,
                         transition: "transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease",
                         "&:hover": {
                           bgcolor: theme.palette.mode === "dark" ? "rgba(0, 0, 0, 0.9)" : "rgba(255, 255, 255, 1)",

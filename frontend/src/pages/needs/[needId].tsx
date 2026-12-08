@@ -31,6 +31,7 @@ import {
 } from "../../features/shared/publicPageSeo";
 import { fetchServerGraphql, getLanguageFromHeaders } from "../../features/shared/serverGraphql";
 import { formatSiteDateTime } from "../../features/shared/publicDateTime";
+import { ListingCampaignBadge, useListingCampaign } from "../../features/campaigns/ListingCampaignBadge";
 
 const MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
@@ -115,6 +116,7 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
   const { t, i18n } = useTranslation("needs");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const need = initialNeed;
+  const campaign = useListingCampaign("need", need?.id ?? null);
   const availabilityState = resolveNeedAvailabilityState(need);
   const pageMeta = buildNeedPageMeta({
     needId,
@@ -239,7 +241,7 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
               <Card variant="outlined">
                 <CardContent>
                   <Stack spacing={2.5}>
-                    { imageUrls.length > 0 && (
+                    { (imageUrls.length > 0 || campaign) && (
                       <>
                         <Box sx={{ alignItems: "center", display: "flex", justifyContent: "center", gap: 1 }}>
                           <IconButton
@@ -247,7 +249,7 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
                             disabled={currentImageIndex === 0 || imageUrls.length <= 1}
                             onClick={() => setCurrentImageIndex(index => Math.max(0, index - 1))}
                             size="large"
-                            sx={{ visibility: currentImageIndex === 0 || imageUrls.length <= 1 ? "hidden" : "visible" }}
+                            sx={{ display: imageUrls.length <= 1 ? "none" : "inline-flex", flexShrink: 0, width: { xs: 32, sm: 56 }, height: { xs: 32, sm: 56 }, visibility: currentImageIndex === 0 || imageUrls.length <= 1 ? "hidden" : "visible" }}
                           >
                             <ArrowBackIosNewIcon />
                           </IconButton>
@@ -259,7 +261,8 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
                               color: "text.secondary",
                               display: "flex",
                               justifyContent: "center",
-                              overflow: "hidden",
+                              overflow: "visible",
+                              position: "relative",
                               width: "100%",
                               maxWidth: 520,
                               aspectRatio: "1 / 1"
@@ -272,13 +275,14 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
                                 sx={{ display: "block", height: "100%", objectFit: "cover", width: "100%" }}
                               />
                             ) : <Typography variant="body2">{t("detail.noImage")}</Typography>}
+                            {campaign ? <ListingCampaignBadge campaign={campaign} /> : null}
                           </Box>
                           <IconButton
                             aria-label={t("detail.nextImage")}
                             disabled={currentImageIndex >= imageUrls.length - 1 || imageUrls.length <= 1}
                             onClick={() => setCurrentImageIndex(index => Math.min(imageUrls.length - 1, index + 1))}
                             size="large"
-                            sx={{ visibility: currentImageIndex >= imageUrls.length - 1 || imageUrls.length <= 1 ? "hidden" : "visible" }}
+                            sx={{ display: imageUrls.length <= 1 ? "none" : "inline-flex", flexShrink: 0, width: { xs: 32, sm: 56 }, height: { xs: 32, sm: 56 }, visibility: currentImageIndex >= imageUrls.length - 1 || imageUrls.length <= 1 ? "hidden" : "visible" }}
                           >
                             <ArrowForwardIosIcon />
                           </IconButton>
