@@ -124,7 +124,7 @@
   },
   "detail": {
     "unknownAccount": "Compte inconnu",
-    "noImage": "Aucune image n'a été fournie pour ce besoin.",
+    "noImage": "Aucune image fournie",
     "noDescription": "Aucune description supplémentaire n'a été fournie.",
     "published": "Publié",
     "permanent": "Aucune expiration",

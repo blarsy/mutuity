@@ -148,7 +148,7 @@
     "signInHint": "Connectez-vous si vous souhaitez faire une offre sur cette ressource.",
     "inactiveWarning": "Cette ressource est actuellement inactive et ne peut pas accepter de nouvelles offres.",
     "expiredWarning": "Cette ressource a expiré et n'accepte plus de nouvelles offres.",
-    "noImageYet": "Aucune image n'est encore fournie pour cette ressource.",
+    "noImageYet": "Aucune image fournie",
     "noDescription": "Aucune description supplémentaire n'a été fournie.",
     "published": "Publié",
     "chat": "Chat",

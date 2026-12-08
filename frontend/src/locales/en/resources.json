@@ -152,7 +152,7 @@
     "signInHint": "Sign in if you want to make a bid on this resource.",
     "inactiveWarning": "This resource is currently inactive and cannot accept new bids.",
     "expiredWarning": "This resource has expired and is no longer accepting new bids.",
-    "noImageYet": "No image provided for this resource yet.",
+    "noImageYet": "No image provided",
     "noDescription": "No additional description was provided.",
     "published": "Published",
     "chat": "Chat",

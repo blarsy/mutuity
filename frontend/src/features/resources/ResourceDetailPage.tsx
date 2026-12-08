@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { useQuery } from "@apollo/client/react";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import {
   Alert,
   Box,
@@ -287,8 +288,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
         <Card sx={{ mb: 3 }} variant="outlined">
           <CardContent>
             <Stack spacing={2.5}>
-              { (imageUrls.length > 0 || campaign) && (
-                <>
+              <>
                   <Box
                     sx={{
                       alignItems: "center",
@@ -338,11 +338,16 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
                         overflow: "visible",
                         position: "relative",
                         width: "100%",
-                        maxWidth: 520,
+                        maxWidth: currentImageUrl ? 520 : 200,
                         aspectRatio: "1 / 1"
                       }}
                     >
-                      {!currentImageUrl ? <Typography variant="body2">{t("detail.noImageYet")}</Typography> : null}
+                      {!currentImageUrl ? (
+                        <Stack alignItems="center" spacing={1}>
+                          <ImageOutlinedIcon aria-hidden="true" sx={{ fontSize: 48 }} />
+                          <Typography variant="body2">{t("detail.noImageYet")}</Typography>
+                        </Stack>
+                      ) : null}
                       {campaign ? <ListingCampaignBadge campaign={campaign} /> : null}
                     </Box>
 
@@ -389,8 +394,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
                       ))}
                     </Stack>
                   ) : null}
-                </>
-              )}
+              </>
               <Stack spacing={0.5}>
                 <Typography color="text.secondary" variant="overline">
                   {t("form.descriptionLabel")}

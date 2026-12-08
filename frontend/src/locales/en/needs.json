@@ -124,7 +124,7 @@
   },
   "detail": {
     "unknownAccount": "Unknown account",
-    "noImage": "No image provided for this need.",
+    "noImage": "No image provided",
     "noDescription": "No additional description was provided.",
     "published": "Published",
     "permanent": "No expiry",

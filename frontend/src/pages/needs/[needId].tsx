@@ -5,6 +5,7 @@ import type { GetServerSideProps } from "next";
 import { useQuery } from "@apollo/client/react";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import { Alert, Box, Button, Card, CardContent, Chip, IconButton, Stack, Typography } from "@mui/material";
 import { APIProvider, Map as GoogleMap, Marker } from "@vis.gl/react-google-maps";
 import { useEffect, useState } from "react";
@@ -241,8 +242,7 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
               <Card variant="outlined">
                 <CardContent>
                   <Stack spacing={2.5}>
-                    { (imageUrls.length > 0 || campaign) && (
-                      <>
+                    <>
                         <Box sx={{ alignItems: "center", display: "flex", justifyContent: "center", gap: 1 }}>
                           <IconButton
                             aria-label={t("detail.previousImage")}
@@ -264,7 +264,7 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
                               overflow: "visible",
                               position: "relative",
                               width: "100%",
-                              maxWidth: 520,
+                              maxWidth: currentImageUrl ? 520 : 200,
                               aspectRatio: "1 / 1"
                             }}
                           >
@@ -274,7 +274,12 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
                                 src={currentImageUrl}
                                 sx={{ display: "block", height: "100%", objectFit: "cover", width: "100%" }}
                               />
-                            ) : <Typography variant="body2">{t("detail.noImage")}</Typography>}
+                            ) : (
+                              <Stack alignItems="center" spacing={1}>
+                                <ImageOutlinedIcon aria-hidden="true" sx={{ fontSize: 48 }} />
+                                <Typography variant="body2">{t("detail.noImage")}</Typography>
+                              </Stack>
+                            )}
                             {campaign ? <ListingCampaignBadge campaign={campaign} /> : null}
                           </Box>
                           <IconButton
@@ -302,8 +307,7 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
                             ))}
                           </Stack>
                         ) : null}
-                      </>
-                    )}
+                    </>
 
 
                     <DetailSection label={t("form.descriptionLabel")}>

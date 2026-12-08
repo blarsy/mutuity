@@ -28,13 +28,15 @@ const campaign = { id: "campaign", title: "Community Garden", startAt: "2025-01-
 describe("listing campaign badge", () => {
   let campaigns: typeof campaign[];
   let linked: boolean;
+  let resourceImages: string[];
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(new Date("2026-06-01"));
     campaigns = [campaign];
     linked = true;
+    resourceImages = [];
     mockUseQuery.mockReset().mockImplementation((query: { definitions: Array<{ name?: { value: string } }> }) => {
       switch (query.definitions[0].name?.value) {
-        case "ResourceDetail": return { data: { resourceById: resource }, refetch: jest.fn() };
+        case "ResourceDetail": return { data: { resourceById: { ...resource, imageUrls: resourceImages } }, refetch: jest.fn() };
         case "PublicNeedCampaignFilter": return { data: { allCampaigns: { nodes: campaigns }, publicCampaignNeedLinks: { nodes: linked ? [{ campaignId: "campaign", needId: mockNeedDetail.id }] : [] } } };
         case "PublicResourceCampaignFilter": return { data: { allCampaigns: { nodes: campaigns }, publicCampaignResourceLinks: { nodes: linked ? [{ campaignId: "campaign", resourceId: resource.id }] : [] } } };
         default: return { data: {}, refetch: jest.fn() };
@@ -43,9 +45,28 @@ describe("listing campaign badge", () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  const render = (kind: "need" | "resource", withImage = false) => kind === "need"
-    ? renderToStaticMarkup(createElement(NeedDetailsPage, { needId: mockNeedDetail.id, initialNeed: { ...mockNeedDetail, imageUrls: withImage ? ["/photo.jpg"] : [] } }))
-    : renderToStaticMarkup(createElement(ResourceDetailPage, { resourceId: resource.id }));
+  const render = (kind: "need" | "resource", withImage = false) => {
+    resourceImages = withImage ? ["/photo.jpg"] : [];
+    return kind === "need"
+      ? renderToStaticMarkup(createElement(NeedDetailsPage, { needId: mockNeedDetail.id, initialNeed: { ...mockNeedDetail, imageUrls: resourceImages } }))
+      : renderToStaticMarkup(createElement(ResourceDetailPage, { resourceId: resource.id }));
+  };
+
+  it.each(["need", "resource"] as const)("shows a compact square placeholder on the %s without a photo or campaign", kind => {
+    linked = false;
+    const html = render(kind);
+    expect(html).toContain(kind === "need" ? "detail.noImage" : "detail.noImageYet");
+    expect(html).toContain("ImageOutlinedIcon");
+    expect(html).toContain("max-width:200px");
+    expect(html).toContain("aspect-ratio:1/1");
+  });
+
+  it.each(["need", "resource"] as const)("keeps the full-size photo on the %s", kind => {
+    const html = render(kind, true);
+    expect(html).toContain("/photo.jpg");
+    expect(html).toContain("max-width:520px");
+    expect(html).not.toContain("ImageOutlinedIcon");
+  });
 
   it.each(["need", "resource"] as const)("shows an accessible public campaign link on the %s even without a photo", kind => {
     const html = render(kind);
@@ -53,7 +74,7 @@ describe("listing campaign badge", () => {
     expect(html).toContain("takes part in the campaign");
     expect(html).toContain("Community Garden");
     expect(html).toContain('/topela/notifications/campaign.svg');
-    expect(html).toContain("rotate(-30deg)");
+    expect(html).toContain("rotate(15deg)");
   });
 
   it("keeps the need image and campaign link as separate interactive elements", () => {
