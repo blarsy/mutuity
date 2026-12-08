@@ -37,8 +37,10 @@ import {
 import { createAuthSessionMiddleware, createSessionForAccount, getSessionCookieOptions, SESSION_COOKIE_NAME } from "../auth/session.js";
 import { logWebApiError, logWebApiInfo } from "../logging/operationalLogger.js";
 import { createAuthGraphqlPlugin } from "./authGraphqlPlugin.js";
+import { createGraphqlBodyParser } from "./graphqlBodyParser.js";
+import { createGraphqlVersionGate } from "./graphqlVersionGate.js";
 import { createLegacyAppUpdateRouter } from "./legacyAppUpdate.js";
-import { getAppVersionFloor, isVersionBelowFloor, type AppPlatform } from "./version.js";
+import { getAppVersionFloor } from "./version.js";
 
 const app = express();
 // PgPubSub is published as CJS and can appear as default.default under ESM interop.
@@ -497,7 +499,6 @@ app.use("/v0_13/graphql", createLegacyAppUpdateRouter());
 
 app.get("/ready", createReadinessHandler(createDatabasePing(pool)));
 app.use(cookieParser(sessionSecret));
-app.use(createAuthSessionMiddleware(pool));
 
 app.use((req, res, next) => {
   if (req.path === APPLE_OAUTH_CALLBACK_ROUTE) {
@@ -527,6 +528,33 @@ app.use((req, res, next) => {
     }
   })(req, res, next);
 });
+
+// Consume supported GraphQL request bodies before async session lookup, the
+// version check and PostGraphile's schema initialization delay its parser.
+const graphqlBodyRouter = express.Router();
+graphqlBodyRouter.use((req, _res, next) => {
+  graphqlRequestDiagnostics.set(req, {
+    method: req.method,
+    path: req.path,
+    contentType: req.get("content-type"),
+    contentLength: req.get("content-length"),
+    readableAtMiddlewareEntry: req.readable,
+    readableEndedAtMiddlewareEntry: req.readableEnded,
+    completeAtMiddlewareEntry: req.complete,
+    destroyedAtMiddlewareEntry: req.destroyed
+  });
+  next();
+}, ...createGraphqlBodyParser());
+
+graphqlBodyRouter.use((error: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const status = (error as { status?: unknown } | null)?.status;
+  const statusCode = typeof status === "number" && status >= 400 && status < 600 ? status : 500;
+  if (statusCode >= 500) reportExpressError(error, req, res, () => {});
+  const sanitized = sanitizeGraphQLError(new GraphQLError("Invalid GraphQL request body"), req);
+  res.status(statusCode).json({ errors: [sanitized] });
+});
+app.use("/graphql", graphqlBodyRouter);
+app.use(createAuthSessionMiddleware(pool));
 
 app.get("/auth/:provider/start", (req, res) => {
   const provider = req.params.provider;
@@ -887,16 +915,25 @@ const postgraphileMiddleware = postgraphile(
     appendPlugins: [createAuthGraphqlPlugin(pool)],
     handleErrors: (errors, req) => {
       const requestDiagnostic = graphqlRequestDiagnostics.get(req);
+      const requestState = {
+        readable: req.readable,
+        readableEnded: req.readableEnded,
+        complete: req.complete,
+        destroyed: req.destroyed,
+        bodyParsed: Boolean((req as IncomingMessage & { _body?: boolean })._body)
+      };
       for (const error of errors) {
         console.error("[postgraphile] GraphQL request failed", {
           ...toLoggedError(error),
-          request: requestDiagnostic ?? { diagnostic: "missing GraphQL request snapshot" }
+          request: requestDiagnostic ?? { diagnostic: "missing GraphQL request snapshot" },
+          requestState
         });
         void logWebApiError("GraphQL request failed", error, {
           path: error.path,
           extensions: error.extensions,
           originalError: toLoggedError(error).originalError,
-          request: requestDiagnostic
+          request: requestDiagnostic,
+          requestState
         });
       }
 
@@ -1110,46 +1147,7 @@ app.post("/auth/mobile/social/complete-registration", express.json(), async (req
 // client always learns the required version and can show a graceful
 // update-required screen. This gate is a backstop for clients that skip that
 // check and still issue GraphQL operations.
-app.use("/graphql", async (req, res, next) => {
-  graphqlRequestDiagnostics.set(req, {
-    method: req.method,
-    path: req.path,
-    contentType: req.get("content-type"),
-    contentLength: req.get("content-length"),
-    readableAtMiddlewareEntry: req.readable,
-    readableEndedAtMiddlewareEntry: req.readableEnded,
-    completeAtMiddlewareEntry: req.complete,
-    destroyedAtMiddlewareEntry: req.destroyed
-  });
-
-  const version = req.headers["x-app-version"];
-  const platformRaw = req.headers["x-app-platform"];
-
-  if (typeof version !== "string" || version.length === 0) {
-    next();
-    return;
-  }
-
-  const platform: AppPlatform | null =
-    platformRaw === "ios" || platformRaw === "android" ? (platformRaw as AppPlatform) : null;
-
-  const floor = await getAppVersionFloor(pool);
-
-  if (!isVersionBelowFloor(version, platform, floor)) {
-    next();
-    return;
-  }
-
-  const minimumVersion = platform === "android" ? floor.minAndroidSemver : floor.minIosSemver;
-  res.status(200).json({
-    errors: [
-      {
-        message: "A newer version of the app is required to continue.",
-        extensions: { code: "APP_UPDATE_REQUIRED", minimumVersion }
-      }
-    ]
-  });
-});
+app.use("/graphql", createGraphqlVersionGate(() => getAppVersionFloor(pool)));
 
 app.use(postgraphileMiddleware);
 
