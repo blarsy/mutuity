@@ -218,7 +218,7 @@ describe("remote needs search", () => {
     }
   });
 
-  it("orders gradient zones by amount and filters by any checked intensity, with none meaning all", async () => {
+  it("orders intensity zones and keeps server results visible while selections change", async () => {
     jest.mocked(fetchSearchNeeds).mockResolvedValue([
       need("leg-up", { intensity: NeedIntensity.LegUp }),
       need("sharing", { intensity: NeedIntensity.Sharing }),
@@ -245,11 +245,11 @@ describe("remote needs search", () => {
     expect(view.getByTestId("needs-intensity-filter-button")).toHaveAccessibilityState({ expanded: true });
     expect(view.getByTestId("need-card-leg-up")).toBeTruthy();
     expect(view.getByTestId("need-card-rare")).toBeTruthy();
-    expect(view.queryByTestId("need-card-sharing")).toBeNull();
-    expect(view.queryByTestId("need-card-commitment")).toBeNull();
+    expect(view.getByTestId("need-card-sharing")).toBeTruthy();
+    expect(view.getByTestId("need-card-commitment")).toBeTruthy();
     expect(view.getByTestId("need-intensity-checkbox-leg_up")).toHaveAccessibilityState({ checked: true });
     fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
-    expect(view.queryByTestId("need-card-leg-up")).toBeNull();
+    expect(view.getByTestId("need-card-leg-up")).toBeTruthy();
     fireEvent.press(view.getByTestId("need-intensity-checkbox-rare_contribution"));
     expect(view.getByTestId("need-card-leg-up")).toBeTruthy();
     expect(view.getByTestId("need-card-sharing")).toBeTruthy();
@@ -258,6 +258,29 @@ describe("remote needs search", () => {
     expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
     fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
     expect(view.getByTestId("needs-intensity-filter-summary")).toHaveTextContent("Any");
+  });
+
+  it("shows server and injected needs without reapplying intensity or distance", async () => {
+    jest.mocked(fetchSearchNeeds).mockResolvedValue([need("server", { intensity: NeedIntensity.Sharing, distanceKm: 99 })]);
+    const view = screen();
+    await waitFor(() => expect(view.getByTestId("need-card-server")).toBeTruthy());
+    fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
+    fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
+    fireEvent.press(view.getByText("Set radius"));
+    expect(view.getByTestId("need-card-server")).toBeTruthy();
+    await waitFor(() => expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({
+      intensities: [NeedIntensity.LegUp], distanceKm: 21
+    })), { timeout: 2000 });
+    expect(view.getByTestId("need-card-server")).toBeTruthy();
+    view.unmount();
+
+    const injected = render(<SafeAreaProvider><PaperProvider><SearchNeedsScreen
+      needs={[need("preview", { intensity: NeedIntensity.Sharing, distanceKm: 99 })]} campaignOptions={[]} />
+    </PaperProvider></SafeAreaProvider>);
+    fireEvent.press(injected.getByTestId("needs-intensity-filter-button"));
+    fireEvent.press(injected.getByTestId("need-intensity-checkbox-leg_up"));
+    fireEvent.press(injected.getByText("Set radius"));
+    expect(injected.getByTestId("need-card-preview")).toBeTruthy();
   });
 
   it("debounces intensity changes, ignores stale responses and requeries when cleared", async () => {

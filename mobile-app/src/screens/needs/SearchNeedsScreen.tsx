@@ -108,20 +108,6 @@ export function SearchNeedsScreen({
   const hasInjectedNeeds = needs !== undefined;
   const hasInjectedCampaignOptions = injectedCampaignOptions !== undefined;
 
-  const filterSnapshot = useMemo(
-    () => ({
-      selectedIntensities,
-      distanceFilter,
-      referenceLocationLabel: referenceLocation?.label ?? null,
-      referenceLatitude: referenceLocation?.latitude,
-      referenceLongitude: referenceLocation?.longitude
-    }),
-    [
-      distanceFilter,
-      referenceLocation,
-      selectedIntensities
-    ]
-  );
   const distanceKmValue = useMemo(() => {
     const parsed = Number.parseFloat(distanceFilter);
     if (!Number.isFinite(parsed)) {
@@ -204,27 +190,11 @@ export function SearchNeedsScreen({
   );
 
   const filteredNeeds = useMemo(() => {
+    if (!hasInjectedNeeds) return sourceNeeds;
     const normalizedSearch = debouncedServerFilters.searchTerm.toLowerCase();
-    const maxDistance = Number.parseFloat(filterSnapshot.distanceFilter);
-    const hasDistanceFilter = Number.isFinite(maxDistance);
-    const hasReferenceLocation = filterSnapshot.referenceLocationLabel !== null;
-
-    return sourceNeeds.filter((need) => {
-      const matchesSearch =
-        !hasInjectedNeeds || normalizedSearch.length === 0 ||
-        `${need.title} ${need.description}`.toLowerCase().includes(normalizedSearch);
-      const matchesIntensity =
-        filterSnapshot.selectedIntensities.length === 0 ||
-        filterSnapshot.selectedIntensities.includes(need.intensity);
-      const matchesDistance =
-        !hasInjectedNeeds || !hasReferenceLocation || !hasDistanceFilter || !need.located || need.distanceKm <= maxDistance;
-      return (
-        matchesSearch &&
-        matchesIntensity &&
-        matchesDistance
-      );
-    });
-  }, [debouncedServerFilters.searchTerm, filterSnapshot, sourceNeeds, hasInjectedNeeds]);
+    return sourceNeeds.filter((need) => normalizedSearch.length === 0 ||
+      `${need.title} ${need.description}`.toLowerCase().includes(normalizedSearch));
+  }, [debouncedServerFilters.searchTerm, sourceNeeds, hasInjectedNeeds]);
 
   const resolvedLoading = loading || (!hasInjectedNeeds && remoteLoading);
   const intensitySummary = intensityFilterOptions()

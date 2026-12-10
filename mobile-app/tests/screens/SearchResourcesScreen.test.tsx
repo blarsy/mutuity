@@ -275,6 +275,25 @@ describe("SearchResourcesScreen remote search", () => {
     expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ distanceKm: 21 }));
   });
 
+  it("does not reapply distance to server or injected results", async () => {
+    mockFetch.mockResolvedValue([item("server distance", { distanceKm: 99 })]);
+    const screen = renderScreen();
+    await flush();
+    expect(screen.getByText("server distance")).toBeTruthy();
+    fireEvent.press(screen.getByText("Set radius"));
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ distanceKm: 21 }));
+    expect(screen.getByText("server distance")).toBeTruthy();
+    screen.unmount();
+
+    const injected = render(<PaperProvider><SearchResourcesScreen
+      resources={[item("preview distance", { distanceKm: 99 })]} campaignOptions={[]} categoryOptions={[]} />
+    </PaperProvider>);
+    fireEvent.press(injected.getByText("Set radius"));
+    await debounce();
+    expect(injected.getByText("preview distance")).toBeTruthy();
+  });
+
   it("debounces multiple category codes and clearing them back to an unfiltered request", async () => {
     mockFetch.mockResolvedValue([]);
     const screen = renderScreen();

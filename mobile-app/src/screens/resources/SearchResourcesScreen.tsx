@@ -192,7 +192,6 @@ export function SearchResourcesScreen({
   const debouncedFilters = useDebouncedValue(remoteFilters, 500);
   const latestFiltersRef = useRef(remoteFilters);
   latestFiltersRef.current = remoteFilters;
-  const [resultFilters, setResultFilters] = useState(debouncedFilters);
   const [hasLoadedResources, setHasLoadedResources] = useState(false);
 
   // Invalidate immediately when inputs change, not only after the debounce expires.
@@ -239,7 +238,6 @@ export function SearchResourcesScreen({
       }
 
       setRemoteResources(nextResources);
-      setResultFilters(debouncedFilters);
       setHasLoadedResources(true);
     } catch {
       if (requestIdRef.current !== currentRequestId || latestFiltersRef.current !== debouncedFilters) {
@@ -267,24 +265,13 @@ export function SearchResourcesScreen({
   }, [loadResources]);
 
   const filteredResources = useMemo(() => {
-    const filters = hasInjectedResources ? debouncedFilters : resultFilters;
-    const normalizedSearch = filters.searchTerm.trim().toLowerCase();
-    const maxDistance = filters.distanceKm;
-    const hasDistanceFilter = Number.isFinite(maxDistance);
-    return sourceResources.filter((resource) => {
-      const searchableText = `${resource.title} ${resource.description}`.toLowerCase();
-      const matchesSearch = !hasInjectedResources || normalizedSearch.length === 0 || searchableText.includes(normalizedSearch);
-      const matchesDistance =
-        !filters.hasReferenceLocation || !hasDistanceFilter || resource.distanceKm <= maxDistance;
-      return (
-        matchesSearch &&
-        matchesDistance
-      );
-    });
+    if (!hasInjectedResources) return sourceResources;
+    const normalizedSearch = debouncedFilters.searchTerm.trim().toLowerCase();
+    return sourceResources.filter((resource) => normalizedSearch.length === 0 ||
+      `${resource.title} ${resource.description}`.toLowerCase().includes(normalizedSearch));
   }, [
     debouncedFilters,
     hasInjectedResources,
-    resultFilters,
     sourceResources
   ]);
 
