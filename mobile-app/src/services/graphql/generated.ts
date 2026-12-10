@@ -10441,6 +10441,7 @@ export type QuerySearchNeedsArgs = {
   before?: InputMaybe<Scalars['Cursor']['input']>;
   browserLatitude?: InputMaybe<Scalars['BigFloat']['input']>;
   browserLongitude?: InputMaybe<Scalars['BigFloat']['input']>;
+  campaignIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
   competenceRequired?: InputMaybe<TriStateFilter>;
   favorLocalResources?: InputMaybe<Scalars['Boolean']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
@@ -10464,6 +10465,7 @@ export type QuerySearchResourcesArgs = {
   before?: InputMaybe<Scalars['Cursor']['input']>;
   browserLatitude?: InputMaybe<Scalars['BigFloat']['input']>;
   browserLongitude?: InputMaybe<Scalars['BigFloat']['input']>;
+  campaignIds?: InputMaybe<Array<InputMaybe<Scalars['UUID']['input']>>>;
   canBeDelivered?: InputMaybe<TriStateFilter>;
   canBeExchanged?: InputMaybe<TriStateFilter>;
   canBeGiven?: InputMaybe<TriStateFilter>;

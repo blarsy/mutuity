@@ -40,6 +40,7 @@ jest.mock("../../src/components/primitives", () => {
     PickerDialog: ({ visible, title, onChange }: { visible: boolean; title: string; onChange: (values: string[]) => void }) =>
       visible ? React.createElement(View, null,
         React.createElement(Pressable, { onPress: () => onChange(title === "Categories" ? ["3"] : ["campaign-1", "campaign-2"]) }, React.createElement(Text, null, `Select ${title}`)),
+        title === "Campaigns" ? React.createElement(Pressable, { onPress: () => onChange(["campaign-1"]) }, React.createElement(Text, null, "Select one campaign")) : null,
         title === "Categories" ? React.createElement(Pressable, { onPress: () => onChange(["3", "4"]) }, React.createElement(Text, null, "Select multiple categories")) : null,
         title === "Categories" ? React.createElement(Pressable, { onPress: () => onChange([]) }, React.createElement(Text, null, "Clear categories")) : null) : null,
     ProximitySelector: ({ onChange, onDistanceChange, onExcludeUnlocatedChange, excludeUnlocatedLabel }: {
@@ -87,7 +88,7 @@ describe("SearchResourcesScreen remote search", () => {
   });
   afterEach(() => { jest.useRealTimers(); });
 
-  it("sends categories to the server and matches any selected campaign", async () => {
+  it("sends categories to the server and preserves other local filters", async () => {
     mockFetch.mockResolvedValueOnce([
       item("Food result"),
       item("Other result", { category: "Other" }),
@@ -108,10 +109,7 @@ describe("SearchResourcesScreen remote search", () => {
     await debounce();
     expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ categoryCodes: [3] }));
     expect(screen.queryByText("Other result")).toBeNull();
-    fireEvent.press(screen.getByText("Campaigns"));
-    fireEvent.press(screen.getByText("Select Campaigns"));
-    expect(screen.queryByText("No campaign")).toBeNull();
-    expect(screen.getByText("Second campaign")).toBeTruthy();
+    expect(screen.getByText("No campaign")).toBeTruthy();
     expect(screen.getByText("Unlocated")).toBeTruthy();
     fireEvent.press(screen.getByText("Proximity"));
     fireEvent.press(screen.getByText("Exclude unlocated resources"));
@@ -119,6 +117,48 @@ describe("SearchResourcesScreen remote search", () => {
     await debounce();
     expect(screen.getByText("Food result")).toBeTruthy();
     expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("debounces campaigns, discards stale results and errors, and clears multi-selection", async () => {
+    const staleSuccess = deferred<SearchResourceItem[]>();
+    const staleFailure = deferred<SearchResourceItem[]>();
+    mockFetch.mockReturnValueOnce(staleSuccess.promise).mockReturnValueOnce(staleFailure.promise)
+      .mockResolvedValueOnce([item("server match", { campaignIds: [] })])
+      .mockResolvedValueOnce([]).mockResolvedValueOnce([item("cleared")]);
+    const screen = renderScreen();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: [] }));
+    fireEvent.press(screen.getByText("Campaigns"));
+    fireEvent.press(screen.getByText("Select one campaign"));
+    await act(async () => { staleSuccess.resolve([item("stale")]); });
+    expect(screen.queryByText("stale")).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(499); });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: ["campaign-1"] }));
+    fireEvent.press(screen.getByText("Select Campaigns"));
+    await act(async () => { staleFailure.reject(new Error("stale")); });
+    expect(screen.queryByText("We could not load resources.")).toBeNull();
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: ["campaign-1", "campaign-2"] }));
+    expect(screen.getByText("server match")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Retry"));
+    await flush();
+    fireEvent.press(screen.getByLabelText("Clear filters"));
+    expect(screen.getByText("All campaigns")).toBeTruthy();
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: [] }));
+    expect(screen.getByText("cleared")).toBeTruthy();
+  });
+
+  it("does not filter injected resources by campaign", async () => {
+    const screen = render(<PaperProvider><SearchResourcesScreen
+      resources={[item("unlinked", { campaignIds: [] })]} campaignOptions={[]} categoryOptions={[]} />
+    </PaperProvider>);
+    fireEvent.press(screen.getByText("Campaigns"));
+    fireEvent.press(screen.getByText("Select Campaigns"));
+    await debounce();
+    expect(screen.getByText("unlinked")).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("keeps results on refresh, ignores stale responses during debounce and out of order, and recovers from refresh errors", async () => {

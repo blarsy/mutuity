@@ -92,6 +92,7 @@ function resolveCreatorDisplayName(
 export interface SearchResourcesFilters {
   searchTerm: string;
   categoryCodes?: number[];
+  campaignIds?: string[];
   hasReferenceLocation: boolean;
   referenceLocation?: { latitude: number; longitude: number } | null;
   distanceKm: number;
@@ -372,10 +373,13 @@ function parseBigFloat(value: unknown): number | null {
   return null;
 }
 
-export function buildSearchResourcesVariables(filters: SearchResourcesFilters): QuerySearchResourcesArgs {
+// The generated argument type will include campaignIds after schema/codegen refresh.
+type SearchResourcesVariables = QuerySearchResourcesArgs & { campaignIds?: string[] };
+
+export function buildSearchResourcesVariables(filters: SearchResourcesFilters): SearchResourcesVariables {
   const normalizedSearchTerm = filters.searchTerm.trim();
 
-  const variables: QuerySearchResourcesArgs = {
+  const variables: SearchResourcesVariables = {
     first: DEFAULT_PAGE_SIZE,
     favorLocalResources: filters.hasReferenceLocation,
     isProduct: boolToTriState(filters.natureOptions.isProduct),
@@ -392,6 +396,10 @@ export function buildSearchResourcesVariables(filters: SearchResourcesFilters): 
 
   if (filters.categoryCodes?.length) {
     variables.categoryCodes = filters.categoryCodes;
+  }
+
+  if (filters.campaignIds?.length) {
+    variables.campaignIds = filters.campaignIds;
   }
 
   if (filters.hasReferenceLocation) {

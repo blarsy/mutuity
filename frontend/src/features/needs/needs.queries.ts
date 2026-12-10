@@ -226,6 +226,7 @@ export const PUBLIC_NEEDS_QUERY = gql`
     $browserLatitude: BigFloat
     $browserLongitude: BigFloat
     $searchText: String
+    $campaignIds: [UUID]
     $favorLocalResources: Boolean
     $maxDistanceKm: BigFloat
     $multiplePeopleRequired: TriStateFilter
@@ -240,6 +241,7 @@ export const PUBLIC_NEEDS_QUERY = gql`
       browserLatitude: $browserLatitude
       browserLongitude: $browserLongitude
       searchText: $searchText
+      campaignIds: $campaignIds
       favorLocalResources: $favorLocalResources
       maxDistanceKm: $maxDistanceKm
       multiplePeopleRequired: $multiplePeopleRequired

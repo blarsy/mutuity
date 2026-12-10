@@ -11,7 +11,7 @@ describe("need search integration", () => {
   it("keeps the canonical search function synchronized with its migration", () => {
     const database = path.resolve(__dirname, "../../../database");
     const canonical = readFileSync(path.join(database, "functions/need/search_needs.sql"), "utf8");
-    const migration = readFileSync(path.join(database, "migrations/184_need_search_intensity_filter.sql"), "utf8");
+    const migration = readFileSync(path.join(database, "migrations/185_campaign_search_filter.sql"), "utf8");
     const definition = canonical.split("create or replace function app_public.search_needs(")[1].split("\ncomment on function")[0];
     expect(migration).toContain(`create or replace function app_public.search_needs(${definition.trimEnd()}`);
     expect(migration).toContain(canonical.slice(canonical.indexOf("comment on function app_public.search_needs(")).trim());

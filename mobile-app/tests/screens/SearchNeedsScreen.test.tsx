@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as ExpoLocation from "expo-location";
@@ -54,22 +54,53 @@ describe("remote needs search", () => {
     jest.mocked(ExpoLocation.getCurrentPositionAsync).mockReset();
   });
 
-  it("keeps campaign filters local and recognizes every public campaign", async () => {
-    jest.mocked(fetchSearchNeeds).mockResolvedValue([need("one", { campaignIds: ["a", "b"] }), need("two")]);
-    const view = screen();
-    await waitFor(() => expect(view.getByTestId("need-card-one")).toBeTruthy());
-    expect(jest.mocked(fetchSearchNeeds).mock.calls[0]![0]).toMatchObject({
-      referenceLocation: { latitude: 50.6072, longitude: 3.3889 }, distanceKm: 50
-    });
-    expect(view.queryByLabelText("Max Tope amount")).toBeNull();
-    expect(view.queryByLabelText("Hide claimed needs")).toBeNull();
+  it("debounces campaigns, discards stale results and errors, and clears multi-selection", async () => {
+    jest.useFakeTimers();
+    try {
+      const staleSuccess = deferred<NeedItem[]>();
+      const staleFailure = deferred<NeedItem[]>();
+      jest.mocked(fetchSearchNeeds).mockReturnValueOnce(staleSuccess.promise)
+        .mockReturnValueOnce(staleFailure.promise)
+        .mockResolvedValueOnce([need("server-match", { campaignIds: [] })])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([need("cleared")]);
+      const view = screen();
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: [] }));
+      fireEvent.press(view.getByTestId("needs-campaign-filter-button"));
+      fireEvent.press(view.getByText("A"));
+      await act(async () => { staleSuccess.resolve([need("stale")]); });
+      expect(view.queryByTestId("need-card-stale")).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(499); });
+      expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+      await act(async () => { jest.advanceTimersByTime(1); });
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: ["a"] }));
+      fireEvent.press(view.getByText("B"));
+      await act(async () => { staleFailure.reject(new Error("stale")); });
+      expect(view.queryByText("We could not load needs.")).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(500); });
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: ["a", "b"] }));
+      expect(view.getByTestId("need-card-server-match")).toBeTruthy();
+      fireEvent.press(within(view.getByTestId("needs-campaign-filter-dialog")).getByLabelText("Close"));
+      fireEvent.press(view.getByLabelText("Retry"));
+      await act(async () => {});
+      fireEvent.press(view.getByLabelText("Clear filters"));
+      expect(view.getByText("All campaigns")).toBeTruthy();
+      await act(async () => { jest.advanceTimersByTime(500); });
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: [] }));
+      expect(view.getByTestId("need-card-cleared")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("does not filter injected needs by campaign", async () => {
+    const view = render(<SafeAreaProvider><PaperProvider><SearchNeedsScreen
+      needs={[need("unlinked", { campaignIds: [] })]} campaignOptions={[{ id: "a", title: "A" }]} />
+    </PaperProvider></SafeAreaProvider>);
     fireEvent.press(view.getByTestId("needs-campaign-filter-button"));
-    fireEvent.press(view.getByText("B"));
-    expect(view.getByTestId("needs-campaign-filter-dialog")).toBeTruthy();
-    await waitFor(() => expect(view.queryByTestId("need-card-two")).toBeNull());
-    expect(view.getByTestId("need-card-one")).toBeTruthy();
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 600)); });
-    expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+    fireEvent.press(view.getByText("A"));
+    expect(view.getByTestId("need-card-unlinked")).toBeTruthy();
+    expect(fetchSearchNeeds).not.toHaveBeenCalled();
   });
 
   it("keeps results visible, rejects stale success/failure, and uses server search semantics", async () => {

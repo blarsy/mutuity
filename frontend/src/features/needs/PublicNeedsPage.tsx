@@ -37,11 +37,11 @@ import { resolveNeedSearchLocation, TOURNAI_CITY_CENTRE, TOURNAI_CENTRE_ADDRESS,
 import {
   ViewerClaimOverviewDocument,
   type AccountProfileQuery,
-  type PublicNeedCampaignFilterQuery,
+  type LinkableCampaignOptionsQuery,
   type ViewerClaimOverviewQuery,
   type ViewerClaimOverviewQueryVariables
 } from "../../graphql/generated";
-import { PUBLIC_NEED_CAMPAIGN_FILTER_QUERY, PUBLIC_NEEDS_QUERY } from "./needs.queries";
+import { LINKABLE_CAMPAIGN_OPTIONS_QUERY, PUBLIC_NEEDS_QUERY } from "./needs.queries";
 import { NeedCard } from "../ui/NeedCard";
 import { centeredResponsiveListingCardGridSx } from "../ui/listingCardGrid";
 import { DEFAULT_NEED_SEARCH_FILTERS, type NeedSearchFilters, type NeedSearchLocation, type TriStateFilter } from "./types";
@@ -234,8 +234,8 @@ export default function PublicNeedsPage({ modeToggle }: { modeToggle?: ReactNode
   }, [explicitLocationAddress, activeLocation, accountProfile?.location, isGoogleMapsApiLoaded]);
 
   const variables = useMemo<NeedSearchQueryVariables>(
-    () => buildNeedSearchVariables({ filters, location: activeLocation }),
-    [activeLocation, filters]
+    () => buildNeedSearchVariables({ filters, location: activeLocation, campaignIds: selectedCampaignIds }),
+    [activeLocation, filters, selectedCampaignIds]
   );
 
   const { data, loading, error } = useQuery<PublicNeedsQuery, NeedSearchQueryVariables>(
@@ -254,8 +254,8 @@ export default function PublicNeedsPage({ modeToggle }: { modeToggle?: ReactNode
     pollInterval: session.authenticated ? 15000 : 0,
     variables: { viewerId: session.account?.id ?? "" }
   });
-  const { data: campaignFilterData, error: campaignFilterError } = useQuery<PublicNeedCampaignFilterQuery>(
-    PUBLIC_NEED_CAMPAIGN_FILTER_QUERY
+  const { data: campaignFilterData, error: campaignFilterError } = useQuery<LinkableCampaignOptionsQuery>(
+    LINKABLE_CAMPAIGN_OPTIONS_QUERY
   );
 
   const campaignOptions = useMemo(() => {
@@ -264,19 +264,7 @@ export default function PublicNeedsPage({ modeToggle }: { modeToggle?: ReactNode
       isCampaignActive(now, campaign.startAt, campaign.endAt)
     );
   }, [campaignFilterData?.allCampaigns?.nodes]);
-  const needs = useMemo(() => {
-    const searchNeeds = data?.searchNeeds?.nodes ?? [];
-    if (selectedCampaignIds.length === 0) {
-      return searchNeeds;
-    }
-
-    const matchingNeedIds = new Set(
-      (campaignFilterData?.publicCampaignNeedLinks?.nodes ?? [])
-        .filter(link => selectedCampaignIds.includes(link.campaignId))
-        .map(link => link.needId)
-    );
-    return searchNeeds.filter(need => matchingNeedIds.has(need.id));
-  }, [campaignFilterData?.publicCampaignNeedLinks?.nodes, data?.searchNeeds?.nodes, selectedCampaignIds]);
+  const needs = data?.searchNeeds?.nodes ?? [];
   const sentClaims = claimOverviewData?.sentNeedClaims?.nodes ?? [];
   const receivedClaims = claimOverviewData?.receivedNeedClaims?.nodes ?? [];
   const myClaimsByNeedId = new Map(

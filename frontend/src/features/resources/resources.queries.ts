@@ -94,6 +94,7 @@ export const PUBLIC_RESOURCES_QUERY = gql`
     $browserLatitude: BigFloat
     $browserLongitude: BigFloat
     $searchText: String
+    $campaignIds: [UUID]
     $categoryCodes: [Int!]
     $isProduct: TriStateFilter
     $isService: TriStateFilter
@@ -111,6 +112,7 @@ export const PUBLIC_RESOURCES_QUERY = gql`
       browserLatitude: $browserLatitude
       browserLongitude: $browserLongitude
       searchText: $searchText
+      campaignIds: $campaignIds
       categoryCodes: $categoryCodes
       isProduct: $isProduct
       isService: $isService

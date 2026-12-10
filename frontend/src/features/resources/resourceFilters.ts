@@ -8,6 +8,7 @@ export type ResourceSearchQueryVariables = {
   browserLatitude: number | null;
   browserLongitude: number | null;
   searchText?: string;
+  campaignIds: string[];
   categoryCodes?: number[];
   isProduct: GraphQLTriStateFilter;
   isService: GraphQLTriStateFilter;
@@ -50,9 +51,10 @@ export function describeTriStateFilter(current: TriStateFilter) {
 export function buildResourceSearchVariables(input: {
   filters: ResourceSearchFilters;
   location?: ResourceSearchLocation;
+  campaignIds?: string[];
   limitCount?: number;
 }): ResourceSearchQueryVariables {
-  const { filters, location, limitCount = 50 } = input;
+  const { filters, location, campaignIds = [], limitCount = 50 } = input;
   const trimmedSearchText = filters.searchText.trim();
 
   const variables: ResourceSearchQueryVariables = {
@@ -61,6 +63,7 @@ export function buildResourceSearchVariables(input: {
     browserLatitude: null,
     browserLongitude: null,
     searchText: trimmedSearchText.length > 0 ? trimmedSearchText : undefined,
+    campaignIds,
     categoryCodes: filters.categoryCodes.length > 0 ? filters.categoryCodes : undefined,
     isProduct: GRAPHQL_TRI_STATE[filters.isProduct],
     isService: GRAPHQL_TRI_STATE[filters.isService],

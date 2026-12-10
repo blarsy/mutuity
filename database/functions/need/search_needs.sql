@@ -13,6 +13,19 @@ drop function if exists app_public.search_needs(
 drop function if exists app_public.search_needs(
   numeric, numeric, numeric, numeric, text,
   app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter, integer
+);
+
+drop function if exists app_public.search_needs(
+  numeric, numeric, numeric, numeric, text,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric, app_public.need_intensity[]
+);
+
+drop function if exists app_public.search_needs(
+  numeric, numeric, numeric, numeric, text,
+  app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
   integer, boolean, numeric
 );
@@ -217,7 +230,8 @@ create or replace function app_public.search_needs(
   limit_count integer default 50,
   favor_local_resources boolean default true,
   max_distance_km numeric default null,
-  intensities app_public.need_intensity[] default null
+  intensities app_public.need_intensity[] default null,
+  campaign_ids uuid[] default null
 )
 returns setof app_public.search_need_result
 language sql
@@ -294,6 +308,18 @@ as $$
       and coalesce(n.expires_at > now(), true)
       and (coalesce(cardinality(search_needs.intensities), 0) = 0
         or n.intensity = any(search_needs.intensities))
+      and (coalesce(cardinality(search_needs.campaign_ids), 0) = 0
+        or exists (
+          select 1
+          from app_public.campaign_need cn
+          join app_public.campaign c on c.id = cn.campaign_id
+          where cn.need_id = n.id
+            and cn.campaign_id = any(search_needs.campaign_ids)
+            and cn.status = 'accepted'
+            and c.moderation_status = 'approved'
+            and c.start_at <= now()
+            and c.end_at >= now()
+        ))
       and app_private.matches_tri_state_filter(search_needs.multiple_people_required, n.multiple_people_required)
       and app_private.matches_tri_state_filter(search_needs.tooling_required, n.tooling_required)
       and app_private.matches_tri_state_filter(search_needs.competence_required, n.competence_required)
@@ -358,18 +384,19 @@ comment on function app_public.search_needs(
   integer,
   boolean,
   numeric,
-  app_public.need_intensity[]
+  app_public.need_intensity[],
+  uuid[]
 ) is '@name searchNeeds';
 
 revoke all on function app_public.search_needs(
   numeric, numeric, numeric, numeric, text,
   app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
-  integer, boolean, numeric, app_public.need_intensity[]
+  integer, boolean, numeric, app_public.need_intensity[], uuid[]
 ) from public;
 grant execute on function app_public.search_needs(
   numeric, numeric, numeric, numeric, text,
   app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
-  integer, boolean, numeric, app_public.need_intensity[]
+  integer, boolean, numeric, app_public.need_intensity[], uuid[]
 ) to anonymous, identified_account, admin;

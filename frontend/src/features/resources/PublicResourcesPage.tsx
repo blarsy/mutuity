@@ -52,13 +52,13 @@ import { CampaignPicker } from "../campaigns/CampaignPicker";
 import { ResourceCard } from "../ui/ResourceCard";
 import { centeredResponsiveListingCardGridSx } from "../ui/listingCardGrid";
 import {
-  PUBLIC_RESOURCE_CAMPAIGN_FILTER_QUERY,
+  LINKABLE_RESOURCE_CAMPAIGN_OPTIONS_QUERY,
   PUBLIC_RESOURCES_QUERY,
   RESOURCE_CATEGORY_OPTIONS_QUERY
 } from "./resources.queries";
 import type {
   AccountProfileQuery,
-  PublicResourceCampaignFilterQuery,
+  LinkableResourceCampaignOptionsQuery,
   PublicResourcesQuery,
   ResourceCategoryOptionsQuery
 } from "../../graphql/generated";
@@ -211,8 +211,8 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
   const referenceLocationLabel = resolvedLocationLabel;
 
   const variables = useMemo<ResourceSearchQueryVariables>(
-    () => buildResourceSearchVariables({ filters, location: activeLocation }),
-    [activeLocation, filters]
+    () => buildResourceSearchVariables({ filters, location: activeLocation, campaignIds: selectedCampaignIds }),
+    [activeLocation, filters, selectedCampaignIds]
   );
 
   const { data, loading, error } = useQuery<PublicResourcesQuery, ResourceSearchQueryVariables>(
@@ -222,8 +222,8 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
   const { data: categoryData, error: categoryError } = useQuery<ResourceCategoryOptionsQuery>(
     RESOURCE_CATEGORY_OPTIONS_QUERY
   );
-  const { data: campaignFilterData, error: campaignFilterError } = useQuery<PublicResourceCampaignFilterQuery>(
-    PUBLIC_RESOURCE_CAMPAIGN_FILTER_QUERY
+  const { data: campaignFilterData, error: campaignFilterError } = useQuery<LinkableResourceCampaignOptionsQuery>(
+    LINKABLE_RESOURCE_CAMPAIGN_OPTIONS_QUERY
   );
 
   const errorMessage = getUserFacingGraphQLErrorMessage(error);
@@ -239,19 +239,7 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
       isCampaignActive(now, campaign.startAt, campaign.endAt)
     );
   }, [campaignFilterData?.allCampaigns?.nodes]);
-  const resources = useMemo(() => {
-    const searchResources = data?.searchResources?.nodes ?? [];
-    if (selectedCampaignIds.length === 0) {
-      return searchResources;
-    }
-
-    const matchingResourceIds = new Set(
-      (campaignFilterData?.publicCampaignResourceLinks?.nodes ?? [])
-        .filter(link => selectedCampaignIds.includes(link.campaignId))
-        .map(link => link.resourceId)
-    );
-    return searchResources.filter(resource => matchingResourceIds.has(resource.id));
-  }, [campaignFilterData?.publicCampaignResourceLinks?.nodes, data?.searchResources?.nodes, selectedCampaignIds]);
+  const resources = data?.searchResources?.nodes ?? [];
   const isFrench = i18n.language.toLowerCase().startsWith("fr");
   const localizedCategoryByLabel = useMemo(() => {
     const map = new Map<string, string>();

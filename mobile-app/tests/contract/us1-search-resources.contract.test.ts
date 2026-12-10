@@ -20,6 +20,8 @@ describe("US1 search resources contract", () => {
     expect(print(SEARCH_RESOURCES_QUERY)).toContain("latitude: $latitude");
     expect(print(SEARCH_RESOURCES_QUERY)).toContain("longitude: $longitude");
     expect(print(SEARCH_RESOURCES_QUERY)).toContain("categoryCodes: $categoryCodes");
+    expect(print(SEARCH_RESOURCES_QUERY)).toContain("$campaignIds: [UUID]");
+    expect(print(SEARCH_RESOURCES_QUERY)).toContain("campaignIds: $campaignIds");
   });
 
   it("exports the resource detail query document", () => {
@@ -34,6 +36,7 @@ describe("US1 search resources contract", () => {
     const variables = buildSearchResourcesVariables({
       searchTerm: "bike",
       categoryCodes: [2, 3],
+      campaignIds: ["campaign-a", "campaign-b"],
       hasReferenceLocation: true,
       referenceLocation: { latitude: 0, longitude: 2.35 },
       distanceKm: 25,
@@ -44,6 +47,7 @@ describe("US1 search resources contract", () => {
 
     expect(variables.searchText).toBe("bike");
     expect(variables.categoryCodes).toEqual([2, 3]);
+    expect(variables.campaignIds).toEqual(["campaign-a", "campaign-b"]);
     expect(variables.favorLocalResources).toBe(true);
     expect(variables.maxDistanceKm).toBe(25);
     expect(variables.latitude).toBe(0);
@@ -79,6 +83,7 @@ describe("US1 search resources contract", () => {
     expect(disabled.longitude).toBeUndefined();
     expect(disabled.maxDistanceKm).toBeUndefined();
     expect(buildSearchResourcesVariables({ ...filters, categoryCodes: [] }).categoryCodes).toBeUndefined();
+    expect(buildSearchResourcesVariables({ ...filters, campaignIds: [] }).campaignIds).toBeUndefined();
   });
 
   it("passes selected coordinates to Apollo search variables", async () => {
@@ -86,6 +91,7 @@ describe("US1 search resources contract", () => {
     await fetchSearchResources({
       searchTerm: "",
       categoryCodes: [3],
+      campaignIds: ["campaign-a", "campaign-b"],
       hasReferenceLocation: true,
       referenceLocation: { latitude: 48.85, longitude: 2.35 },
       distanceKm: 10,
@@ -95,8 +101,16 @@ describe("US1 search resources contract", () => {
     });
     expect(apolloClient.query).toHaveBeenCalledWith(expect.objectContaining({
       query: SEARCH_RESOURCES_QUERY,
-      variables: expect.objectContaining({ latitude: 48.85, longitude: 2.35, categoryCodes: [3] })
+      variables: expect.objectContaining({ latitude: 48.85, longitude: 2.35, categoryCodes: [3], campaignIds: ["campaign-a", "campaign-b"] })
     }));
+    jest.mocked(apolloClient.query).mockResolvedValueOnce({ data: { searchResources: { nodes: [] } } } as never);
+    await fetchSearchResources({
+      searchTerm: "", campaignIds: [], hasReferenceLocation: false, distanceKm: 50,
+      natureOptions: { isProduct: false, isService: false },
+      transportOptions: { canBeTakenAway: false, canBeDelivered: false },
+      exchangeOptions: { canBeExchanged: false, canBeGifted: false }
+    });
+    expect(jest.mocked(apolloClient.query).mock.lastCall?.[0].variables).not.toHaveProperty("campaignIds");
   });
 
   it("normalizes backend resource records for screen rendering", () => {

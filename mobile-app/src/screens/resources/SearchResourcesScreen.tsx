@@ -157,11 +157,12 @@ export function SearchResourcesScreen({
   const searchLongitude = hasReferenceLocation ? longitude : undefined;
   const searchDistance = hasReferenceLocation ? distanceKmValue : DEFAULT_SEARCH_DISTANCE_KM;
 
-  // Campaign selections remain local; category selections are applied by the server before its result limit.
+  // Campaign and category selections are applied by the server before its result limit.
   const remoteFilters = useMemo(
     () => ({
       searchTerm,
       categoryCodes: selectedCategoryCodes.map(Number),
+      campaignIds: selectedCampaignIds,
       hasReferenceLocation,
       latitude: searchLatitude,
       longitude: searchLongitude,
@@ -181,6 +182,7 @@ export function SearchResourcesScreen({
       natureOptions.isService,
       searchTerm,
       selectedCategoryCodes,
+      selectedCampaignIds,
       transportOptions.canBeTakenAway,
       transportOptions.canBeDelivered
     ]
@@ -218,6 +220,7 @@ export function SearchResourcesScreen({
       const nextResources = await fetchSearchResources({
         searchTerm: debouncedFilters.searchTerm,
         categoryCodes: debouncedFilters.categoryCodes,
+        campaignIds: debouncedFilters.campaignIds,
         hasReferenceLocation: debouncedFilters.hasReferenceLocation,
         referenceLocation: debouncedFilters.hasReferenceLocation
           ? { latitude: debouncedFilters.latitude!, longitude: debouncedFilters.longitude! }
@@ -289,18 +292,13 @@ export function SearchResourcesScreen({
         !hasExchangeFilter ||
         (filters.exchangeOptions.canBeExchanged && resource.canBeExchanged) ||
         (filters.exchangeOptions.canBeGifted && resource.canBeGifted);
-      const matchesCampaigns =
-        selectedCampaignIds.length === 0 ||
-        selectedCampaignIds.some((campaignId) => resource.campaignIds.includes(campaignId));
-
       return (
         matchesSearch &&
         matchesDistance &&
         matchesUnlocated &&
         matchesNature &&
         matchesTransport &&
-        matchesExchange &&
-        matchesCampaigns
+        matchesExchange
       );
     });
   }, [
@@ -308,7 +306,6 @@ export function SearchResourcesScreen({
     excludeUnlocated,
     hasInjectedResources,
     resultFilters,
-    selectedCampaignIds,
     sourceResources
   ]);
 

@@ -30,6 +30,7 @@ describe("need filters", () => {
       browserLatitude: 50.5,
       browserLongitude: 3.4,
       searchText: "cafe",
+      campaignIds: [],
       multiplePeopleRequired: "NEUTRAL",
       toolingRequired: "NEUTRAL",
       competenceRequired: "UNSET",

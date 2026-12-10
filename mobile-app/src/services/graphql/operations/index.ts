@@ -91,6 +91,7 @@ export const SEARCH_RESOURCES_QUERY = gql`
     $longitude: BigFloat
     $searchText: String
     $categoryCodes: [Int]
+    $campaignIds: [UUID]
     $favorLocalResources: Boolean
     $maxDistanceKm: BigFloat
     $isProduct: TriStateFilter
@@ -107,6 +108,7 @@ export const SEARCH_RESOURCES_QUERY = gql`
       longitude: $longitude
       searchText: $searchText
       categoryCodes: $categoryCodes
+      campaignIds: $campaignIds
       favorLocalResources: $favorLocalResources
       maxDistanceKm: $maxDistanceKm
       isProduct: $isProduct
@@ -200,6 +202,7 @@ export const SEARCH_NEEDS_QUERY = gql`
     $searchText: String
     $maxDistanceKm: BigFloat
     $intensities: [NeedIntensity]
+    $campaignIds: [UUID]
     $viewerId: UUID
     $includeClaims: Boolean!
   ) {
@@ -209,6 +212,7 @@ export const SEARCH_NEEDS_QUERY = gql`
       searchText: $searchText
       maxDistanceKm: $maxDistanceKm
       intensities: $intensities
+      campaignIds: $campaignIds
       favorLocalResources: true
       limitCount: 50
     ) {

@@ -1,3 +1,12 @@
+-- Remove the previous signature so PostGraphile exposes only one searchResources.
+drop function if exists app_public.search_resources(
+  numeric, numeric, numeric, numeric, text, integer[],
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric
+);
+
 drop function if exists app_public.search_resources(
   numeric,
   numeric,
@@ -125,7 +134,8 @@ create or replace function app_public.search_resources(
   can_be_delivered app_public.tri_state_filter default 'neutral',
   limit_count integer default 50,
   favor_local_resources boolean default true,
-  max_distance_km numeric default null
+  max_distance_km numeric default null,
+  campaign_ids uuid[] default null
 )
 returns table (
   id uuid,
@@ -228,6 +238,18 @@ as $$
     ) category_lookup on true
     where r.is_active
       and coalesce(r.expires_at > now(), true)
+      and (coalesce(cardinality(search_resources.campaign_ids), 0) = 0
+        or exists (
+          select 1
+          from app_public.campaign_resource cr
+          join app_public.campaign c on c.id = cr.campaign_id
+          where cr.resource_id = r.id
+            and cr.campaign_id = any(search_resources.campaign_ids)
+            and cr.status = 'accepted'
+            and c.moderation_status = 'approved'
+            and c.start_at <= now()
+            and c.end_at >= now()
+        ))
       and app_private.matches_tri_state_filter(search_resources.is_product, r.is_product)
       and app_private.matches_tri_state_filter(search_resources.is_service, r.is_service)
       and app_private.matches_tri_state_filter(search_resources.can_be_given, r.can_be_given)
@@ -304,5 +326,15 @@ comment on function app_public.search_resources(
   app_public.tri_state_filter,
   integer,
   boolean,
-  numeric
+  numeric,
+  uuid[]
 ) is '@name searchResources';
+
+-- Preserve the existing resource search ACL, including PUBLIC execute.
+grant execute on function app_public.search_resources(
+  numeric, numeric, numeric, numeric, text, integer[],
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric, uuid[]
+) to public, anonymous, identified_account, admin;

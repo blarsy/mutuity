@@ -8,6 +8,7 @@ export type NeedSearchQueryVariables = {
   browserLatitude: number | null;
   browserLongitude: number | null;
   searchText?: string;
+  campaignIds: string[];
   favorLocalResources: boolean;
   maxDistanceKm: number;
   multiplePeopleRequired: GraphQLTriStateFilter;
@@ -47,9 +48,10 @@ export function describeTriStateFilter(current: TriStateFilter) {
 export function buildNeedSearchVariables(input: {
   filters: NeedSearchFilters;
   location?: NeedSearchLocation;
+  campaignIds?: string[];
   limitCount?: number;
 }): NeedSearchQueryVariables {
-  const { filters, location, limitCount = 50 } = input;
+  const { filters, location, campaignIds = [], limitCount = 50 } = input;
   const trimmedSearchText = filters.searchText.trim();
 
   const variables: NeedSearchQueryVariables = {
@@ -58,6 +60,7 @@ export function buildNeedSearchVariables(input: {
     browserLatitude: null,
     browserLongitude: null,
     searchText: trimmedSearchText.length > 0 ? trimmedSearchText : undefined,
+    campaignIds,
     favorLocalResources: filters.favorLocalResources,
     maxDistanceKm: filters.maxDistanceKm,
     multiplePeopleRequired: GRAPHQL_TRI_STATE[filters.multiplePeopleRequired],

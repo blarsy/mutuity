@@ -111,7 +111,6 @@ export function SearchNeedsScreen({
   const filterSnapshot = useMemo(
     () => ({
       selectedIntensities,
-      selectedCampaignIds,
       distanceFilter,
       excludeUnlocated,
       referenceLocationLabel: referenceLocation?.label ?? null,
@@ -122,7 +121,6 @@ export function SearchNeedsScreen({
       distanceFilter,
       excludeUnlocated,
       referenceLocation,
-      selectedCampaignIds,
       selectedIntensities
     ]
   );
@@ -140,9 +138,10 @@ export function SearchNeedsScreen({
     searchTerm: searchTerm.trim(),
     distanceKm: hasReferenceLocation ? distanceKmValue : null,
     intensities: selectedIntensities,
+    campaignIds: selectedCampaignIds,
     latitude: referenceLocation?.latitude ?? null,
     longitude: referenceLocation?.longitude ?? null
-  }), [searchTerm, hasReferenceLocation, distanceKmValue, selectedIntensities, referenceLocation?.latitude, referenceLocation?.longitude]);
+  }), [searchTerm, hasReferenceLocation, distanceKmValue, selectedIntensities, selectedCampaignIds, referenceLocation?.latitude, referenceLocation?.longitude]);
   const debouncedServerFilters = useDebouncedValue(serverFilters, 500);
 
   useEffect(() => {
@@ -167,6 +166,7 @@ export function SearchNeedsScreen({
       currentAccountId,
       distanceKm: debouncedServerFilters.distanceKm,
       intensities: debouncedServerFilters.intensities,
+      campaignIds: debouncedServerFilters.campaignIds,
       referenceLocation:
         debouncedServerFilters.latitude !== null && debouncedServerFilters.longitude !== null
           ? {
@@ -216,10 +216,6 @@ export function SearchNeedsScreen({
       const matchesIntensity =
         filterSnapshot.selectedIntensities.length === 0 ||
         filterSnapshot.selectedIntensities.includes(need.intensity);
-      const matchesCampaign =
-        filterSnapshot.selectedCampaignIds.length === 0 ||
-        (need.campaignIds ?? (need.campaignId ? [need.campaignId] : []))
-          .some((id) => filterSnapshot.selectedCampaignIds.includes(id));
       const matchesDistance =
         !hasInjectedNeeds || !hasReferenceLocation || !hasDistanceFilter || !need.located || need.distanceKm <= maxDistance;
       const matchesUnlocated = !filterSnapshot.excludeUnlocated || need.located;
@@ -227,7 +223,6 @@ export function SearchNeedsScreen({
       return (
         matchesSearch &&
         matchesIntensity &&
-        matchesCampaign &&
         matchesDistance &&
         matchesUnlocated
       );
