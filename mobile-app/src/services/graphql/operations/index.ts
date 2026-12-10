@@ -23,6 +23,16 @@ export const PUBLIC_CAMPAIGN_LISTING_LINKS_QUERY = gql`
   }
 `;
 
+export const LISTING_CAMPAIGNS_QUERY = gql`
+  query ListingCampaigns {
+    allCampaigns(condition: { moderationStatus: APPROVED }, orderBy: START_AT_ASC) {
+      nodes { id title startAt endAt }
+    }
+    publicCampaignResourceLinks { nodes { campaignId resourceId } }
+    publicCampaignNeedLinks { nodes { campaignId needId } }
+  }
+`;
+
 export const PUBLIC_CAMPAIGN_RESOURCE_CARD_QUERY = gql`
   query PublicCampaignResourceCard($id: UUID!) {
     resourceById(id: $id) {

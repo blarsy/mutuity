@@ -24,11 +24,15 @@ import { TokenAmount } from "../../components/TokenAmount";
 import { TokenBalanceInfo } from "../../components/contribution/TokenBalanceInfo";
 import { InlineHtml } from "../../components/InlineHtml";
 import { ListingLocation } from "../../components/ListingLocation";
+import { ListingCampaignBadge } from "../../components/ListingCampaignBadge";
 import { submitResourceBid } from "../../services/graphql/bids";
 import { useTokenBalance } from "../../services/realtime/useTokenBalance";
 import { fetchResourceById, type ResourceDetailItem } from "../../services/graphql/resources";
+import type { ListingCampaign } from "../../services/graphql/listingCampaign";
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
+import { CampaignPublicInfoScreen } from "../campaigns/CampaignPublicInfoScreen";
+
 
 const IMAGE_BORDER_RADIUS = 12;
 interface ResourceDetailScreenProps {
@@ -37,6 +41,8 @@ interface ResourceDetailScreenProps {
   loading?: boolean;
   errorMessage?: string | null;
   currentAccountId?: string | null;
+  /** Optional public campaign for isolated stories/tests; null means none. */
+  campaignBadge?: ListingCampaign | null;
   /** Optional balance for isolated stories/tests; null means unknown. */
   tokenBalance?: number | null;
   onBack?: () => void;
@@ -148,6 +154,7 @@ export function ResourceDetailScreen({
   loading = false,
   errorMessage = null,
   currentAccountId = null,
+  campaignBadge,
   tokenBalance,
   onBack,
   onOpenCreatorAccount,
@@ -159,6 +166,7 @@ export function ResourceDetailScreen({
   const [remoteLoading, setRemoteLoading] = useState(true);
   const [remoteErrorMessage, setRemoteErrorMessage] = useState<string | null>(null);
   const [focusedImageUrl, setFocusedImageUrl] = useState<string | null>(null);
+  const [openedCampaignId, setOpenedCampaignId] = useState<string | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [swipedToEnd, setSwipedToEnd] = useState(false);
   const [bidDialogVisible, setBidDialogVisible] = useState(false);
@@ -304,6 +312,10 @@ export function ResourceDetailScreen({
     }
   };
 
+  if (openedCampaignId) {
+    return <CampaignPublicInfoScreen campaignId={openedCampaignId} currentAccountId={currentAccountId} onBack={() => setOpenedCampaignId(null)} />;
+  }
+
   if (resolvedLoading) {
     return (
       <EdgeSwipeBack onBack={onBack}>
@@ -418,6 +430,7 @@ export function ResourceDetailScreen({
 
       {images.length > 0 ? (
         <View style={[styles.galleryFrame, { height: viewportHeight }]}> 
+          <ListingCampaignBadge kind="resource" listingId={resolvedResource.id} onOpenCampaign={setOpenedCampaignId} {...(campaignBadge !== undefined ? { campaign: campaignBadge } : {})} />
           <ScrollView
             horizontal
             pagingEnabled
@@ -471,6 +484,7 @@ export function ResourceDetailScreen({
               {t("makeOfferLabel", { defaultValue: "Make an offer" })}
             </Button>
           ) : null}
+          {images.length === 0 ? <ListingCampaignBadge kind="resource" listingId={resolvedResource.id} onOpenCampaign={setOpenedCampaignId} {...(campaignBadge !== undefined ? { campaign: campaignBadge } : {})} /> : null}
         </View>
       </DetailField>
 

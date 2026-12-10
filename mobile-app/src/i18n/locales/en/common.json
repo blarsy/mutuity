@@ -27,6 +27,7 @@
   "proximityNoReference": "Everywhere · choose a reference address",
   "searchRadiusLabel": "Search radius",
   "listingCampaignStatusPENDING": "Campaign application pending",
+  "listingCampaignBadgeTitle": "Takes part in campaign",
   "listingCampaignStatusACCEPTED": "Accepted into campaign",
   "listingCampaignStatusREJECTED": "Campaign application rejected",
   "listingCampaignStatusSUPERSEDED": "Campaign application superseded",

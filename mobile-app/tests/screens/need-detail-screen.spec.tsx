@@ -11,6 +11,7 @@ import { I18nextProvider } from "react-i18next";
 import { NeedDetailScreen } from "../../src/screens/needs/NeedDetailScreen";
 import { NeedClaimStatus, NeedIntensity } from "../../src/services/graphql/generated";
 import type { NeedDetailItem } from "../../src/services/graphql/needs";
+import { fetchListingCampaign } from "../../src/services/graphql/listingCampaign";
 import frCommon from "../../src/i18n/locales/fr/common.json";
 import frUs2 from "../../src/i18n/locales/fr/us2.json";
 
@@ -28,6 +29,12 @@ jest.mock("../../src/components/TokenAmount", () => ({
 }));
 
 jest.mock("../../src/assets/img/CHAT.svg", () => () => null);
+jest.mock("../../src/assets/img/campaign.svg", () => () => null);
+jest.mock("../../src/services/graphql/listingCampaign", () => ({ fetchListingCampaign: jest.fn() }));
+jest.mock("../../src/screens/campaigns/CampaignPublicInfoScreen", () => ({
+  CampaignPublicInfoScreen: ({ campaignId, onBack }: { campaignId: string; onBack: () => void }) =>
+    require("react").createElement(require("react-native").Text, { onPress: onBack }, `Campaign page: ${campaignId}`)
+}));
 
 const need: NeedDetailItem = {
   id: "need-1",
@@ -57,6 +64,20 @@ const need: NeedDetailItem = {
 describe("NeedDetailScreen", () => {
   beforeEach(() => {
     mockClaimNeedById.mockReset();
+    (fetchListingCampaign as jest.Mock).mockReset().mockResolvedValue(null);
+  });
+
+  it("places the public campaign badge between expiration and description and opens it", async () => {
+    (fetchListingCampaign as jest.Mock).mockResolvedValue({ id: "campaign-1", title: "Community garden", startAt: "2000-01-01T00:00:00Z", endAt: "2100-01-01T00:00:00Z" });
+    const screen = render(<SafeAreaProvider><PaperProvider><NeedDetailScreen needId={need.id} need={need} /></PaperProvider></SafeAreaProvider>);
+    await screen.findByText("Community garden");
+    expect(fetchListingCampaign).toHaveBeenCalledWith("need", need.id);
+    const content = JSON.stringify(screen.toJSON());
+    expect(content.indexOf("Expiration")).toBeLessThan(content.indexOf("Takes part in campaign"));
+    expect(content.indexOf("Takes part in campaign")).toBeLessThan(content.indexOf("Two people are needed"));
+    fireEvent.press(screen.getByTestId("listing-campaign-badge"));
+    fireEvent.press(screen.getByText("Campaign page: campaign-1"));
+    expect(await screen.findByText("Community garden")).toBeTruthy();
   });
 
   it("keeps the back button outside the scrolling content", () => {

@@ -21,11 +21,14 @@ import { FormTextInput, NavigationBackHeader, ThemedDialog } from "../../compone
 import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { InlineHtml } from "../../components/InlineHtml";
 import { ListingLocation } from "../../components/ListingLocation";
+import { ListingCampaignBadge } from "../../components/ListingCampaignBadge";
 import { TokenAmount } from "../../components/TokenAmount";
 import { claimNeedById, fetchNeedById, type NeedDetailItem } from "../../services/graphql/needs";
+import type { ListingCampaign } from "../../services/graphql/listingCampaign";
 import { NeedClaimStatus, NeedIntensity } from "../../services/graphql/generated";
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
+import { CampaignPublicInfoScreen } from "../campaigns/CampaignPublicInfoScreen";
 
 const IMAGE_BORDER_RADIUS = 12;
 
@@ -35,6 +38,8 @@ interface NeedDetailScreenProps {
   loading?: boolean;
   errorMessage?: string | null;
   currentAccountId?: string | null;
+  /** Optional public campaign for isolated stories/tests; null means none. */
+  campaignBadge?: ListingCampaign | null;
   onBack?: () => void;
   onOpenCreatorAccount?: (accountId: string) => void;
   onOpenNeedChat?: (need: NeedDetailItem) => void;
@@ -88,6 +93,7 @@ export function NeedDetailScreen({
   loading = false,
   errorMessage = null,
   currentAccountId = null,
+  campaignBadge,
   onBack,
   onOpenCreatorAccount,
   onOpenNeedChat,
@@ -98,6 +104,7 @@ export function NeedDetailScreen({
   const [remoteLoading, setRemoteLoading] = useState(true);
   const [remoteErrorMessage, setRemoteErrorMessage] = useState<string | null>(null);
   const [focusedImageUrl, setFocusedImageUrl] = useState<string | null>(null);
+  const [openedCampaignId, setOpenedCampaignId] = useState<string | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [claimDialogVisible, setClaimDialogVisible] = useState(false);
   const [claimMessage, setClaimMessage] = useState("");
@@ -163,6 +170,10 @@ export function NeedDetailScreen({
       });
   };
 
+  if (openedCampaignId) {
+    return <CampaignPublicInfoScreen campaignId={openedCampaignId} currentAccountId={currentAccountId} onBack={() => setOpenedCampaignId(null)} />;
+  }
+
   if (resolvedLoading || resolvedErrorMessage || !resolvedNeed) {
     return (
       <EdgeSwipeBack onBack={onBack}>
@@ -208,6 +219,7 @@ export function NeedDetailScreen({
 
         {images.length > 0 ? (
           <View style={[styles.galleryFrame, { height: viewportHeight }]}>
+            <ListingCampaignBadge kind="need" listingId={resolvedNeed.id} onOpenCampaign={setOpenedCampaignId} {...(campaignBadge !== undefined ? { campaign: campaignBadge } : {})} />
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={handleImageScrollEnd}>
               {images.map((imageUrl, index) => (
                 <View key={`${resolvedNeed.id}-${index}`} style={[styles.gallerySlide, { width: viewportWidth }]}>
@@ -228,6 +240,9 @@ export function NeedDetailScreen({
 
         <DetailField title={t("requestedByLabel", { defaultValue: "Requested by" })} titleOnOwnLine>
           <View style={styles.creatorRow}>
+            { images.length === 0 && (
+              <ListingCampaignBadge kind="need" listingId={resolvedNeed.id} onOpenCampaign={setOpenedCampaignId} {...(campaignBadge !== undefined ? { campaign: campaignBadge } : {})} />
+            )}
             <Pressable
               disabled={!onOpenCreatorAccount}
               accessibilityRole={onOpenCreatorAccount ? "button" : undefined}
@@ -316,7 +331,6 @@ export function NeedDetailScreen({
             </DetailField>
           </>
         ) : null}
-
         <View style={styles.hr} />
         <DetailField title={t("needExpiresAtLabel", { ns: "us2", defaultValue: "Expiration" })}>
           <Text variant="bodyMedium">{formatDate(resolvedNeed.expiresAt ?? null, i18n.language) || t("noDateLabel", { defaultValue: "No date" })}</Text>

@@ -42,6 +42,7 @@ const meta = {
     loading: false,
     errorMessage: null,
     currentAccountId: "00000000-0000-0000-0000-000000000099",
+    campaignBadge: null,
     tokenBalance: 150,
     onBack: () => undefined,
     onOpenCreatorAccount: () => undefined,
@@ -64,6 +65,13 @@ export const Default: Story = {
       <ResourceDetailScreen {...args} />
     </Frame>
   )
+};
+
+export const ParticipatingInCampaign: Story = {
+  args: {
+    campaignBadge: { id: "campaign-1", title: "Community garden", startAt: "2000-01-01T00:00:00Z", endAt: "2100-01-01T00:00:00Z" }
+  },
+  render: (args) => <Frame><ResourceDetailScreen {...args} /></Frame>
 };
 
 export const Loading: Story = {
