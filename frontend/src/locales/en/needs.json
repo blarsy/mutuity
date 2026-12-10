@@ -13,6 +13,7 @@
     "searchLabel": "Search needs",
     "searchPlaceholder": "Try creator name, title, tooling, or competence",
     "signInButton": "Sign in",
+    "filtersLabel": "Filters",
     "proximityLabel": "Proximity",
     "referenceLocationLabel": "Reference location",
     "setReferenceLocation": "Change",
@@ -114,6 +115,7 @@
   },
   "triState": {
     "neutral": "any",
+    "any": "any",
     "yes": "yes",
     "no": "no"
   },

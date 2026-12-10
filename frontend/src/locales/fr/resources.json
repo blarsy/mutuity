@@ -207,6 +207,7 @@
     "suggestedAmount": "Montant suggéré"
   },
   "categories": {
+    "allCategories": "Toutes les catégories",
     "dialogTitle": "Sélectionner des catégories",
     "addButton": "Ajouter des catégories",
     "cancel": "Annuler",

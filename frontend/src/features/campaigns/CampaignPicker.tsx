@@ -1,7 +1,7 @@
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
 import {
-  Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle,
+  Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   FormControlLabel, FormHelperText, IconButton, Radio, RadioGroup, Stack, Typography
 } from "@mui/material";
 import { useId, useState } from "react";
@@ -20,10 +20,12 @@ interface CampaignPickerProps {
   disabled?: boolean;
   helperText?: string;
   compact?: boolean;
+  showSelectedChips?: boolean;
 }
 
 export function CampaignPicker({
-  name, label, options, selected, onChange, multiple = false, allowEmpty = true, disabled, helperText, compact = false
+  name, label, options, selected, onChange, multiple = false, allowEmpty = true, disabled, helperText, compact = false,
+  showSelectedChips = false
 }: CampaignPickerProps) {
   const { t } = useTranslation("campaigns");
   const titleId = useId();
@@ -57,6 +59,24 @@ export function CampaignPicker({
       >
         {selectedTitles.length ? selectedTitles.join(", ") : emptyLabel}
       </Button>
+      {showSelectedChips && selected.length > 0 ? (
+        <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
+          {selected.map(id => {
+            const title = options.find(option => option.id === id)?.title ?? id;
+            return (
+              <Chip
+                key={id}
+                label={title}
+                aria-label={t("picker.removeCampaign", { title })}
+                color="primary"
+                size="small"
+                disabled={disabled}
+                onDelete={() => onChange(selected.filter(selectedId => selectedId !== id))}
+              />
+            );
+          })}
+        </Stack>
+      ) : null}
       {helperText ? <FormHelperText>{helperText}</FormHelperText> : null}
       <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby={titleId} fullWidth maxWidth="sm">
         <DialogTitle id={titleId}>{t("picker.title")}</DialogTitle>

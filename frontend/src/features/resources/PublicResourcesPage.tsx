@@ -336,10 +336,11 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
               />
 
               <Box>
-                <Typography gutterBottom variant="subtitle2">
+                <Typography gutterBottom variant="subtitle1">
                   {t("browse.categoriesLabel")}
                 </Typography>
                 <CategoriesPicker
+                  searchTrigger
                   options={categoryOptions}
                   selected={filters.categoryCodes}
                   localizedLabel={(opt) => isFrench ? opt.labelFr : opt.label}
@@ -354,6 +355,7 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
 
               <CampaignPicker
                 multiple
+                showSelectedChips
                 options={campaignOptions}
                 selected={selectedCampaignIds}
                 onChange={setSelectedCampaignIds}

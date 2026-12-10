@@ -357,26 +357,32 @@ export default function PublicNeedsPage({ modeToggle }: { modeToggle?: ReactNode
 
               <CampaignPicker
                 multiple
+                showSelectedChips
                 options={campaignOptions}
                 selected={selectedCampaignIds}
                 onChange={setSelectedCampaignIds}
                 label={t("browse.campaignsLabel", { defaultValue: "Campaigns" })}
               />
 
-              <Stack direction={{ xs: "column", sm: "row" }} flexWrap="wrap" gap={1}>
-                <Button onClick={() => toggleFilter("objectRequired")} size="small" variant={filterVariant(filters.objectRequired)}>
-                  {t("filters.objectRequired")}: {t(`triState.${filters.objectRequired}`)}
-                </Button>
-                <Button onClick={() => toggleFilter("toolingRequired")} size="small" variant={filterVariant(filters.toolingRequired)}>
-                  {t("filters.toolingRequired")}: {t(`triState.${filters.toolingRequired}`)}
-                </Button>
-                <Button onClick={() => toggleFilter("competenceRequired")} size="small" variant={filterVariant(filters.competenceRequired)}>
-                  {t("filters.competenceRequired")}: {t(`triState.${filters.competenceRequired}`)}
-                </Button>
-                <Button onClick={() => toggleFilter("multiplePeopleRequired")} size="small" variant={filterVariant(filters.multiplePeopleRequired)}>
-                  {t("filters.multiplePeopleRequired")}: {t(`triState.${filters.multiplePeopleRequired}`)}
-                </Button>
-              </Stack>
+              <Box>
+                <Typography gutterBottom variant="subtitle2">
+                  {t("browse.filtersLabel")}
+                </Typography>
+                <Stack direction={{ xs: "column", sm: "row" }} flexWrap="wrap" gap={1}>
+                  <Button onClick={() => toggleFilter("objectRequired")} size="small" variant={filterVariant(filters.objectRequired)}>
+                    {t("filters.objectRequired")}: {t(`triState.${describeTriStateFilter(filters.objectRequired)}`)}
+                  </Button>
+                  <Button onClick={() => toggleFilter("toolingRequired")} size="small" variant={filterVariant(filters.toolingRequired)}>
+                    {t("filters.toolingRequired")}: {t(`triState.${describeTriStateFilter(filters.toolingRequired)}`)}
+                  </Button>
+                  <Button onClick={() => toggleFilter("competenceRequired")} size="small" variant={filterVariant(filters.competenceRequired)}>
+                    {t("filters.competenceRequired")}: {t(`triState.${describeTriStateFilter(filters.competenceRequired)}`)}
+                  </Button>
+                  <Button onClick={() => toggleFilter("multiplePeopleRequired")} size="small" variant={filterVariant(filters.multiplePeopleRequired)}>
+                    {t("filters.multiplePeopleRequired")}: {t(`triState.${describeTriStateFilter(filters.multiplePeopleRequired)}`)}
+                  </Button>
+                </Stack>
+              </Box>
 
               <Box>
                 <Typography gutterBottom variant="subtitle2">

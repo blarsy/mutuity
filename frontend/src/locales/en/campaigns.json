@@ -6,6 +6,7 @@
     "noCampaign": "No campaign",
     "empty": "No suitable campaigns are available.",
     "openCampaign": "Open public page for {{title}} in a new window",
+    "removeCampaign": "Remove campaign {{title}}",
     "cancel": "Cancel",
     "confirm": "Apply"
   },

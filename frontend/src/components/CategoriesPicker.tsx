@@ -3,7 +3,7 @@
  *
  * Usage pattern (like Tope-là's EditableChipList):
  *   - Selected categories are shown as deletable Chips
- *   - An "…" chip opens the dialog
+ *   - A trigger opens the dialog
  *   - The dialog shows all categories as checkboxes
  */
 import {
@@ -109,6 +109,7 @@ interface CategoriesPickerProps {
   selected: number[];
   localizedLabel: (opt: CategoryOption) => string;
   onChange: (codes: number[]) => void;
+  searchTrigger?: boolean;
 }
 
 export function CategoriesPicker({
@@ -116,6 +117,7 @@ export function CategoriesPicker({
   selected,
   localizedLabel,
   onChange,
+  searchTrigger = false,
 }: CategoriesPickerProps) {
   const { t } = useTranslation("resources");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -124,7 +126,20 @@ export function CategoriesPicker({
 
   return (
     <>
-      <Stack direction="row" flexWrap="wrap" gap={1} alignItems="center">
+      {searchTrigger ? (
+        <Button
+          type="button"
+          variant="outlined"
+          color="primary"
+          fullWidth
+          aria-haspopup="dialog"
+          sx={{ justifyContent: "flex-start", textAlign: "left" }}
+          onClick={() => setDialogOpen(true)}
+        >
+          {selectedOptions.length ? selectedOptions.map(localizedLabel).join(", ") : t("categories.allCategories")}
+        </Button>
+      ) : null}
+      <Stack direction="row" flexWrap="wrap" gap={1} alignItems="center" sx={searchTrigger && selectedOptions.length ? { mt: 1 } : undefined}>
         {selectedOptions.map((opt) => (
           <Chip
             key={opt.code}
@@ -136,13 +151,13 @@ export function CategoriesPicker({
             }
           />
         ))}
-        <Chip
+        {!searchTrigger ? <Chip
           label={selectedOptions.length === 0 ? t("categories.addButton") : "…"}
           color="primary"
           size="small"
           variant="outlined"
           onClick={() => setDialogOpen(true)}
-        />
+        /> : null}
       </Stack>
 
       <CategoriesDialogModal

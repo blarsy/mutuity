@@ -38,9 +38,9 @@ export function cycleTriStateFilter(current: TriStateFilter): TriStateFilter {
 export function describeTriStateFilter(current: TriStateFilter) {
   switch (current) {
     case "set":
-      return "required";
+      return "yes";
     case "unset":
-      return "must be absent";
+      return "no";
     default:
       return "any";
   }

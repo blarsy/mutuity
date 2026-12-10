@@ -6,6 +6,7 @@
     "noCampaign": "Aucune campagne",
     "empty": "Aucune campagne appropriée n’est disponible.",
     "openCampaign": "Ouvrir la page publique de {{title}} dans une nouvelle fenêtre",
+    "removeCampaign": "Retirer la campagne {{title}}",
     "cancel": "Annuler",
     "confirm": "Appliquer"
   },

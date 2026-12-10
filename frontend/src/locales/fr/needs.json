@@ -13,6 +13,7 @@
     "searchLabel": "Rechercher des besoins",
     "searchPlaceholder": "Essayez le nom du créateur, le titre, l'outillage ou la compétence",
     "signInButton": "Se connecter",
+    "filtersLabel": "Filtres",
     "proximityLabel": "Proximité",
     "referenceLocationLabel": "Lieu de référence",
     "setReferenceLocation": "Changer",
@@ -114,6 +115,7 @@
   },
   "triState": {
     "neutral": "indifférent",
+    "any": "indifférent",
     "yes": "oui",
     "no": "non"
   },
