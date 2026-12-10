@@ -21,6 +21,11 @@ jest.mock("../../src/features/needs/locationFallback", () => ({
   ...jest.requireActual("../../src/features/needs/locationFallback"),
   getBrowserLocation: () => Promise.resolve(null)
 }));
+jest.mock("../../src/components/LocationPicker", () => ({
+  LocationPicker: ({ onChange }: { onChange: (value: { address: string; latitude: number; longitude: number }) => void }) => (
+    <button onClick={() => onChange({ address: "Chosen address", latitude: 10, longitude: 20 })}>Choose test location</button>
+  )
+}));
 jest.mock("../../src/features/campaigns/CampaignPicker", () => ({
   CampaignPicker: ({ options, selected, onChange }: { options: { id: string; title: string }[]; selected: string[]; onChange: (ids: string[]) => void }) => (
     <div data-testid="campaign-picker">
@@ -123,6 +128,84 @@ describe("public search campaign selection", () => {
     expect(query).toMatch(/\$campaignIds:\s*\[UUID\]/);
     expect(query).toMatch(new RegExp(`${field}\\([\\s\\S]*?campaignIds:\\s*\\$campaignIds`));
     expect(query).not.toMatch(/publicCampaign(?:Need|Resource)Links/);
+  });
+
+  it.each([
+    ["needs", PublicNeedsPage, "PublicNeeds", "searchNeeds"],
+    ["resources", PublicResourcesPage, "PublicResources", "searchResources"]
+  ] as const)("sends and resets the %s unlocated filter without filtering results locally", async (kind, Page, searchName, field) => {
+    await act(async () => { root.render(<ApolloProvider client={client}><Page /></ApolloProvider>); });
+
+    const initialVariables = {
+      latitude: 50.6072,
+      longitude: 3.3889,
+      browserLatitude: null,
+      browserLongitude: null,
+      searchText: undefined,
+      campaignIds: [],
+      favorLocalResources: true,
+      maxDistanceKm: 50,
+      excludeUnlocated: false,
+      limitCount: 50,
+      ...(kind === "needs" ? {
+        multiplePeopleRequired: "NEUTRAL", toolingRequired: "NEUTRAL",
+        competenceRequired: "NEUTRAL", objectRequired: "NEUTRAL"
+      } : {
+        categoryCodes: undefined, isProduct: "NEUTRAL", isService: "NEUTRAL",
+        canBeGiven: "NEUTRAL", canBeExchanged: "NEUTRAL",
+        canBeTakenAway: "NEUTRAL", canBeDelivered: "NEUTRAL"
+      })
+    };
+    const latestVariables = () => calls.filter(call => call.name === searchName).at(-1)?.variables;
+    const button = (text: string) => Array.from(document.body.querySelectorAll("button")).find(item => item.textContent === text)!;
+    const checkbox = Array.from(container.querySelectorAll('input[type="checkbox"]')).find(
+      item => item.closest("label")?.textContent?.includes("browse.excludeUnlocated")
+    ) as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+    expect(latestVariables()).toEqual(initialVariables);
+
+    await act(async () => { button("Select one campaign").click(); });
+    await act(async () => { checkbox.click(); });
+    expect(checkbox.checked).toBe(true);
+    expect(latestVariables()).toEqual({ ...initialVariables, campaignIds: [campaignIds[0]], excludeUnlocated: true });
+    // The test server deliberately returns an unlocated result even when exclusion is requested.
+    expect(container.querySelector('[data-testid="result"]')?.textContent).toBe("Server selected result");
+
+    client.cache.evict({ id: "ROOT_QUERY", fieldName: field });
+    await act(async () => { checkbox.click(); });
+    expect(checkbox.checked).toBe(false);
+    expect(latestVariables()).toEqual({ ...initialVariables, campaignIds: [campaignIds[0]] });
+
+    await act(async () => { checkbox.click(); });
+    const favorLocal = Array.from(container.querySelectorAll('input[type="checkbox"]')).find(
+      item => item.closest("label")?.textContent?.includes("browse.favorLocalResources")
+    ) as HTMLInputElement;
+    await act(async () => { favorLocal.click(); });
+    await act(async () => { button("browse.setReferenceLocation").click(); });
+    await act(async () => { button("Choose test location").click(); });
+    await act(async () => { button("actions.save").click(); });
+    expect(container.textContent).toContain("Chosen address");
+    expect(latestVariables()).toEqual({
+      ...initialVariables, latitude: 10, longitude: 20, campaignIds: [campaignIds[0]],
+      favorLocalResources: false, excludeUnlocated: true
+    });
+    client.cache.evict({ id: "ROOT_QUERY", fieldName: field });
+    await act(async () => { button("browse.clearFilters").click(); });
+    expect(checkbox.checked).toBe(false);
+    expect(favorLocal.checked).toBe(true);
+    expect(container.textContent).not.toContain("Chosen address");
+    expect(container.querySelector('[data-testid="selected"]')?.textContent).toBe("");
+    expect(latestVariables()).toEqual(initialVariables);
+    expect(container.querySelector('[data-testid="result"]')?.textContent).toBe("Server unfiltered result");
+  });
+
+  it.each([
+    [PUBLIC_NEEDS_QUERY, "searchNeeds"],
+    [PUBLIC_RESOURCES_QUERY, "searchResources"]
+  ] as const)("declares and forwards the unlocated Boolean on %s", (document, field) => {
+    const query = print(document as unknown as Parameters<typeof print>[0]);
+    expect(query).toMatch(/\$excludeUnlocated:\s*Boolean\b/);
+    expect(query).toMatch(new RegExp(`${field}\\([\\s\\S]*?excludeUnlocated:\\s*\\$excludeUnlocated`));
   });
 
   it("retains public link queries for listing badges and other consumers", () => {

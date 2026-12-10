@@ -13,6 +13,13 @@ drop function if exists app_public.search_needs(
 drop function if exists app_public.search_needs(
   numeric, numeric, numeric, numeric, text,
   app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric, app_public.need_intensity[], uuid[]
+);
+
+drop function if exists app_public.search_needs(
+  numeric, numeric, numeric, numeric, text,
+  app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter, integer
 );
 
@@ -231,7 +238,8 @@ create or replace function app_public.search_needs(
   favor_local_resources boolean default true,
   max_distance_km numeric default null,
   intensities app_public.need_intensity[] default null,
-  campaign_ids uuid[] default null
+  campaign_ids uuid[] default null,
+  exclude_unlocated boolean default false
 )
 returns setof app_public.search_need_result
 language sql
@@ -306,6 +314,8 @@ as $$
     cross join normalized_input i
     where n.is_active
       and coalesce(n.expires_at > now(), true)
+      and (not coalesce(search_needs.exclude_unlocated, false)
+        or (n.latitude is not null and n.longitude is not null))
       and (coalesce(cardinality(search_needs.intensities), 0) = 0
         or n.intensity = any(search_needs.intensities))
       and (coalesce(cardinality(search_needs.campaign_ids), 0) = 0
@@ -385,18 +395,19 @@ comment on function app_public.search_needs(
   boolean,
   numeric,
   app_public.need_intensity[],
-  uuid[]
+  uuid[],
+  boolean
 ) is '@name searchNeeds';
 
 revoke all on function app_public.search_needs(
   numeric, numeric, numeric, numeric, text,
   app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
-  integer, boolean, numeric, app_public.need_intensity[], uuid[]
+  integer, boolean, numeric, app_public.need_intensity[], uuid[], boolean
 ) from public;
 grant execute on function app_public.search_needs(
   numeric, numeric, numeric, numeric, text,
   app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
-  integer, boolean, numeric, app_public.need_intensity[], uuid[]
+  integer, boolean, numeric, app_public.need_intensity[], uuid[], boolean
 ) to anonymous, identified_account, admin;

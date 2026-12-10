@@ -19,10 +19,12 @@ jest.mock("../../src/services/graphql/campaigns", () => ({ fetchLinkableCampaign
 jest.mock("../../src/components/primitives/ProximitySelector", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const { Pressable, Text } = jest.requireActual<typeof import("react-native")>("react-native");
-  return { ProximitySelector: ({ onChange, onDistanceChange }: { onChange: (value: unknown) => void; onDistanceChange: (distance: number) => void }) => (
+  return { ProximitySelector: ({ onChange, onDistanceChange, onExcludeUnlocatedChange }: { onChange: (value: unknown) => void; onDistanceChange: (distance: number) => void; onExcludeUnlocatedChange: (value: boolean) => void }) => (
     <>
       <Text>Proximity</Text>
       <Pressable onPress={() => onDistanceChange(21)}><Text>Set radius</Text></Pressable>
+      <Pressable onPress={() => onExcludeUnlocatedChange(true)}><Text>Exclude unlocated</Text></Pressable>
+      <Pressable onPress={() => onExcludeUnlocatedChange(false)}><Text>Include unlocated</Text></Pressable>
       <Pressable onPress={() => onChange({ label: "Other", latitude: 48, longitude: 2 })}><Text>Choose other</Text></Pressable>
       <Pressable onPress={() => onChange({ label: "Unknown" })}><Text>Choose unresolved</Text></Pressable>
       <Pressable onPress={() => onChange(null)}><Text>Clear location</Text></Pressable>
@@ -100,6 +102,51 @@ describe("remote needs search", () => {
     fireEvent.press(view.getByTestId("needs-campaign-filter-button"));
     fireEvent.press(view.getByText("A"));
     expect(view.getByTestId("need-card-unlinked")).toBeTruthy();
+    expect(fetchSearchNeeds).not.toHaveBeenCalled();
+  });
+
+  it("debounces exclusion, invalidates stale success and failure immediately, and clears it", async () => {
+    jest.useFakeTimers();
+    try {
+      const staleSuccess = deferred<NeedItem[]>();
+      const staleFailure = deferred<NeedItem[]>();
+      jest.mocked(fetchSearchNeeds).mockReturnValueOnce(staleSuccess.promise)
+        .mockReturnValueOnce(staleFailure.promise)
+        .mockResolvedValueOnce([need("included")])
+        .mockResolvedValueOnce([need("server unlocated", { located: false })])
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([need("cleared")]);
+      const view = screen();
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: false }));
+      fireEvent.press(view.getByText("Exclude unlocated"));
+      await act(async () => { staleSuccess.resolve([need("stale")]); });
+      expect(view.queryByTestId("need-card-stale")).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(499); });
+      expect(fetchSearchNeeds).toHaveBeenCalledTimes(1);
+      await act(async () => { jest.advanceTimersByTime(1); });
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: true }));
+      fireEvent.press(view.getByText("Include unlocated"));
+      await act(async () => { staleFailure.reject(new Error("stale")); });
+      expect(view.queryByText("We could not load needs.")).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(500); });
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: false }));
+      expect(view.getByTestId("need-card-included")).toBeTruthy();
+      fireEvent.press(view.getByText("Exclude unlocated"));
+      await act(async () => { jest.advanceTimersByTime(500); });
+      expect(view.getByTestId("need-card-server unlocated")).toBeTruthy();
+      fireEvent.press(view.getByLabelText("Retry"));
+      await act(async () => {});
+      fireEvent.press(view.getByLabelText("Clear filters"));
+      await act(async () => { jest.advanceTimersByTime(500); });
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: false }));
+    } finally { jest.useRealTimers(); }
+  });
+
+  it("does not exclude unlocated injected needs", () => {
+    const view = render(<SafeAreaProvider><PaperProvider><SearchNeedsScreen
+      needs={[need("unlocated", { located: false })]} campaignOptions={[]} /></PaperProvider></SafeAreaProvider>);
+    fireEvent.press(view.getByText("Exclude unlocated"));
+    expect(view.getByTestId("need-card-unlocated")).toBeTruthy();
     expect(fetchSearchNeeds).not.toHaveBeenCalled();
   });
 

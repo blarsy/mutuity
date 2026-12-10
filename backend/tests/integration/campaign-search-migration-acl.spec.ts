@@ -31,7 +31,7 @@ describeDatabase("migration 185 search function ACLs", () => {
   }
 
   async function dropSearches() {
-    for (const signature of [needNew, resourceNew, needOld, resourceOld]) {
+    for (const signature of [needNew.replace(/\)$/, ",boolean)"), resourceNew.replace(/\)$/, ",boolean)"), needNew, resourceNew, needOld, resourceOld]) {
       await client.query(`drop function if exists ${signature}`);
     }
   }

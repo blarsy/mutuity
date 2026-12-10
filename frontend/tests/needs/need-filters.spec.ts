@@ -37,6 +37,7 @@ describe("need filters", () => {
       objectRequired: "SET",
       favorLocalResources: true,
       maxDistanceKm: 50,
+      excludeUnlocated: false,
       limitCount: 50
     });
   });

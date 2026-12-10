@@ -12,17 +12,31 @@ insert into migration_185_search_acl
 select names.function_name, p.proowner, coalesce(p.proacl, acldefault('f', p.proowner))
 from (values
   ('search_needs',
+  'app_public.search_needs(numeric,numeric,numeric,numeric,text,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,integer,boolean,numeric,app_public.need_intensity[],uuid[],boolean)',
    'app_public.search_needs(numeric,numeric,numeric,numeric,text,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,integer,boolean,numeric,app_public.need_intensity[],uuid[])',
    'app_public.search_needs(numeric,numeric,numeric,numeric,text,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,integer,boolean,numeric,app_public.need_intensity[])'),
   ('search_resources',
+    'app_public.search_resources(numeric,numeric,numeric,numeric,text,integer[],app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,integer,boolean,numeric,uuid[],boolean)',
    'app_public.search_resources(numeric,numeric,numeric,numeric,text,integer[],app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,integer,boolean,numeric,uuid[])',
    'app_public.search_resources(numeric,numeric,numeric,numeric,text,integer[],app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,app_public.tri_state_filter,integer,boolean,numeric)')
-) as names(function_name, current_signature, previous_signature)
+) as names(function_name, future_signature, current_signature, previous_signature)
 join pg_catalog.pg_proc p on p.oid = coalesce(
-  to_regprocedure(names.current_signature), to_regprocedure(names.previous_signature)
+  to_regprocedure(names.current_signature), to_regprocedure(names.future_signature), to_regprocedure(names.previous_signature)
 )::oid;
 
 -- Retire historical signatures without CASCADE so unexpected dependencies fail safely.
+-- Migrations 082/106 load the current canonical files on a fresh install.
+-- Retire their newer signature here; migration 186 reinstates it with this ACL.
+drop function if exists app_public.search_needs(
+  numeric, numeric, numeric, numeric, text, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric, app_public.need_intensity[], uuid[], boolean
+);
+drop function if exists app_public.search_resources(
+  numeric, numeric, numeric, numeric, text, integer[], app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter, integer, boolean, numeric, uuid[], boolean
+);
 drop function if exists app_public.search_needs(
   numeric, numeric, text, app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter, integer

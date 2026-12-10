@@ -53,6 +53,7 @@ jest.mock("../../src/components/primitives", () => {
         React.createElement(Text, null, "Proximity"),
         React.createElement(Pressable, { onPress: () => onDistanceChange(21) }, React.createElement(Text, null, "Set radius")),
         React.createElement(Pressable, { onPress: () => onExcludeUnlocatedChange(true) }, React.createElement(Text, null, excludeUnlocatedLabel)),
+        React.createElement(Pressable, { onPress: () => onExcludeUnlocatedChange(false) }, React.createElement(Text, null, "Include unlocated")),
         React.createElement(Pressable, { onPress: () => onChange({ label: "Paris", latitude: 48.85, longitude: 2.35 }) }, React.createElement(Text, null, "Set Paris")),
         React.createElement(Pressable, { onPress: () => onChange({ label: "Unknown" }) }, React.createElement(Text, null, "Set unknown")),
         React.createElement(Pressable, { onPress: () => onChange(null) }, React.createElement(Text, null, "Clear location")))
@@ -88,7 +89,7 @@ describe("SearchResourcesScreen remote search", () => {
   });
   afterEach(() => { jest.useRealTimers(); });
 
-  it("sends categories to the server and preserves other local filters", async () => {
+  it("sends categories and exclusion to the server", async () => {
     mockFetch.mockResolvedValueOnce([
       item("Food result"),
       item("Other result", { category: "Other" }),
@@ -99,7 +100,7 @@ describe("SearchResourcesScreen remote search", () => {
       item("Second campaign", { category: "Other", campaignIds: ["campaign-2"] }),
       item("No campaign", { campaignIds: [] }),
       item("Unlocated", { located: false })
-    ]);
+    ]).mockResolvedValueOnce([item("Food result")]);
     const screen = renderScreen();
     await flush();
     expect(screen.getByText("Other result")).toBeTruthy();
@@ -113,10 +114,71 @@ describe("SearchResourcesScreen remote search", () => {
     expect(screen.getByText("Unlocated")).toBeTruthy();
     fireEvent.press(screen.getByText("Proximity"));
     fireEvent.press(screen.getByText("Exclude unlocated resources"));
-    expect(screen.queryByText("Unlocated")).toBeNull();
+    expect(screen.getByText("Unlocated")).toBeTruthy();
     await debounce();
     expect(screen.getByText("Food result")).toBeTruthy();
-    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: true }));
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("debounces exclusion, invalidates stale success and failure, and clears it", async () => {
+    const staleSuccess = deferred<SearchResourceItem[]>();
+    const staleFailure = deferred<SearchResourceItem[]>();
+    mockFetch.mockReturnValueOnce(staleSuccess.promise).mockReturnValueOnce(staleFailure.promise)
+      .mockResolvedValueOnce([item("server unlocated", { located: false })])
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([item("cleared")]);
+    const screen = renderScreen();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: false }));
+    fireEvent.press(screen.getByText("Exclude unlocated resources"));
+    await act(async () => { staleSuccess.resolve([item("stale")]); });
+    expect(screen.queryByText("stale")).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(499); });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: true }));
+    fireEvent.press(screen.getByText("Include unlocated"));
+    await act(async () => { staleFailure.reject(new Error("stale")); });
+    expect(screen.queryByText("We could not load resources.")).toBeNull();
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: false }));
+    expect(screen.getByText("server unlocated")).toBeTruthy();
+    fireEvent.press(screen.getByText("Exclude unlocated resources"));
+    await debounce();
+    fireEvent.press(screen.getByLabelText("Clear filters"));
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({ excludeUnlocated: false }));
+  });
+
+  it("treats server option matches as authoritative, including for injected data", async () => {
+    mockFetch.mockResolvedValue([item("server result", { type: "product", located: false })]);
+    const screen = renderScreen();
+    await flush();
+    fireEvent.press(screen.getByText("Options"));
+    fireEvent.press(screen.getByLabelText("Service"));
+    fireEvent.press(screen.getByLabelText("Delivery"));
+    fireEvent.press(screen.getByLabelText("Gift"));
+    fireEvent.press(screen.getByText("Exclude unlocated resources"));
+    await debounce();
+    expect(mockFetch).toHaveBeenLastCalledWith(expect.objectContaining({
+      excludeUnlocated: true, natureOptions: { isProduct: false, isService: true },
+      transportOptions: { canBeTakenAway: false, canBeDelivered: true },
+      exchangeOptions: { canBeExchanged: false, canBeGifted: true }
+    }));
+    expect(screen.getByText("server result")).toBeTruthy();
+    screen.unmount();
+    mockFetch.mockClear();
+    const injected = render(<PaperProvider><SearchResourcesScreen
+      resources={[item("injected", { type: "product", located: false })]} campaignOptions={[]} categoryOptions={[]} />
+    </PaperProvider>);
+    fireEvent.press(injected.getByText("Options"));
+    fireEvent.press(injected.getByLabelText("Service"));
+    fireEvent.press(injected.getByLabelText("Delivery"));
+    fireEvent.press(injected.getByLabelText("Gift"));
+    fireEvent.press(injected.getByText("Exclude unlocated resources"));
+    await debounce();
+    expect(injected.getByText("injected")).toBeTruthy();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("debounces campaigns, discards stale results and errors, and clears multi-selection", async () => {

@@ -94,6 +94,7 @@ export const SEARCH_RESOURCES_QUERY = gql`
     $campaignIds: [UUID]
     $favorLocalResources: Boolean
     $maxDistanceKm: BigFloat
+    $excludeUnlocated: Boolean
     $isProduct: TriStateFilter
     $isService: TriStateFilter
     $canBeTakenAway: TriStateFilter
@@ -111,6 +112,7 @@ export const SEARCH_RESOURCES_QUERY = gql`
       campaignIds: $campaignIds
       favorLocalResources: $favorLocalResources
       maxDistanceKm: $maxDistanceKm
+      excludeUnlocated: $excludeUnlocated
       isProduct: $isProduct
       isService: $isService
       canBeTakenAway: $canBeTakenAway
@@ -201,6 +203,7 @@ export const SEARCH_NEEDS_QUERY = gql`
     $longitude: BigFloat
     $searchText: String
     $maxDistanceKm: BigFloat
+    $excludeUnlocated: Boolean
     $intensities: [NeedIntensity]
     $campaignIds: [UUID]
     $viewerId: UUID
@@ -211,6 +214,7 @@ export const SEARCH_NEEDS_QUERY = gql`
       longitude: $longitude
       searchText: $searchText
       maxDistanceKm: $maxDistanceKm
+      excludeUnlocated: $excludeUnlocated
       intensities: $intensities
       campaignIds: $campaignIds
       favorLocalResources: true

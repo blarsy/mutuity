@@ -89,7 +89,7 @@ function isIncomingClaimForViewer(
   return hasNeedByNeedId(claim) && claim.needByNeedId.creatorAccountId === currentAccountId;
 }
 
-type ToggleFilterKey = Exclude<keyof NeedSearchFilters, "searchText" | "favorLocalResources" | "maxDistanceKm">;
+type ToggleFilterKey = Exclude<keyof NeedSearchFilters, "searchText" | "favorLocalResources" | "maxDistanceKm" | "excludeUnlocated">;
 
 const GOOGLE_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
@@ -405,6 +405,17 @@ export default function PublicNeedsPage({ modeToggle }: { modeToggle?: ReactNode
                     }
                     label={t("browse.favorLocalResources")}
                   />
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={filters.excludeUnlocated}
+                        onChange={(_event, checked) => {
+                          setFilters(current => ({ ...current, excludeUnlocated: checked }));
+                        }}
+                      />
+                    }
+                    label={t("browse.excludeUnlocated")}
+                  />
                   <Box sx={{ px: 1 }}>
                     <Typography color="text.secondary" variant="body2">
                       {t("browse.maxDistanceValue", { value: filters.maxDistanceKm })}
@@ -424,6 +435,16 @@ export default function PublicNeedsPage({ modeToggle }: { modeToggle?: ReactNode
                     />
                   </Box>
                 </Stack>
+              </Box>
+              <Box>
+                <Button onClick={() => {
+                  setFilters(DEFAULT_NEED_SEARCH_FILTERS);
+                  setSelectedCampaignIds([]);
+                  setExplicitLocation(undefined);
+                  setExplicitLocationAddress("");
+                }} size="small" variant="outlined">
+                  {t("browse.clearFilters")}
+                </Button>
               </Box>
             </Stack>
           </CardContent>

@@ -37,6 +37,7 @@ export interface SearchNeedsFilters {
   searchTerm: string;
   currentAccountId?: string | null;
   distanceKm: number | null;
+  excludeUnlocated?: boolean;
   intensities?: NeedIntensity[];
   campaignIds?: string[];
   referenceLocation?: {
@@ -397,12 +398,12 @@ export async function fetchSearchNeeds(filters: SearchNeedsFilters): Promise<Nee
   const longitude = filters.referenceLocation?.longitude;
   const hasCoordinates = typeof latitude === "number" && Number.isFinite(latitude) &&
     typeof longitude === "number" && Number.isFinite(longitude);
-  // The generated variable type will include campaignIds after schema/codegen refresh.
-  const variables: SearchNeedsQueryVariables & { campaignIds: string[] | null } = {
+  const variables: SearchNeedsQueryVariables = {
     latitude: hasCoordinates ? latitude : null,
     longitude: hasCoordinates ? longitude : null,
     searchText: filters.searchTerm.trim() || null,
     maxDistanceKm: filters.distanceKm,
+    excludeUnlocated: filters.excludeUnlocated ?? false,
     intensities: filters.intensities?.length ? filters.intensities : null,
     campaignIds: filters.campaignIds?.length ? filters.campaignIds : null,
     viewerId: filters.currentAccountId ?? null,

@@ -11140,6 +11140,7 @@ type Query implements Node {
     browserLongitude: BigFloat
     campaignIds: [UUID]
     competenceRequired: TriStateFilter
+    excludeUnlocated: Boolean
     favorLocalResources: Boolean
     """Only read the first `n` values of the set."""
     first: Int
@@ -11173,6 +11174,7 @@ type Query implements Node {
     canBeGiven: TriStateFilter
     canBeTakenAway: TriStateFilter
     categoryCodes: [Int]
+    excludeUnlocated: Boolean
     favorLocalResources: Boolean
     """Only read the first `n` values of the set."""
     first: Int

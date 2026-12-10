@@ -19,6 +19,7 @@ export type ResourceSearchQueryVariables = {
   limitCount: number;
   favorLocalResources: boolean;
   maxDistanceKm: number;
+  excludeUnlocated: boolean;
 };
 
 const NEXT_TRI_STATE: Record<TriStateFilter, TriStateFilter> = {
@@ -73,7 +74,8 @@ export function buildResourceSearchVariables(input: {
     canBeDelivered: GRAPHQL_TRI_STATE[filters.canBeDelivered],
     limitCount,
     favorLocalResources: filters.favorLocalResources,
-    maxDistanceKm: filters.maxDistanceKm
+    maxDistanceKm: filters.maxDistanceKm,
+    excludeUnlocated: filters.excludeUnlocated
   };
 
   if (!location) {

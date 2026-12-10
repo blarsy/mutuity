@@ -4,6 +4,14 @@ drop function if exists app_public.search_resources(
   app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
+  integer, boolean, numeric, uuid[]
+);
+
+drop function if exists app_public.search_resources(
+  numeric, numeric, numeric, numeric, text, integer[],
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
+  app_public.tri_state_filter, app_public.tri_state_filter,
   integer, boolean, numeric
 );
 
@@ -135,7 +143,8 @@ create or replace function app_public.search_resources(
   limit_count integer default 50,
   favor_local_resources boolean default true,
   max_distance_km numeric default null,
-  campaign_ids uuid[] default null
+  campaign_ids uuid[] default null,
+  exclude_unlocated boolean default false
 )
 returns table (
   id uuid,
@@ -238,6 +247,8 @@ as $$
     ) category_lookup on true
     where r.is_active
       and coalesce(r.expires_at > now(), true)
+      and (not coalesce(search_resources.exclude_unlocated, false)
+        or (r.latitude is not null and r.longitude is not null))
       and (coalesce(cardinality(search_resources.campaign_ids), 0) = 0
         or exists (
           select 1
@@ -327,7 +338,8 @@ comment on function app_public.search_resources(
   integer,
   boolean,
   numeric,
-  uuid[]
+  uuid[],
+  boolean
 ) is '@name searchResources';
 
 -- Preserve the existing resource search ACL, including PUBLIC execute.
@@ -336,5 +348,5 @@ grant execute on function app_public.search_resources(
   app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
   app_public.tri_state_filter, app_public.tri_state_filter,
-  integer, boolean, numeric, uuid[]
+  integer, boolean, numeric, uuid[], boolean
 ) to public, anonymous, identified_account, admin;

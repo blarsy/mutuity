@@ -17,6 +17,8 @@
     "referenceLocationDialogTitle": "Choisir un lieu de référence",
     "referenceLocationInputLabel": "Adresse",
     "favorLocalResources": "Favoriser les ressources locales",
+    "excludeUnlocated": "Exclure les ressources non localisées",
+    "clearFilters": "Effacer les filtres",
     "maxDistanceValue": "Distance maximale : {{value}} km",
     "addButton": "Ajouter",
     "signInButton": "Se connecter",

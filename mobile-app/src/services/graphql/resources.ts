@@ -96,6 +96,7 @@ export interface SearchResourcesFilters {
   hasReferenceLocation: boolean;
   referenceLocation?: { latitude: number; longitude: number } | null;
   distanceKm: number;
+  excludeUnlocated?: boolean;
   natureOptions: {
     isProduct: boolean;
     isService: boolean;
@@ -373,15 +374,13 @@ function parseBigFloat(value: unknown): number | null {
   return null;
 }
 
-// The generated argument type will include campaignIds after schema/codegen refresh.
-type SearchResourcesVariables = QuerySearchResourcesArgs & { campaignIds?: string[] };
-
-export function buildSearchResourcesVariables(filters: SearchResourcesFilters): SearchResourcesVariables {
+export function buildSearchResourcesVariables(filters: SearchResourcesFilters): QuerySearchResourcesArgs {
   const normalizedSearchTerm = filters.searchTerm.trim();
 
-  const variables: SearchResourcesVariables = {
+  const variables: QuerySearchResourcesArgs = {
     first: DEFAULT_PAGE_SIZE,
     favorLocalResources: filters.hasReferenceLocation,
+    excludeUnlocated: filters.excludeUnlocated ?? false,
     isProduct: boolToTriState(filters.natureOptions.isProduct),
     isService: boolToTriState(filters.natureOptions.isService),
     canBeTakenAway: boolToTriState(filters.transportOptions.canBeTakenAway),

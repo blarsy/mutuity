@@ -9,14 +9,15 @@ jest.setTimeout(60000);
 
 const database = path.resolve(__dirname, "../../../database");
 const migration = readFileSync(path.join(database, "migrations/185_campaign_search_filter.sql"), "utf8");
+const latestMigration = readFileSync(path.join(database, "migrations/186_exclude_unlocated_search.sql"), "utf8");
 // Transactional DDL requires an explicitly supplied disposable owner database.
 const describeDatabase = process.env.TEST_DATABASE_URL ? describe : describe.skip;
 
 it.each(["need/search_needs", "resource/search_resources"])("synchronizes %s with the self-contained migration", file => {
   const canonical = readFileSync(path.join(database, `functions/${file}.sql`), "utf8");
   const name = file.split("/")[1];
-  expect(migration).toContain(canonical.slice(canonical.indexOf(`create or replace function app_public.${name}(`)).trim());
-  expect(migration).not.toMatch(/^\s*\\i/m);
+  expect(latestMigration).toContain(canonical.slice(canonical.indexOf(`create or replace function app_public.${name}(`)).trim());
+  expect(latestMigration).not.toMatch(/^\s*\\i/m);
 });
 
 describeDatabase("campaign search filters through PostGraphile", () => {

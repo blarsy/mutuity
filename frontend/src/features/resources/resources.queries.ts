@@ -105,6 +105,7 @@ export const PUBLIC_RESOURCES_QUERY = gql`
     $limitCount: Int
     $favorLocalResources: Boolean
     $maxDistanceKm: BigFloat
+    $excludeUnlocated: Boolean
   ) {
     searchResources(
       latitude: $latitude
@@ -123,6 +124,7 @@ export const PUBLIC_RESOURCES_QUERY = gql`
       limitCount: $limitCount
       favorLocalResources: $favorLocalResources
       maxDistanceKm: $maxDistanceKm
+      excludeUnlocated: $excludeUnlocated
     ) {
       nodes {
         id

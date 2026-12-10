@@ -19,6 +19,8 @@
     "referenceLocationDialogTitle": "Choisir un lieu de référence",
     "referenceLocationInputLabel": "Adresse",
     "favorLocalResources": "Privilégier les besoins locaux",
+    "excludeUnlocated": "Exclure les besoins non localisés",
+    "clearFilters": "Effacer les filtres",
     "maxDistanceValue": "Distance maximale : {{value}} km",
     "locationFallbackStatus": "Utilisation des coordonnées du compte ou du repli Tournai lorsqu'aucune coordonnée explicite n'est fournie.",
     "locationBrowserStatus": "Les coordonnées du navigateur sont disponibles en repli lorsque les coordonnées du compte sont indisponibles.",

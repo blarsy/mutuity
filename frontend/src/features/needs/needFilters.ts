@@ -11,6 +11,7 @@ export type NeedSearchQueryVariables = {
   campaignIds: string[];
   favorLocalResources: boolean;
   maxDistanceKm: number;
+  excludeUnlocated: boolean;
   multiplePeopleRequired: GraphQLTriStateFilter;
   toolingRequired: GraphQLTriStateFilter;
   competenceRequired: GraphQLTriStateFilter;
@@ -63,6 +64,7 @@ export function buildNeedSearchVariables(input: {
     campaignIds,
     favorLocalResources: filters.favorLocalResources,
     maxDistanceKm: filters.maxDistanceKm,
+    excludeUnlocated: filters.excludeUnlocated,
     multiplePeopleRequired: GRAPHQL_TRI_STATE[filters.multiplePeopleRequired],
     toolingRequired: GRAPHQL_TRI_STATE[filters.toolingRequired],
     competenceRequired: GRAPHQL_TRI_STATE[filters.competenceRequired],

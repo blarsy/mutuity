@@ -229,6 +229,7 @@ export const PUBLIC_NEEDS_QUERY = gql`
     $campaignIds: [UUID]
     $favorLocalResources: Boolean
     $maxDistanceKm: BigFloat
+    $excludeUnlocated: Boolean
     $multiplePeopleRequired: TriStateFilter
     $toolingRequired: TriStateFilter
     $competenceRequired: TriStateFilter
@@ -244,6 +245,7 @@ export const PUBLIC_NEEDS_QUERY = gql`
       campaignIds: $campaignIds
       favorLocalResources: $favorLocalResources
       maxDistanceKm: $maxDistanceKm
+      excludeUnlocated: $excludeUnlocated
       multiplePeopleRequired: $multiplePeopleRequired
       toolingRequired: $toolingRequired
       competenceRequired: $competenceRequired

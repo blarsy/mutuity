@@ -66,7 +66,7 @@ import { formatSiteDateTime } from "../shared/publicDateTime";
 
 type ToggleFilterKey = Exclude<
   keyof ResourceSearchFilters,
-  "searchText" | "categoryCodes" | "favorLocalResources" | "maxDistanceKm"
+  "searchText" | "categoryCodes" | "favorLocalResources" | "maxDistanceKm" | "excludeUnlocated"
 >;
 
 function formatDate(value: string | null, noDateLabel: string, locale: string) {
@@ -413,6 +413,17 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
                     }
                     label={t("browse.favorLocalResources")}
                   />
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={filters.excludeUnlocated}
+                        onChange={(_event, checked) => {
+                          setFilters(current => ({ ...current, excludeUnlocated: checked }));
+                        }}
+                      />
+                    }
+                    label={t("browse.excludeUnlocated")}
+                  />
                   <Box sx={{ px: 1 }}>
                     <Typography color="text.secondary" variant="body2">
                       {t("browse.maxDistanceValue", { value: filters.maxDistanceKm })}
@@ -432,6 +443,16 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
                     />
                   </Box>
                 </Stack>
+              </Box>
+              <Box>
+                <Button onClick={() => {
+                  setFilters(DEFAULT_RESOURCE_SEARCH_FILTERS);
+                  setSelectedCampaignIds([]);
+                  setExplicitLocation(undefined);
+                  setExplicitLocationAddress("");
+                }} size="small" variant="outlined">
+                  {t("browse.clearFilters")}
+                </Button>
               </Box>
             </Stack>
           </CardContent>

@@ -19,6 +19,8 @@
     "referenceLocationDialogTitle": "Choose a reference location",
     "referenceLocationInputLabel": "Address",
     "favorLocalResources": "Favor local needs",
+    "excludeUnlocated": "Exclude unlocated needs",
+    "clearFilters": "Clear filters",
     "maxDistanceValue": "Maximum distance: {{value}} km",
     "locationFallbackStatus": "Using account or Tournai fallback when no explicit coordinates are provided.",
     "locationBrowserStatus": "Browser coordinates are available as a fallback when account coordinates are unavailable.",

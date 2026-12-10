@@ -22,6 +22,8 @@ describe("US1 search resources contract", () => {
     expect(print(SEARCH_RESOURCES_QUERY)).toContain("categoryCodes: $categoryCodes");
     expect(print(SEARCH_RESOURCES_QUERY)).toContain("$campaignIds: [UUID]");
     expect(print(SEARCH_RESOURCES_QUERY)).toContain("campaignIds: $campaignIds");
+    expect(print(SEARCH_RESOURCES_QUERY)).toContain("$excludeUnlocated: Boolean");
+    expect(print(SEARCH_RESOURCES_QUERY)).toContain("excludeUnlocated: $excludeUnlocated");
   });
 
   it("exports the resource detail query document", () => {
@@ -40,6 +42,7 @@ describe("US1 search resources contract", () => {
       hasReferenceLocation: true,
       referenceLocation: { latitude: 0, longitude: 2.35 },
       distanceKm: 25,
+      excludeUnlocated: true,
       natureOptions: { isProduct: false, isService: true },
       transportOptions: { canBeTakenAway: false, canBeDelivered: true },
       exchangeOptions: { canBeExchanged: true, canBeGifted: false }
@@ -50,6 +53,7 @@ describe("US1 search resources contract", () => {
     expect(variables.campaignIds).toEqual(["campaign-a", "campaign-b"]);
     expect(variables.favorLocalResources).toBe(true);
     expect(variables.maxDistanceKm).toBe(25);
+    expect(variables.excludeUnlocated).toBe(true);
     expect(variables.latitude).toBe(0);
     expect(variables.longitude).toBe(2.35);
     expect(variables.isProduct).toBe(TriStateFilter.Neutral);
@@ -65,6 +69,7 @@ describe("US1 search resources contract", () => {
       searchTerm: "",
       hasReferenceLocation: true,
       distanceKm: 10,
+      excludeUnlocated: true,
       natureOptions: { isProduct: false, isService: false },
       transportOptions: { canBeTakenAway: false, canBeDelivered: false },
       exchangeOptions: { canBeExchanged: false, canBeGifted: false }
@@ -95,13 +100,14 @@ describe("US1 search resources contract", () => {
       hasReferenceLocation: true,
       referenceLocation: { latitude: 48.85, longitude: 2.35 },
       distanceKm: 10,
+      excludeUnlocated: true,
       natureOptions: { isProduct: false, isService: false },
       transportOptions: { canBeTakenAway: false, canBeDelivered: false },
       exchangeOptions: { canBeExchanged: false, canBeGifted: false }
     });
     expect(apolloClient.query).toHaveBeenCalledWith(expect.objectContaining({
       query: SEARCH_RESOURCES_QUERY,
-      variables: expect.objectContaining({ latitude: 48.85, longitude: 2.35, categoryCodes: [3], campaignIds: ["campaign-a", "campaign-b"] })
+      variables: expect.objectContaining({ latitude: 48.85, longitude: 2.35, categoryCodes: [3], campaignIds: ["campaign-a", "campaign-b"], excludeUnlocated: true })
     }));
     jest.mocked(apolloClient.query).mockResolvedValueOnce({ data: { searchResources: { nodes: [] } } } as never);
     await fetchSearchResources({
@@ -111,6 +117,7 @@ describe("US1 search resources contract", () => {
       exchangeOptions: { canBeExchanged: false, canBeGifted: false }
     });
     expect(jest.mocked(apolloClient.query).mock.lastCall?.[0].variables).not.toHaveProperty("campaignIds");
+    expect(jest.mocked(apolloClient.query).mock.lastCall?.[0].variables).toMatchObject({ excludeUnlocated: false });
   });
 
   it("normalizes backend resource records for screen rendering", () => {

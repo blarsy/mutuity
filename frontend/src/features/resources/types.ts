@@ -9,6 +9,7 @@ export type ResourceSearchFilters = {
   categoryCodes: number[];
   favorLocalResources: boolean;
   maxDistanceKm: number;
+  excludeUnlocated: boolean;
   isProduct: TriStateFilter;
   isService: TriStateFilter;
   canBeGiven: TriStateFilter;
@@ -88,6 +89,7 @@ export const DEFAULT_RESOURCE_SEARCH_FILTERS: ResourceSearchFilters = {
   categoryCodes: [],
   favorLocalResources: true,
   maxDistanceKm: 50,
+  excludeUnlocated: false,
   isProduct: "neutral",
   isService: "neutral",
   canBeGiven: "neutral",

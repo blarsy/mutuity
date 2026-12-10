@@ -112,14 +112,12 @@ export function SearchNeedsScreen({
     () => ({
       selectedIntensities,
       distanceFilter,
-      excludeUnlocated,
       referenceLocationLabel: referenceLocation?.label ?? null,
       referenceLatitude: referenceLocation?.latitude,
       referenceLongitude: referenceLocation?.longitude
     }),
     [
       distanceFilter,
-      excludeUnlocated,
       referenceLocation,
       selectedIntensities
     ]
@@ -137,11 +135,12 @@ export function SearchNeedsScreen({
   const serverFilters = useMemo(() => ({
     searchTerm: searchTerm.trim(),
     distanceKm: hasReferenceLocation ? distanceKmValue : null,
+    excludeUnlocated,
     intensities: selectedIntensities,
     campaignIds: selectedCampaignIds,
     latitude: referenceLocation?.latitude ?? null,
     longitude: referenceLocation?.longitude ?? null
-  }), [searchTerm, hasReferenceLocation, distanceKmValue, selectedIntensities, selectedCampaignIds, referenceLocation?.latitude, referenceLocation?.longitude]);
+  }), [searchTerm, hasReferenceLocation, distanceKmValue, excludeUnlocated, selectedIntensities, selectedCampaignIds, referenceLocation?.latitude, referenceLocation?.longitude]);
   const debouncedServerFilters = useDebouncedValue(serverFilters, 500);
 
   useEffect(() => {
@@ -165,6 +164,7 @@ export function SearchNeedsScreen({
       searchTerm: debouncedServerFilters.searchTerm,
       currentAccountId,
       distanceKm: debouncedServerFilters.distanceKm,
+      excludeUnlocated: debouncedServerFilters.excludeUnlocated,
       intensities: debouncedServerFilters.intensities,
       campaignIds: debouncedServerFilters.campaignIds,
       referenceLocation:
@@ -218,13 +218,10 @@ export function SearchNeedsScreen({
         filterSnapshot.selectedIntensities.includes(need.intensity);
       const matchesDistance =
         !hasInjectedNeeds || !hasReferenceLocation || !hasDistanceFilter || !need.located || need.distanceKm <= maxDistance;
-      const matchesUnlocated = !filterSnapshot.excludeUnlocated || need.located;
-
       return (
         matchesSearch &&
         matchesIntensity &&
-        matchesDistance &&
-        matchesUnlocated
+        matchesDistance
       );
     });
   }, [debouncedServerFilters.searchTerm, filterSnapshot, sourceNeeds, hasInjectedNeeds]);

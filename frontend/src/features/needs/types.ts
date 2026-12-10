@@ -10,6 +10,7 @@ export type NeedSearchFilters = {
   searchText: string;
   favorLocalResources: boolean;
   maxDistanceKm: number;
+  excludeUnlocated: boolean;
   multiplePeopleRequired: TriStateFilter;
   toolingRequired: TriStateFilter;
   competenceRequired: TriStateFilter;
@@ -82,6 +83,7 @@ export const DEFAULT_NEED_SEARCH_FILTERS: NeedSearchFilters = {
   searchText: "",
   favorLocalResources: true,
   maxDistanceKm: 50,
+  excludeUnlocated: false,
   multiplePeopleRequired: "neutral",
   toolingRequired: "neutral",
   competenceRequired: "neutral",

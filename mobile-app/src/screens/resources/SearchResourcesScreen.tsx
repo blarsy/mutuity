@@ -167,6 +167,7 @@ export function SearchResourcesScreen({
       latitude: searchLatitude,
       longitude: searchLongitude,
       distanceKm: searchDistance,
+      excludeUnlocated,
       natureOptions: { isProduct: natureOptions.isProduct, isService: natureOptions.isService },
       transportOptions: { canBeTakenAway: transportOptions.canBeTakenAway, canBeDelivered: transportOptions.canBeDelivered },
       exchangeOptions: { canBeExchanged: exchangeOptions.canBeExchanged, canBeGifted: exchangeOptions.canBeGifted }
@@ -174,6 +175,7 @@ export function SearchResourcesScreen({
     [
       exchangeOptions.canBeExchanged,
       exchangeOptions.canBeGifted,
+      excludeUnlocated,
       hasReferenceLocation,
       searchDistance,
       searchLatitude,
@@ -226,6 +228,7 @@ export function SearchResourcesScreen({
           ? { latitude: debouncedFilters.latitude!, longitude: debouncedFilters.longitude! }
           : null,
         distanceKm: debouncedFilters.distanceKm,
+        excludeUnlocated: debouncedFilters.excludeUnlocated,
         natureOptions: debouncedFilters.natureOptions,
         transportOptions: debouncedFilters.transportOptions,
         exchangeOptions: debouncedFilters.exchangeOptions
@@ -268,42 +271,18 @@ export function SearchResourcesScreen({
     const normalizedSearch = filters.searchTerm.trim().toLowerCase();
     const maxDistance = filters.distanceKm;
     const hasDistanceFilter = Number.isFinite(maxDistance);
-    const hasNatureFilter = filters.natureOptions.isProduct || filters.natureOptions.isService;
-    const hasTransportFilter =
-      filters.transportOptions.canBeTakenAway || filters.transportOptions.canBeDelivered;
-    const hasExchangeFilter =
-      filters.exchangeOptions.canBeExchanged || filters.exchangeOptions.canBeGifted;
-
     return sourceResources.filter((resource) => {
       const searchableText = `${resource.title} ${resource.description}`.toLowerCase();
       const matchesSearch = !hasInjectedResources || normalizedSearch.length === 0 || searchableText.includes(normalizedSearch);
       const matchesDistance =
         !filters.hasReferenceLocation || !hasDistanceFilter || resource.distanceKm <= maxDistance;
-      const matchesUnlocated = !excludeUnlocated || resource.located;
-      const matchesNature =
-        !hasNatureFilter ||
-        (filters.natureOptions.isProduct && resource.type === "product") ||
-        (filters.natureOptions.isService && resource.type === "service");
-      const matchesTransport =
-        !hasTransportFilter ||
-        (filters.transportOptions.canBeTakenAway && resource.canBeTakenAway) ||
-        (filters.transportOptions.canBeDelivered && resource.canBeDelivered);
-      const matchesExchange =
-        !hasExchangeFilter ||
-        (filters.exchangeOptions.canBeExchanged && resource.canBeExchanged) ||
-        (filters.exchangeOptions.canBeGifted && resource.canBeGifted);
       return (
         matchesSearch &&
-        matchesDistance &&
-        matchesUnlocated &&
-        matchesNature &&
-        matchesTransport &&
-        matchesExchange
+        matchesDistance
       );
     });
   }, [
     debouncedFilters,
-    excludeUnlocated,
     hasInjectedResources,
     resultFilters,
     sourceResources

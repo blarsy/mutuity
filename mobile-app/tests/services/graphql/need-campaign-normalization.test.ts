@@ -7,6 +7,7 @@ jest.mock("../../../src/services/graphql/client", () => ({ apolloClient: { query
 
 const filters: SearchNeedsFilters = {
   searchTerm: "  éclair  ", currentAccountId: "viewer", distanceKm: 10,
+  excludeUnlocated: true,
   intensities: [NeedIntensity.LegUp, NeedIntensity.Sharing],
   campaignIds: ["campaign-a", "campaign-b"],
   referenceLocation: { latitude: 50.6072, longitude: 3.3889 }
@@ -30,10 +31,12 @@ describe("public need search", () => {
       isClaimedByCurrentAccount: true, campaignId: "a", campaignIds: ["a", "b"] });
     const options = jest.mocked(apolloClient.query).mock.calls[0]![0];
     expect(options.variables).toEqual({ latitude: 50.6072, longitude: 3.3889, searchText: "éclair",
-      maxDistanceKm: 10, intensities: [NeedIntensity.LegUp, NeedIntensity.Sharing], campaignIds: ["campaign-a", "campaign-b"], viewerId: "viewer", includeClaims: true });
+      maxDistanceKm: 10, excludeUnlocated: true, intensities: [NeedIntensity.LegUp, NeedIntensity.Sharing], campaignIds: ["campaign-a", "campaign-b"], viewerId: "viewer", includeClaims: true });
     expect(options.fetchPolicy).toBe("no-cache");
     const query = print(options.query);
     expect(query).toContain("searchNeeds(");
+    expect(query).toContain("$excludeUnlocated: Boolean");
+    expect(query).toContain("excludeUnlocated: $excludeUnlocated");
     expect(query).toContain("intensities: $intensities");
     expect(query).toContain("$campaignIds: [UUID]");
     expect(query).toContain("campaignIds: $campaignIds");
@@ -51,7 +54,7 @@ describe("public need search", () => {
     expect(needs[0]).toMatchObject({ located: false, distanceKm: Infinity,
       isClaimedByCurrentAccount: false, campaignIds: [] });
     expect(jest.mocked(apolloClient.query).mock.calls[0]![0].variables).toMatchObject({
-      latitude: null, longitude: null, maxDistanceKm: null, intensities: null, campaignIds: null, viewerId: null, includeClaims: false
+      latitude: null, longitude: null, maxDistanceKm: null, excludeUnlocated: false, intensities: null, campaignIds: null, viewerId: null, includeClaims: false
     });
   });
 
