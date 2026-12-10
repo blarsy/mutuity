@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { AppState, Image, ScrollView, StyleSheet, View } from "react-native";
 import { Divider, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
 
@@ -73,6 +73,7 @@ export function CampaignPublicInfoScreen({
   const [listingsAttempt, setListingsAttempt] = useState(0);
   const [selectedListing, setSelectedListing] = useState<{ kind: "resource" | "need"; id: string } | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   const hasInjectedCampaign = campaign !== undefined;
 
@@ -115,6 +116,30 @@ export function CampaignPublicInfoScreen({
   const resolvedCampaign = campaign ?? remoteCampaign;
   const resolvedLoading = loading || (!hasInjectedCampaign && remoteLoading);
   const resolvedErrorMessage = errorMessage ?? (!hasInjectedCampaign ? remoteErrorMessage : null);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const updateTimeline = () => {
+      if (timer) clearTimeout(timer);
+      const currentTime = Date.now();
+      setNow(currentTime);
+      const nextDate = [resolvedCampaign?.startAt, resolvedCampaign?.airdropAt, resolvedCampaign?.endAt]
+        .map((value) => value ? Date.parse(value) : NaN)
+        .filter((value) => Number.isFinite(value) && value > currentTime)
+        .sort((a, b) => a - b)[0];
+      if (nextDate !== undefined) {
+        timer = setTimeout(updateTimeline, Math.min(nextDate - currentTime, 2_147_483_647));
+      }
+    };
+    updateTimeline();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") updateTimeline();
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [resolvedCampaign?.startAt, resolvedCampaign?.airdropAt, resolvedCampaign?.endAt]);
 
   if (selectedAccountId) {
     return <AccountPublicProfileNavigator accountId={selectedAccountId} currentAccountId={currentAccountId} onBack={() => setSelectedAccountId(null)} />;
@@ -210,58 +235,84 @@ export function CampaignPublicInfoScreen({
         </View>
         )}
 
-        <View style={styles.datesBox}>
-          <Text variant="bodySmall" style={styles.infoRow}>
-            <Text style={styles.infoLabel}>
-              {t("campaignPublicStart", { ns: "us3", defaultValue: "Start" })}:
-            </Text>{" "}
-            {formatDateTime(resolvedCampaign.startAt, locale)}
-          </Text>
-          <Text variant="bodySmall" style={styles.infoRow}>
-            <Text style={styles.infoLabel}>
-              {t("campaignPublicEnd", { ns: "us3", defaultValue: "End" })}:
-            </Text>{" "}
-            {formatDateTime(resolvedCampaign.endAt, locale)}
-          </Text>
+        <View style={styles.timeline} accessibilityLabel={t("campaignPublicTimeline", { ns: "us3", defaultValue: "Campaign timeline" })}>
+          {([
+            { key: "startAt", label: t("campaignPublicStart", { ns: "us3", defaultValue: "Start" }) },
+            { key: "airdropAt", label: t("campaignPublicAirdropTitle", { ns: "us3", defaultValue: "Airdrop" }) },
+            { key: "endAt", label: t("campaignPublicEnd", { ns: "us3", defaultValue: "End" }) }
+          ] as const).map(({ key, label }, index) => {
+            const date = resolvedCampaign[key];
+            const timestamp = date ? Date.parse(date) : NaN;
+            const elapsed = Number.isFinite(timestamp) && timestamp <= now;
+            const formattedDate = formatDateTime(date, locale);
+            const status = Number.isFinite(timestamp)
+              ? elapsed
+                ? t("campaignPublicTimelineElapsed", { ns: "us3", defaultValue: "Elapsed" })
+                : t("campaignPublicTimelineUpcoming", { ns: "us3", defaultValue: "Upcoming" })
+              : "";
+            return (
+              <View key={key} style={styles.timelineItem} accessible accessibilityLabel={[label, formattedDate, status].filter(Boolean).join(", ")}>
+                <View style={styles.timelineMarker}>
+                  {index < 2 ? <View style={styles.timelineConnector} /> : null}
+                  <View testID={`campaign-timeline-dot-${key}`} style={[styles.timelineDot, elapsed && styles.timelineDotElapsed]} />
+                </View>
+                <View style={styles.timelineContent}>
+                  <Text variant="titleSmall" style={elapsed ? styles.timelineLabelElapsed : undefined}>{label}</Text>
+                  <Text variant="bodySmall">{formattedDate}</Text>
+                </View>
+              </View>
+            );
+          })}
         </View>
 
-        <View style={styles.rewardsBox}>
-          <Text variant="titleSmall" style={styles.sectionTitle}>
-            {t("campaignPublicRewardsMultiplier", { ns: "us3", defaultValue: "Rewards multiplier" })}
-          </Text>
-          <View style={styles.multiplierRow}>
-            <TokenSymbolSvg width={32} height={32} color="#FE6E4E" />
-            <Text variant="headlineSmall" style={styles.multiplierText}>
-              × {rewardsMultiplier}
+        <View style={styles.metricsRow}>
+          <View style={styles.metricBox}>
+            <Text variant="titleSmall" style={styles.metricTitle}>
+              {t("campaignAirdropAmountLabel", { ns: "us3", defaultValue: "Airdrop amount" })}
             </Text>
+            <View style={styles.metricValueRow}>
+              <Text
+                testID="campaign-airdrop-amount"
+                accessibilityLabel={t("campaignPublicAirdropAmountValue", { ns: "us3", defaultValue: "{{amount}} Tokens", amount: airdropAmount })}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={styles.metricValue}
+              >{airdropAmount}</Text>
+              <TokenSymbolSvg width={32} height={32} color="#FE6E4E" />
+            </View>
+          </View>
+          <View style={styles.metricBox}>
+            <Text variant="titleSmall" style={styles.metricTitle}>
+              {t("campaignPublicRewardsMultiplier", { ns: "us3", defaultValue: "Rewards multiplier" })}
+            </Text>
+            <Text testID="campaign-rewards-multiplier" numberOfLines={1} adjustsFontSizeToFit style={styles.metricValue}>×{rewardsMultiplier}</Text>
           </View>
         </View>
 
-        <View style={styles.airdropBox}>
-          <Text variant="titleSmall" style={styles.sectionTitle}>
-            {t("campaignPublicAirdropTitle", { ns: "us3", defaultValue: "Airdrop" })}
+        <View style={styles.conditionsBox}>
+          <Text accessibilityRole="header" variant="titleSmall" style={styles.sectionTitle}>
+            {t("campaignPublicAirdropConditions", { ns: "us3", defaultValue: "Conditions" })}
           </Text>
-          <Text variant="bodySmall" style={styles.infoRow}>
-            <Text style={styles.infoLabel}>
-              {t("campaignPublicAirdropDate", { ns: "us3", defaultValue: "Date" })}:
-            </Text>{" "}
-            {formatDateTime(resolvedCampaign.airdropAt, locale)}
-          </Text>
-          <Text variant="bodySmall" style={styles.infoRow}>
-            <Text style={styles.infoLabel}>
-              {t("campaignPublicAirdropAmount", { ns: "us3", defaultValue: "Amount" })}:
-            </Text>{" "}
-            {t("campaignPublicAirdropAmountValue", { ns: "us3", defaultValue: "{{amount}} Tokens", amount: airdropAmount })}
-          </Text>
-          <Text variant="bodySmall" style={styles.infoRow}>
-            <Text style={styles.infoLabel}>
-              {t("campaignPublicAirdropConditions", { ns: "us3", defaultValue: "Conditions" })}:
-            </Text>{" "}
-            {t("campaignPublicAirdropConditionsText", {
-              ns: "us3",
-              defaultValue: "Have 2 listings approved by the campaign creator at the time of airdrop."
-            })}
-          </Text>
+          <View style={styles.conditionItem}>
+            <Text variant="bodySmall" accessible={false}>•</Text>
+            <Text testID="campaign-airdrop-condition" variant="bodySmall" style={styles.conditionText}>
+              <Text style={styles.conditionLabel}>{t("campaignPublicAirdropTitle", { ns: "us3", defaultValue: "Airdrop" })}: </Text>
+              {t("campaignPublicAirdropConditionsText", {
+                ns: "us3",
+                defaultValue: "Have 2 listings approved by the campaign creator at the time of airdrop."
+              })}
+            </Text>
+          </View>
+          <View style={styles.conditionItem}>
+            <Text variant="bodySmall" accessible={false}>•</Text>
+            <Text testID="campaign-rewards-condition" variant="bodySmall" style={styles.conditionText}>
+              <Text style={styles.conditionLabel}>{t("campaignPublicRewardsMultiplier", { ns: "us3", defaultValue: "Rewards multiplier" })}: </Text>
+              {t("campaignPublicRewardsConditionsText", {
+                ns: "us3",
+                defaultValue: "Create a resource or need during the campaign and have it approved by the campaign creator before the campaign ends. Only rewards due during the campaign are multiplied."
+              })}
+            </Text>
+          </View>
         </View>
 
         {listings?.resources.length ? (
@@ -307,15 +358,6 @@ export function CampaignPublicInfoScreen({
             />
           ) : null}
         </View>
-
-        <View style={styles.explanationBox}>
-          <Text variant="bodySmall">
-            {t("campaignPublicJoinExplanation", {
-              ns: "us3",
-              defaultValue: "To join this campaign, create a resource or a need and select this campaign. Your listing will be sent to the campaign creator for approval."
-            })}
-          </Text>
-        </View>
       </ScrollView>
     </ScreenContainer>
     </EdgeSwipeBack>
@@ -346,17 +388,87 @@ const styles = StyleSheet.create({
     borderRadius: designTokens.radius.md,
     padding: designTokens.spacing.sm
   },
-  datesBox: {
-    gap: designTokens.spacing.xs
+  timeline: {
+    alignSelf: "center",
+    maxWidth: "100%",
+    paddingVertical: designTokens.spacing.sm,
   },
-  rewardsBox: {
+  timelineItem: {
+    flexDirection: "row"
+  },
+  timelineMarker: {
+    width: 28,
+    justifyContent: "flex-start"
+  },
+  timelineConnector: {
+    position: "absolute",
+    top: 10,
+    bottom: -10,
+    left: 6,
+    width: 2,
+    backgroundColor: designTokens.colors.primary,
+    opacity: 0.25
+  },
+  timelineDot: {
+    width: 14,
+    height: 14,
+    marginTop: 4,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: designTokens.colors.primary,
+    backgroundColor: "white"
+  },
+  timelineDotElapsed: {
+    backgroundColor: designTokens.colors.primary
+  },
+  timelineLabelElapsed: {
+    color: designTokens.colors.primary
+  },
+  timelineContent: {
+    flexShrink: 1,
+    paddingBottom: designTokens.spacing.md
+  },
+  metricsRow: {
+    flexDirection: "row",
+    gap: designTokens.spacing.sm
+  },
+  metricBox: {
+    flex: 1,
+    minWidth: 0,
     backgroundColor: designTokens.colors.primaryContainer,
     borderRadius: designTokens.radius.md,
     padding: designTokens.spacing.sm,
+    gap: designTokens.spacing.xs,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  metricTitle: {
+    textAlign: "center"
+  },
+  metricValueRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  metricValue: {
+    flexShrink: 1,
+    fontFamily: appFontFamilies.altGeneral,
+    fontSize: 32,
+    lineHeight: 40,
+    color: designTokens.colors.primary
+  },
+  conditionsBox: {
     gap: designTokens.spacing.xs
   },
-  airdropBox: {
-    gap: designTokens.spacing.xs
+  conditionItem: {
+    flexDirection: "row",
+    gap: designTokens.spacing.sm
+  },
+  conditionText: {
+    flex: 1
+  },
+  conditionLabel: {
+    fontWeight: "700"
   },
   listingsBox: {
     gap: designTokens.spacing.sm
@@ -365,20 +477,6 @@ const styles = StyleSheet.create({
     fontFamily: appFontFamilies.altGeneral,
     textTransform: "uppercase",
     letterSpacing: 0.4
-  },
-  multiplierRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: designTokens.spacing.sm
-  },
-  multiplierText: {
-    fontFamily: appFontFamilies.altGeneral
-  },
-  infoRow: {
-    flexWrap: "wrap"
-  },
-  infoLabel: {
-    fontWeight: "700"
   },
   actionsBox: {
     flexDirection: "row",
