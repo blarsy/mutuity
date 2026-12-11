@@ -1,18 +1,22 @@
 import React from "react";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react-native";
 import { Image } from "react-native";
 import { PaperProvider } from "react-native-paper";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { SearchNeedsScreen } from "../../src/screens/needs/SearchNeedsScreen";
 import { NeedIntensity } from "../../src/services/graphql/generated";
-import type { NeedItem } from "../../src/services/graphql/needs";
+import { fetchSearchNeeds, type NeedItem } from "../../src/services/graphql/needs";
 
 import "../../src/i18n";
 
 jest.mock("../../src/services/graphql/needs", () => ({
   claimNeedById: jest.fn(),
   fetchSearchNeeds: jest.fn()
+}));
+
+jest.mock("../../src/services/graphql/profile", () => ({
+  fetchMyProfile: jest.fn().mockResolvedValue(null)
 }));
 
 jest.mock("../../src/services/graphql/campaigns", () => ({
@@ -58,6 +62,14 @@ const injectedNeeds: NeedItem[] = [
 ];
 
 describe("US2 search needs acceptance", () => {
+  beforeEach(() => {
+    jest.mocked(fetchSearchNeeds).mockReset().mockResolvedValue(injectedNeeds);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("opens a found need", () => {
     const onOpenNeed = jest.fn();
     const screen = render(
@@ -69,6 +81,7 @@ describe("US2 search needs acceptance", () => {
           null,
           React.createElement(SearchNeedsScreen, {
             needs: injectedNeeds,
+            campaignOptions: [],
             currentAccountId: "123e4567-e89b-12d3-a456-426614174000",
             onOpenNeed
           })
@@ -82,6 +95,13 @@ describe("US2 search needs acceptance", () => {
   });
 
   it("search needs with filters", async () => {
+    jest.useFakeTimers();
+    jest.mocked(fetchSearchNeeds)
+      .mockResolvedValueOnce(injectedNeeds)
+      .mockResolvedValueOnce([injectedNeeds[1]!])
+      .mockResolvedValueOnce(injectedNeeds)
+      .mockResolvedValueOnce([injectedNeeds[0]!]);
+
     const screen = render(
       React.createElement(
         SafeAreaProvider,
@@ -90,7 +110,7 @@ describe("US2 search needs acceptance", () => {
           PaperProvider,
           null,
           React.createElement(SearchNeedsScreen, {
-            needs: injectedNeeds,
+            campaignOptions: [],
             currentAccountId: "123e4567-e89b-12d3-a456-426614174000"
           })
         )
@@ -98,23 +118,46 @@ describe("US2 search needs acceptance", () => {
     );
 
     expect(screen.getByPlaceholderText("Search needs")).toBeTruthy();
-    expect(screen.getAllByText("Requested by Nora Ibrahim")).toHaveLength(2);
-    expect(screen.getByTestId("need-card-need-sharing").findByType(Image)).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByText("Requested by Nora Ibrahim")).toHaveLength(2));
+    expect(await screen.getByTestId("need-card-need-sharing").findByType(Image)).toBeTruthy();
 
     fireEvent.changeText(screen.getByPlaceholderText("Search needs"), "child");
-    expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
+    await act(async () => { jest.advanceTimersByTime(500); });
+    await waitFor(() => {
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ searchTerm: "child" }));
+      expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
+      expect(screen.queryByTestId("need-card-need-sharing")).toBeNull();
+    });
 
     expect(screen.queryByLabelText("Max Tope amount")).toBeNull();
 
     fireEvent.changeText(screen.getByPlaceholderText("Search needs"), "");
+  await act(async () => { jest.advanceTimersByTime(500); });
+    await waitFor(() => {
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ searchTerm: "" }));
+      expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
+      expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
+    });
     fireEvent.press(screen.getByTestId("needs-intensity-filter-button"));
     fireEvent.press(screen.getByTestId("need-intensity-checkbox-sharing"));
+    await act(async () => { jest.advanceTimersByTime(500); });
 
-    expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
-    expect(screen.queryByTestId("need-card-need-urgent")).toBeNull();
+    await waitFor(() => {
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ intensities: [NeedIntensity.Sharing] }));
+      expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
+      expect(screen.queryByTestId("need-card-need-urgent")).toBeNull();
+    });
   });
 
   it("filters by zero to many campaigns", async () => {
+    jest.useFakeTimers();
+    jest.mocked(fetchSearchNeeds)
+      .mockResolvedValueOnce(injectedNeeds)
+      .mockResolvedValueOnce([injectedNeeds[0]!])
+      .mockResolvedValueOnce(injectedNeeds)
+      .mockResolvedValueOnce([injectedNeeds[1]!])
+      .mockResolvedValueOnce(injectedNeeds);
+
     const screen = render(
       React.createElement(
         SafeAreaProvider,
@@ -123,28 +166,51 @@ describe("US2 search needs acceptance", () => {
           PaperProvider,
           null,
           React.createElement(SearchNeedsScreen, {
-            needs: injectedNeeds,
             currentAccountId: "123e4567-e89b-12d3-a456-426614174000"
           })
         )
       )
     );
 
-    expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
-    expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
+    await waitFor(() => {
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: [] }));
+      expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
+      expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
+    });
 
     fireEvent.press(screen.getByTestId("needs-campaign-filter-button"));
     await waitFor(() => expect(screen.getByText("Education")).toBeTruthy());
-    fireEvent.press(screen.getByText("Education"));
+    const dialog = within(screen.getByTestId("needs-campaign-filter-dialog"));
+    fireEvent.press(dialog.getByText("Education"));
+    await act(async () => { jest.advanceTimersByTime(500); });
 
     await waitFor(() => {
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: ["campaign-education"] }));
       expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
       expect(screen.queryByTestId("need-card-need-urgent")).toBeNull();
     });
 
-    fireEvent.press(screen.getByText("Mobility"));
+    fireEvent.press(dialog.getByText("Mobility"));
+    await act(async () => { jest.advanceTimersByTime(500); });
 
     await waitFor(() => {
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: ["campaign-education", "campaign-mobility"] }));
+      expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
+      expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
+    });
+
+    fireEvent.press(dialog.getByText("Education"));
+    await act(async () => { jest.advanceTimersByTime(500); });
+    await waitFor(() => {
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: ["campaign-mobility"] }));
+      expect(screen.queryByTestId("need-card-need-sharing")).toBeNull();
+      expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
+    });
+
+    fireEvent.press(dialog.getByText("Mobility"));
+    await act(async () => { jest.advanceTimersByTime(500); });
+    await waitFor(() => {
+      expect(fetchSearchNeeds).toHaveBeenLastCalledWith(expect.objectContaining({ campaignIds: [] }));
       expect(screen.getByTestId("need-card-need-sharing")).toBeTruthy();
       expect(screen.getByTestId("need-card-need-urgent")).toBeTruthy();
     });
@@ -160,6 +226,7 @@ describe("US2 search needs acceptance", () => {
           null,
           React.createElement(SearchNeedsScreen, {
             needs: injectedNeeds,
+            campaignOptions: [],
             currentAccountId: "123e4567-e89b-12d3-a456-426614174000"
           })
         )

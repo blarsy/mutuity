@@ -124,6 +124,13 @@ disables automatic uploads (`SENTRY_DISABLE_AUTO_UPLOAD=true`) for safe local
 builds. To enable uploads, remove/set that flag false only in the reviewed build
 pipeline; ensure its CLI server URL points at GlitchTip as well.
 
+When archiving directly in Xcode, the app's `.env` is not necessarily loaded into
+the native build scripts. For an unauthenticated local archive, set
+`SENTRY_DISABLE_AUTO_UPLOAD=true` in the ignored `ios/.xcode.env.local` file.
+This skips both source-map and dSYM uploads, but does not disable crash reporting.
+Remove that local override when using a securely configured upload environment;
+do not place the upload token in a committed file or expose it to the app.
+
 GlitchTip's Sentry API compatibility does not guarantee every current sentry-cli
 artifact/debug-ID/native-symbol endpoint is supported by the deployed version.
 Verify JS/Hermes source maps and iOS dSYMs/Android native symbols on that instance;
