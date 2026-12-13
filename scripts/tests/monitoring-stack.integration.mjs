@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -143,6 +143,12 @@ try {
   }
   assert.equal(original.services.glitchtip.environment.SERVER_ROLE, 'all_in_one');
   assert.equal(original.services.glitchtip.environment.VALKEY_URL, '');
+  const appEnvironment = original.services.glitchtip.environment;
+  assert.equal(appEnvironment.GRANIAN_WORKERS, '1');
+  assert.equal(appEnvironment.GRANIAN_BACKPRESSURE, '4');
+  assert.equal(appEnvironment.DATABASE_CONN_MAX_AGE, '0');
+  assert.equal(appEnvironment.DATABASE_POOL_MAX_SIZE, '12');
+  assert.ok(original.services.postgres.command.includes('max_connections=20'));
   for (const name of ['postgres', 'glitchtip']) {
     assert.ok(!original.services[name].ports?.length, `${name}: no published ports`);
     assert.ok(!original.services[name].volumes.some(volume => volume.type !== 'volume'), 'Only fresh named volumes allowed');
@@ -210,7 +216,7 @@ try {
   console.log(`Applied migration count: ${sql(pg, 'SELECT count(*) FROM django_migrations')}`);
   docker('exec', app, 'python', 'manage.py', 'migrate', '--check', '--noinput');
   console.log('Migration completeness: manage.py migrate --check PASS');
-  docker('exec', '-e', 'DJANGO_SUPERUSER_EMAIL=admin@example.invalid', '-e', `DJANGO_SUPERUSER_PASSWORD=${secrets[2]}`,
+  docker('exec', '-e', 'DJANGO_SUPERUSER_EMAIL=admin@example.com', '-e', `DJANGO_SUPERUSER_PASSWORD=${secrets[2]}`,
     app, 'python', 'manage.py', 'createsuperuser', '--noinput');
   const settingsCode = `
 import json, os
@@ -218,7 +224,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django_vtasks.conf import settings as vtasks_settings
 from django.core.cache import cache
-user = get_user_model().objects.get(email="admin@example.invalid")
+user = get_user_model().objects.get(email="admin@example.com")
 assert user.is_superuser and user.is_staff and user.is_active
 assert user.check_password(os.environ["SMOKE_PASSWORD"])
 assert not settings.VALKEY_URL
@@ -226,10 +232,17 @@ assert settings.TASKS["default"]["BACKEND"] == "django_vtasks.backends.db.Databa
 assert settings.GLITCHTIP_ENABLE_UPTIME and not settings.GLITCHTIP_UPTIME_ALLOW_PRIVATE_IPS
 assert "uptime-dispatch-checks" in settings.VTASKS_SCHEDULE
 assert vtasks_settings.VTASKS_CONCURRENCY == 2
+assert settings.DATABASES["default"]["CONN_MAX_AGE"] == 0
+assert settings.DATABASES["default"]["OPTIONS"]["pool"] == {"min_size": 2, "max_size": 12, "timeout": 30}
 print("SMOKE_SETTINGS=" + json.dumps({"superuser": True, "uptimeEnabled": settings.GLITCHTIP_ENABLE_UPTIME, "privateUptimeBlocked": not settings.GLITCHTIP_UPTIME_ALLOW_PRIVATE_IPS, "backend": settings.TASKS["default"]["BACKEND"], "concurrency": vtasks_settings.VTASKS_CONCURRENCY, "uptimeTick": cache.get("uptime_counter")}))
 `;
   console.log(redact(docker('exec', '-e', `SMOKE_PASSWORD=${secrets[2]}`, app, 'python', 'manage.py', 'shell', '-c', settingsCode)));
   console.log('Noninteractive disposable superuser + password verification PASS');
+  const httpProbe = readFileSync(path.join(root, 'scripts/tests/monitoring-http-probe.py'), 'utf8');
+  console.log(redact(run(['exec', '-i', '-e', `SMOKE_PASSWORD=${secrets[2]}`, app, 'python', '-'], {
+    input: httpProbe, timeout: 240_000,
+  }).stdout));
+  console.log('HTTP login + authenticated profile during repeated concurrent invalid-DSN ingestion PASS');
   // dispatch_checks increments this DB cache key only when the embedded worker
   // actually executes the scheduled uptime task. No monitor/alert is created.
   const tickQuery = "SELECT value FROM django_cache WHERE cache_key LIKE '%:uptime_counter'";

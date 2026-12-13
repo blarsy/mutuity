@@ -62,6 +62,58 @@ internal service health. The smoke suite tests both.
 Configure an external service/operator to alert when GlitchTip itself is down.
 SMTP is a separate dependency: test actual delivery and spam filtering.
 
+### Database pool timeouts and login failures
+
+`django.db.utils.OperationalError: pool error: Timeout occurred while waiting
+for a slot to become available` means GlitchTip could not acquire a database
+connection. If the stack ends at `SELECT set_config('TimeZone', ...)`, the
+failure is during connection initialization, not evidence of a bad timezone or
+password. Ingestion and the website use the same database resources, so an
+ingestion burst can also prevent sign-in or authenticated profile loading.
+
+The earlier four-slot pool reproduced this error in the pinned 6.2.6 image
+with concurrent invalid-DSN envelopes. With no Valkey, authentication uses a
+database-backed cache; synchronous cache access and asynchronous database work
+can retain separate connections during a request. The embedded worker also
+needs connections. One web process does **not** mean one simultaneous request:
+Granian's default request backpressure is much higher than our database budget.
+
+The Compose settings now coordinate one web worker, four concurrent HTTP
+requests (`GRANIAN_BACKPRESSURE=4`), two task workers and a twelve-slot database
+pool. Keep `DATABASE_CONN_MAX_AGE=0` so request cleanup can return connections,
+and the bounded pool checkout timeout at 30 seconds. PostgreSQL remains at
+twenty connections, leaving headroom for management commands and other
+connections. This is a tested starting point, not a guarantee for arbitrary
+workloads; changing web/task concurrency requires reviewing the entire budget.
+Increasing only the checkout timeout can merely postpone the same failure.
+
+After updating the checkout **on the Test VPS**, validate and recreate only
+GlitchTip (a restart alone does not apply new Compose environment settings):
+
+```bash
+docker compose -p mutuity-monitoring -f docker-compose.monitoring.yml --env-file .env.monitoring config --quiet
+docker compose -p mutuity-monitoring -f docker-compose.monitoring.yml --env-file .env.monitoring up -d --no-deps --no-build --force-recreate glitchtip
+docker compose -p mutuity-monitoring -f docker-compose.monitoring.yml --env-file .env.monitoring logs --since 10m --tail 100 glitchtip
+docker compose -p mutuity-monitoring -f docker-compose.monitoring.yml --env-file .env.monitoring stats --no-stream
+docker compose -p mutuity-monitoring -f docker-compose.monitoring.yml --env-file .env.monitoring exec -T postgres psql -X -U glitchtip -d glitchtip -c "SELECT state, wait_event_type, count(*), max(clock_timestamp()-xact_start) AS oldest_transaction FROM pg_stat_activity WHERE datname=current_database() GROUP BY state, wait_event_type ORDER BY state;"
+```
+
+This briefly interrupts monitoring but does not recreate PostgreSQL, remove
+volumes, change credentials or affect the application stacks. Preserve the
+existing SECRET_KEY and database password. Do not use `down -v`. Enter login
+credentials only in the HTTPS website, never in chat or command arguments.
+Verify sign-in, an authenticated project/issue page, and a synthetic event from
+an existing project while normal ingestion continues. Confirm no fresh pool
+timeouts, failed tasks, OOM kills or unexpected restarts. A green `/_health/`
+alone does not prove that login or ingestion can acquire database slots.
+
+The disposable integration smoke now checks five real HTTP logins and their
+authenticated profile responses before/during/after 48 concurrent invalid-DSN
+envelopes, plus uptime-worker progress and memory/OOM counters. It does not use
+live credentials or store events. The tuned run passed within existing caps;
+PostgreSQL approached its cgroup limit and reclaimed cache, so measure actual
+host headroom and legitimate event-processing load before increasing capacity.
+
 ## Projects and application configuration
 
 Create projects for web, API, worker, and mobile (or split browser/server web if
