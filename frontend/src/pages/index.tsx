@@ -91,6 +91,56 @@ const titleFont = localFont({ src: "../fonts/LTMakeup-Regular.otf" });
 const sugarFont = localFont({ src: "../fonts/ComicJensFreePro-Regular.ttf" });
 const generalFont = localFont({ src: "../fonts/renner-book.otf" });
 
+function StoreLinks({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation("home");
+
+  const badge = (src: string, label: string) => (
+    <Box sx={{ display: "block", position: "relative" }}>
+      <img alt="" src={src} style={{ display: "block", height: compact ? 44 : 80 }} />
+      <Box component="span" sx={{
+        alignItems: "center",
+        bottom: 0,
+        color: "#000",
+        display: "flex",
+        fontFamily: generalFont.style.fontFamily,
+        fontSize: compact ? "1rem" : "1.7rem",
+        fontWeight: 900,
+        justifyContent: "center",
+        left: "30%",
+        position: "absolute",
+        right: "4%",
+        top: 0,
+        whiteSpace: "nowrap"
+      }}>
+        {label}
+      </Box>
+    </Box>
+  );
+
+  return (
+    <>
+      <NextLink href="https://play.google.com/store/apps/details?id=com.topela" target="_blank">
+        {badge("/topela/google-play.svg", t("alts.googlePlay"))}
+      </NextLink>
+      <NextLink href="https://apps.apple.com/be/app/tope-la/id6470202780" target="_blank">
+        {badge("/topela/app-store.svg", t("alts.appStore"))}
+      </NextLink>
+    </>
+  );
+}
+
+function WebConnectLink({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation("home");
+
+  return (
+    <NextLink href="/app" style={{ color: "#000", fontFamily: generalFont.style.fontFamily, fontSize: compact ? "1rem" : "1.7rem", fontWeight: 900, textDecoration: "none" }}>
+      <Box sx={{ alignItems: "center", backgroundImage: "url('/topela/fond-180.svg')", display: "flex", height: compact ? 44 : 80, px: compact ? "1rem" : "2rem" }}>
+        {t("webVersion.connect")}
+      </Box>
+    </NextLink>
+  );
+}
+
 interface SectionTitleRun { color: string; text: string }
 function SectionTitle({ lines }: { lines: Array<Array<SectionTitleRun>> }) {
   return (
@@ -603,32 +653,38 @@ export default function HomePage() {
         <link href="/favicon.ico" rel="icon" />
       </Head>
 
-      <Stack direction="row" spacing={1} sx={{ position: "absolute", right: { xs: 8, md: 16 }, top: { xs: 8, md: 16 }, zIndex: 2 }}>
-        <Button
-          onClick={() => handleLanguageChange("fr")}
-          size="small"
-          sx={{
-            bgcolor: currentLanguage === "fr" ? "#000" : "rgba(255, 255, 255, 0.6)",
-            color: currentLanguage === "fr" ? "#fff" : "#000",
-            minWidth: "2.5rem"
-          }}
-          variant={currentLanguage === "fr" ? "contained" : "text"}
-        >
-          FR
-        </Button>
-        <Button
-          onClick={() => handleLanguageChange("en")}
-          size="small"
-          sx={{
-            bgcolor: currentLanguage === "en" ? "#000" : "rgba(255, 255, 255, 0.6)",
-            color: currentLanguage === "en" ? "#fff" : "#000",
-            minWidth: "2.5rem"
-          }}
-          variant={currentLanguage === "en" ? "contained" : "text"}
-        >
-          EN
-        </Button>
-      </Stack>
+      <Box sx={{ alignItems: "flex-start", display: "flex", gap: 1, justifyContent: "space-between", p: { xs: 1, md: 2 } }}>
+        <Box sx={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 1, minWidth: 0 }}>
+          <StoreLinks compact />
+          <WebConnectLink compact />
+        </Box>
+        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+          <Button
+            onClick={() => handleLanguageChange("fr")}
+            size="small"
+            sx={{
+              bgcolor: currentLanguage === "fr" ? "#000" : "rgba(255, 255, 255, 0.6)",
+              color: currentLanguage === "fr" ? "#fff" : "#000",
+              minWidth: "2.5rem"
+            }}
+            variant={currentLanguage === "fr" ? "contained" : "text"}
+          >
+            FR
+          </Button>
+          <Button
+            onClick={() => handleLanguageChange("en")}
+            size="small"
+            sx={{
+              bgcolor: currentLanguage === "en" ? "#000" : "rgba(255, 255, 255, 0.6)",
+              color: currentLanguage === "en" ? "#fff" : "#000",
+              minWidth: "2.5rem"
+            }}
+            variant={currentLanguage === "en" ? "contained" : "text"}
+          >
+            EN
+          </Button>
+        </Stack>
+      </Box>
 
       <Stack alignItems="center" spacing={5}>
         <Box>
@@ -751,23 +807,14 @@ export default function HomePage() {
             {t("downloads.title")}
           </Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-            <NextLink href="https://play.google.com/store/apps/details?id=com.topela" target="_blank">
-              <img alt={t("alts.googlePlay")} src="/topela/google-play.svg" style={{ height: 80 }} />
-            </NextLink>
-            <NextLink href="https://apps.apple.com/be/app/tope-la/id6470202780" target="_blank">
-              <img alt={t("alts.appStore")} src="/topela/app-store.svg" style={{ height: 80 }} />
-            </NextLink>
+            <StoreLinks />
           </Stack>
 
           <Typography sx={{ color: "#000", fontFamily: sugarFont.style.fontFamily, fontSize: 28, textAlign: "center" }}>
             {t("webVersion.title")}
           </Typography>
           <Stack position="relative">
-            <NextLink href="/app" style={{ color: "#000", fontFamily: generalFont.style.fontFamily, fontSize: "1.7rem", fontWeight: 900, textDecoration: "none" }}>
-              <Box sx={{ alignItems: "center", backgroundImage: "url('/topela/fond-180.svg')", display: "flex", height: 80, px: "2rem" }}>
-                {t("webVersion.connect")}
-              </Box>
-            </NextLink>
+            <WebConnectLink />
           </Stack>
 
           <Typography sx={{ color: "#000", fontFamily: sugarFont.style.fontFamily, fontSize: 28, textAlign: "center" }}>
