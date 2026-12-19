@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="24"
+   height="24"
+   viewBox="0 0 24 24"
+   fill="none"
+   stroke="currentColor"
+   stroke-width="2"
+   stroke-linecap="round"
+   stroke-linejoin="round"
+   class="lucide lucide-bottle-wine preview-icon"
+   version="1.1"
+   id="svg2"
+   sodipodi:docname="bottle-liquor.svg"
+   inkscape:version="1.3.2 (091e20e, 2023-11-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs2" />
+  <sodipodi:namedview
+     id="namedview2"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="18.052428"
+     inkscape:cx="10.691083"
+     inkscape:cy="10.635689"
+     inkscape:window-width="1440"
+     inkscape:window-height="757"
+     inkscape:window-x="0"
+     inkscape:window-y="25"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg2" />
+  <path
+     d="M 6,3 C 6,2.4477153 6.447715,2 7,2 h 2 c 0.552285,0 1,0.4477153 1,1 v 2 c 0,1.2982213 2.009858,1.7931318 3.30498,1.8827794 l 1.153943,0.079875 c 0.772248,0.053454 0.535269,4.6283366 0.535269,5.9265576 v 8 c 0,0.552285 -0.447715,1 -1,1 H 2.2273852 c -0.5522848,0 -1.1661827,-0.281533 -1.1661827,-0.833818 v -8 c 0,-1.298221 -0.2447088,-5.5435642 0.1475102,-5.649586 L 2.5288373,7.048962 C 3.7820793,6.7101949 6,6.2982213 6,5 Z"
+     id="path1"
+     sodipodi:nodetypes="sssssssssssssssss" />
+  <path
+     d="M 14.551038,12.944606 9,13 c -0.552257,0.0055 -1,0.447715 -1,1 v 3 c 0,0.552285 0.447743,1.005511 1,1 l 5.551038,-0.05539"
+     id="path2"
+     sodipodi:nodetypes="cssssc" />
+  <path
+     d="m 20.070066,17.02943 -3.521422,-3.521422 a 0.31947205,0.31947205 0 0 1 0.225934,-0.545407 h 6.590975 a 0.31947205,0.31947205 0 0 1 0.225936,0.545407 z"
+     id="path1-4"
+     style="stroke-width:0.903739" />
+  <path
+     d="m 20.070066,17.02943 v 4.5187"
+     id="path2-5"
+     style="stroke-width:0.903739" />
+  <path
+     d="m 17.810716,21.54813 h 4.5187"
+     id="path3"
+     style="stroke-width:0.903739" />
+</svg>

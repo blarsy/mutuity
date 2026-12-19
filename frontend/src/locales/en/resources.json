@@ -199,14 +199,21 @@
     "sendResponse": "Send bid"
   },
   "intensity": {
-    "leg_up": "Leg up",
-    "sharing": "Sharing",
-    "commitment": "Commitment",
-    "rare_contribution": "Rare contribution",
-    "LEG_UP": "Leg up",
-    "SHARING": "Sharing",
-    "COMMITMENT": "Commitment",
-    "RARE_CONTRIBUTION": "Rare contribution",
+    "pickerLabel": "Choose an intensity",
+    "leg_up": "Level 1",
+    "sharing": "Level 2",
+    "commitment": "Level 3",
+    "rare_contribution": "Level 4",
+    "LEG_UP": "Level 1",
+    "SHARING": "Level 2",
+    "COMMITMENT": "Level 3",
+    "RARE_CONTRIBUTION": "Level 4",
+    "duration": {
+      "leg_up": "about 5 minutes",
+      "sharing": "about 30 minutes",
+      "commitment": "1 hour +",
+      "rare_contribution": "about 1 day"
+    },
     "rangeHint": "Tope range",
     "suggestedAmount": "Suggested amount"
   },

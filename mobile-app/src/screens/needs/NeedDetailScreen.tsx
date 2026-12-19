@@ -81,10 +81,10 @@ function formatDate(value: string | null, locale: string): string {
 }
 
 function intensityTranslation(intensity: NeedIntensity): { key: string; defaultValue: string } {
-  if (intensity === NeedIntensity.Commitment) return { key: "needIntensityCommitment", defaultValue: "Commitment" };
-  if (intensity === NeedIntensity.LegUp) return { key: "needIntensityLegUp", defaultValue: "Leg up" };
-  if (intensity === NeedIntensity.RareContribution) return { key: "needIntensityRareContribution", defaultValue: "Rare contribution" };
-  return { key: "needIntensitySharing", defaultValue: "Sharing" };
+  if (intensity === NeedIntensity.Commitment) return { key: "needIntensityCommitment", defaultValue: "Level 3" };
+  if (intensity === NeedIntensity.LegUp) return { key: "needIntensityLegUp", defaultValue: "Level 1" };
+  if (intensity === NeedIntensity.RareContribution) return { key: "needIntensityRareContribution", defaultValue: "Level 4" };
+  return { key: "needIntensitySharing", defaultValue: "Level 2" };
 }
 
 export function NeedDetailScreen({

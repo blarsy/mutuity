@@ -195,14 +195,21 @@
     "sendResponse": "Envoyer l'offre"
   },
   "intensity": {
-    "leg_up": "Coup de main",
-    "sharing": "Partage",
-    "commitment": "Engagement",
-    "rare_contribution": "Contribution rare",
-    "LEG_UP": "Coup de main",
-    "SHARING": "Partage",
-    "COMMITMENT": "Engagement",
-    "RARE_CONTRIBUTION": "Contribution rare",
+    "pickerLabel": "Choisir une intensité",
+    "leg_up": "Niveau 1",
+    "sharing": "Niveau 2",
+    "commitment": "Niveau 3",
+    "rare_contribution": "Niveau 4",
+    "LEG_UP": "Niveau 1",
+    "SHARING": "Niveau 2",
+    "COMMITMENT": "Niveau 3",
+    "RARE_CONTRIBUTION": "Niveau 4",
+    "duration": {
+      "leg_up": "+/- 5 minutes",
+      "sharing": "+/-30 minutes",
+      "commitment": "1 heure et +",
+      "rare_contribution": "+/- 1 jour"
+    },
     "rangeHint": "Plage de Topes",
     "suggestedAmount": "Montant suggéré"
   },

@@ -239,7 +239,7 @@ describe("remote needs search", () => {
     fireEvent.press(view.getByTestId("need-intensity-checkbox-leg_up"));
     fireEvent.press(view.getByTestId("need-intensity-checkbox-rare_contribution"));
     fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
-    expect(view.getByTestId("needs-intensity-filter-summary")).toHaveTextContent("Leg up, Rare contribution");
+    expect(view.getByTestId("needs-intensity-filter-summary")).toHaveTextContent("Level 1, Level 4");
     expect(view.queryByTestId("need-intensity-gradient")).toBeNull();
     fireEvent.press(view.getByTestId("needs-intensity-filter-button"));
     expect(view.getByTestId("needs-intensity-filter-button")).toHaveAccessibilityState({ expanded: true });

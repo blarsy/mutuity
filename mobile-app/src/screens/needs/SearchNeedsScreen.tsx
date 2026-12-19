@@ -43,18 +43,18 @@ export interface SearchNeedsScreenProps {
 
 function intensityLabelMeta(intensity: NeedIntensity): { key: string; defaultValue: string } {
   if (intensity === NeedIntensity.Commitment) {
-    return { key: "needIntensityCommitment", defaultValue: "Commitment" };
+    return { key: "needIntensityCommitment", defaultValue: "Level 3" };
   }
 
   if (intensity === NeedIntensity.LegUp) {
-    return { key: "needIntensityLegUp", defaultValue: "Leg up" };
+    return { key: "needIntensityLegUp", defaultValue: "Level 1" };
   }
 
   if (intensity === NeedIntensity.RareContribution) {
-    return { key: "needIntensityRareContribution", defaultValue: "Rare contribution" };
+    return { key: "needIntensityRareContribution", defaultValue: "Level 4" };
   }
 
-  return { key: "needIntensitySharing", defaultValue: "Sharing" };
+  return { key: "needIntensitySharing", defaultValue: "Level 2" };
 }
 
 function intensityFilterOptions(): NeedIntensity[] {
