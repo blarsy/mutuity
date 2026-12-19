@@ -18,7 +18,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { useRequireAuth } from "../auth/requireAuth";
 import { ImageUploadField } from "../../components/ImageUploadField";
 import { RichTextEditor } from "../../components/richText/RichTextEditor";
-import { IntensityPicker } from "../../components/IntensityPicker";
+import { getAmountForIntensityPosition, getIntensityPositionForAmount, getIntensityRangeLabel, getIntensityZoneForAmount, VerticalIntensityPicker } from "../../components/VerticalIntensityPicker";
+import type { IntensityZone } from "../../components/IntensityPicker";
 import { TokenAmount } from "../../components/TokenAmount";
 import { LocationPicker } from "../../components/LocationPicker";
 import { getUserFacingGraphQLErrorMessage } from "../../services/graphql/errorMessages";
@@ -317,21 +318,34 @@ export default function EditNeedPage() {
 
                 <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
                   <Stack gap={2} style={{ flexBasis: "50%" }}>
-                    <IntensityPicker
-                      intensity={values.intensity}
-                      tokenAmount={values.proposedTopesAmount}
-                      tokenAmountLabel={t("form.proposedTopesLabel")}
-                      uppercase
-                      onIntensityChange={(v) => {
-                        void setFieldValue("intensity", v);
+                    <VerticalIntensityPicker
+                      value={values.intensity.toLowerCase() as IntensityZone}
+                      position={typeof values.proposedTopesAmount === "number"
+                        ? getIntensityPositionForAmount(values.intensity.toLowerCase() as IntensityZone, values.proposedTopesAmount)
+                        : null}
+                      onChange={(zone, position) => {
+                        void setFieldValue("intensity", zone.toUpperCase());
+                        void setFieldValue("proposedTopesAmount", getAmountForIntensityPosition(zone, position));
                       }}
-                      onTokenAmountChange={(v) => {
-                        void setFieldValue("proposedTopesAmount", v);
+                    />
+                    <TextField
+                      size="small"
+                      type="number"
+                      label={t("form.proposedTopesLabel")}
+                      value={values.proposedTopesAmount}
+                      onChange={event => {
+                        const raw = event.target.value;
+                        const amount = raw === "" ? "" : Number(raw);
+                        void setFieldValue("proposedTopesAmount", amount);
+                        if (typeof amount === "number" && amount > 0) {
+                          void setFieldValue("intensity", getIntensityZoneForAmount(amount).toUpperCase());
+                        }
                       }}
                       onBlur={() => {
                         void setFieldTouched("intensity", true, true);
                         void setFieldTouched("proposedTopesAmount", true, true);
                       }}
+                      inputProps={{ min: 1, step: 1 }}
                       error={Boolean(
                         (touched.intensity && errors.intensity) ||
                         (touched.proposedTopesAmount && errors.proposedTopesAmount)
@@ -341,7 +355,7 @@ export default function EditNeedPage() {
                           ? String(errors.intensity)
                           : (touched.proposedTopesAmount && errors.proposedTopesAmount)
                           ? String(errors.proposedTopesAmount)
-                          : undefined
+                          : `${t("intensity.rangeHint", { ns: "resources" })}: ${getIntensityRangeLabel(values.intensity.toLowerCase() as IntensityZone)}`
                       }
                     />
 

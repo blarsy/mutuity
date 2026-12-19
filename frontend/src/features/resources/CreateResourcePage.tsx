@@ -19,7 +19,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useRequireAuth } from "../auth/requireAuth";
 import { RichTextEditor } from "../../components/richText/RichTextEditor";
 import { ImageUploadField } from "../../components/ImageUploadField";
-import { IntensityPicker } from "../../components/IntensityPicker";
+import { getAmountForIntensityPosition, getIntensityPositionForAmount, getIntensityRangeLabel, getIntensityZoneForAmount, VerticalIntensityPicker } from "../../components/VerticalIntensityPicker";
 import { TokenAmount } from "../../components/TokenAmount";
 import { LocationPicker } from "../../components/LocationPicker";
 import { CategoriesPicker } from "../../components/CategoriesPicker";
@@ -322,20 +322,34 @@ export default function CreateResourcePage() {
                 />
                 <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
                   <Stack direction="column" gap={2} style={{ flexBasis: "50%" }}>
-                    <IntensityPicker
-                      intensity={values.intensity}
-                      tokenAmount={values.defaultTokenAmount}
-                      tokenAmountLabel={t("form.defaultTokenLabel")}
-                      onIntensityChange={(v) => {
-                        void setFieldValue("intensity", v);
+                    <VerticalIntensityPicker
+                      value={values.intensity}
+                      position={typeof values.defaultTokenAmount === "number"
+                        ? getIntensityPositionForAmount(values.intensity, values.defaultTokenAmount)
+                        : null}
+                      onChange={(zone, position) => {
+                        void setFieldValue("intensity", zone);
+                        void setFieldValue("defaultTokenAmount", getAmountForIntensityPosition(zone, position));
                       }}
-                      onTokenAmountChange={(v) => {
-                        void setFieldValue("defaultTokenAmount", v);
+                    />
+                    <TextField
+                      size="small"
+                      type="number"
+                      label={t("form.defaultTokenLabel")}
+                      value={values.defaultTokenAmount}
+                      onChange={event => {
+                        const raw = event.target.value;
+                        const amount = raw === "" ? "" : Number(raw);
+                        void setFieldValue("defaultTokenAmount", amount);
+                        if (typeof amount === "number" && amount > 0) {
+                          void setFieldValue("intensity", getIntensityZoneForAmount(amount));
+                        }
                       }}
                       onBlur={() => {
                         void setFieldTouched("intensity", true, true);
                         void setFieldTouched("defaultTokenAmount", true, true);
                       }}
+                      inputProps={{ min: 1, step: 1 }}
                       error={Boolean(
                         (touched.intensity && errors.intensity) ||
                         (touched.defaultTokenAmount && errors.defaultTokenAmount)
@@ -345,7 +359,7 @@ export default function CreateResourcePage() {
                           ? String(errors.intensity)
                           : (touched.defaultTokenAmount && errors.defaultTokenAmount)
                           ? String(errors.defaultTokenAmount)
-                          : undefined
+                          : `${t("intensity.rangeHint")}: ${getIntensityRangeLabel(values.intensity)}`
                       }
                     />
                     {typeof values.defaultTokenAmount === "number" && Number.isFinite(values.defaultTokenAmount) ? (

@@ -74,14 +74,21 @@ describe("web TokenAmount integration", () => {
     ["features/resources/CreateResourcePage.tsx", "values.defaultTokenAmount"]
   ])("previews current numeric form state below the retained input in %s", (path, amount) => {
     const file = source(path);
-    const [picker] = elements(file, "IntensityPicker");
+    const [picker] = elements(file, "VerticalIntensityPicker");
+    const amountField = elements(file, "TextField").find(node =>
+      attribute(node, "label", file)?.includes("proposedTopesLabel") || attribute(node, "label", file)?.includes("defaultTokenLabel")
+    );
     const [display] = elements(file, "TokenAmount");
-    expect(attribute(picker, "tokenAmount", file)).toBe(`{${amount}}`);
+    expect(attribute(picker, "value", file)).toBeDefined();
+    expect(attribute(picker, "position", file)).toContain(amount);
+    expect(attribute(picker, "onChange", file)).toBeDefined();
+    expect(amountField).toBeDefined();
+    expect(attribute(amountField!, "value", file)).toBe(`{${amount}}`);
     expect(attribute(display, "amount", file)).toBe(`{${amount}}`);
     expect(condition(display, file)).toBe(`typeof ${amount} === "number" && Number.isFinite(${amount})`);
-    expect(display.pos).toBeGreaterThan(picker.end);
-    expect(attribute(picker, "onTokenAmountChange", file)).toBeDefined();
-    expect(attribute(picker, "error", file)).toBeDefined();
+    expect(display.pos).toBeGreaterThan(amountField!.pos);
+    expect(file.text).toContain("getAmountForIntensityPosition");
+    expect(file.text).toContain("getIntensityZoneForAmount");
   });
 
   it.each([

@@ -12,7 +12,7 @@ function InteractiveExample({ initialValue = "leg_up" }: { initialValue?: Intens
   return (
     <Box sx={{ maxWidth: 480, p: 3 }}>
       <Stack spacing={2}>
-        <VerticalIntensityPicker value={value} onChange={(zone, nextPosition) => {
+        <VerticalIntensityPicker value={value} position={position} onChange={(zone, nextPosition) => {
           setValue(zone);
           setPosition(nextPosition);
         }} />
