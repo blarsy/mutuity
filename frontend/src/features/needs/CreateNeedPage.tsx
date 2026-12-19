@@ -317,6 +317,9 @@ export default function EditNeedPage() {
 
                 <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
                   <Stack gap={2} style={{ flexBasis: "50%" }}>
+                    <Typography sx={{ mb: 0.75 }} variant="subtitle1">
+                      {t("form.exchangeValueTitle")}
+                    </Typography>
                     <VerticalIntensityPicker
                       value={values.intensity.toLowerCase() as IntensityZone}
                       amount={values.proposedTopesAmount}
@@ -368,43 +371,52 @@ export default function EditNeedPage() {
                       </Button>
                     ) : null}
 
-                    <DateTimePickerField
-                      name="expiresAt"
-                      label={t("form.expiresAtLabel")}
-                      value={values.expiresAt}
-                      onChange={value => { void setFieldValue("expiresAt", value); }}
-                      onBlur={handleBlur}
-                      error={Boolean(touched.expiresAt && errors.expiresAt)}
-                      helperText={touched.expiresAt ? errors.expiresAt : ""}
-                      InputLabelProps={{ shrink: true }}
+                    <Box>
+                      <Typography sx={{ mb: 0.75 }} variant="subtitle1">
+                        {t("form.expirationTitle")}
+                      </Typography>
+                      <DateTimePickerField
+                        name="expiresAt"
+                        label={t("form.expiresAtLabel")}
+                        value={values.expiresAt}
+                        onChange={value => { void setFieldValue("expiresAt", value); }}
+                        onBlur={handleBlur}
+                        error={Boolean(touched.expiresAt && errors.expiresAt)}
+                        helperText={touched.expiresAt ? errors.expiresAt : ""}
+                        InputLabelProps={{ shrink: true }}
+                      />
+                    </Box>
+                  </Stack>
+                  <Stack gap={2} sx={{ flexBasis: "50%" }}>
+                    <Typography sx={{ mb: 0.75 }} variant="subtitle1">
+                      {t("form.locationTitle")}
+                    </Typography>
+                    <LocationPicker
+                      value={{
+                        address: values.location,
+                        latitude: values.latitude,
+                        longitude: values.longitude
+                      }}
+                      onChange={(loc) => {
+                        void setFieldValue("location", loc.address);
+                        void setFieldValue("latitude", loc.latitude);
+                        void setFieldValue("longitude", loc.longitude);
+                      }}
+                      onClear={() => {
+                        void setValues(previous => ({ ...previous, location: "", latitude: "", longitude: "" }));
+                      }}
+                      onBlur={() => {
+                        void setFieldTouched("location", true, true);
+                        void setFieldTouched("latitude", true, true);
+                        void setFieldTouched("longitude", true, true);
+                      }}
+                      addressLabel={t("form.locationLabel")}
+                      addressError={Boolean(touched.location && errors.location)}
+                      addressHelperText={touched.location && errors.location ? errors.location : undefined}
+                      coordinatesError={Boolean((touched.latitude && errors.latitude) || (touched.longitude && errors.longitude))}
+                      coordinatesHelperText={(touched.latitude && errors.latitude) || (touched.longitude && errors.longitude) || undefined}
                     />
                   </Stack>
-                  <LocationPicker
-                    style={{ flexBasis: "50%" }}
-                    value={{
-                      address: values.location,
-                      latitude: values.latitude,
-                      longitude: values.longitude
-                    }}
-                    onChange={(loc) => {
-                      void setFieldValue("location", loc.address);
-                      void setFieldValue("latitude", loc.latitude);
-                      void setFieldValue("longitude", loc.longitude);
-                    }}
-                    onClear={() => {
-                      void setValues(previous => ({ ...previous, location: "", latitude: "", longitude: "" }));
-                    }}
-                    onBlur={() => {
-                      void setFieldTouched("location", true, true);
-                      void setFieldTouched("latitude", true, true);
-                      void setFieldTouched("longitude", true, true);
-                    }}
-                    addressLabel={t("form.locationLabel")}
-                    addressError={Boolean(touched.location && errors.location)}
-                    addressHelperText={touched.location && errors.location ? errors.location : undefined}
-                    coordinatesError={Boolean((touched.latitude && errors.latitude) || (touched.longitude && errors.longitude))}
-                    coordinatesHelperText={(touched.latitude && errors.latitude) || (touched.longitude && errors.longitude) || undefined}
-                  />
                 </Stack>
 
                 <RichTextEditor

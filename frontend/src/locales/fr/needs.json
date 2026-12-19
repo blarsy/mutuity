@@ -47,6 +47,9 @@
   "form": {
     "titleLabel": "Titre du besoin",
     "descriptionLabel": "Description",
+    "exchangeValueTitle": "Valeur d’échange proposée",
+    "locationTitle": "Lieu",
+    "expirationTitle": "Expiration",
     "locationLabel": "Lieu",
     "intensityLabel": "Montant suggéré",
     "intensityLegUp": "Niveau 1",

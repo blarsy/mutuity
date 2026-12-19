@@ -47,6 +47,9 @@
   "form": {
     "titleLabel": "Need title",
     "descriptionLabel": "Description",
+    "exchangeValueTitle": "Exchange value offered",
+    "locationTitle": "Location",
+    "expirationTitle": "Expiration",
     "locationLabel": "Location",
     "intensityLabel": "Reference Tope amount",
     "intensityLegUp": "Level 1",
