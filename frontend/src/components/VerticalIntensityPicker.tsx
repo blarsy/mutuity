@@ -152,7 +152,7 @@ export function VerticalIntensityPicker({
                 transition: "background-color 120ms ease"
               }}
             >
-              <Box sx={{ alignItems: "flex-start", display: "flex", flex: "0 0 38px", justifyContent: "flex-end", pb: 0.5, pr: 0.75, pt: 0.5 }}>
+              <Box sx={{ alignItems: "flex-start", display: "flex", flex: "0 0 45px", justifyContent: "flex-end", pb: 0.5, pr: 0.75, pt: 0.5 }}>
                 <Typography data-testid="intensity-minimum" color="text.secondary" sx={{ fontWeight: 700, textAlign: "right", pr: 0.75 }} variant="caption">
                   {zoneMinimum}
                 </Typography>
@@ -178,7 +178,7 @@ export function VerticalIntensityPicker({
                     "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 }
                   }}
                 >
-                    <Box sx={{ height: "100%", left: -5, position: "relative", width: "100%" }}>
+                    <Box sx={{ height: "100%", position: "relative", width: "100%" }}>
                     <Box sx={{
                       backgroundColor: color,
                       clipPath: `polygon(0 0, ${topWidth}% 0, ${bottomWidth}% 100%, 0 100%)`,
