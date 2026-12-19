@@ -1,7 +1,6 @@
 import type { ElementType } from "react";
-import { Box, ButtonBase, Stack, Typography, useTheme } from "@mui/material";
+import { Box, ButtonBase, Stack, TextField, Typography, useTheme } from "@mui/material";
 import CoffeeIcon from "@mui/icons-material/Coffee";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { useTranslation } from "react-i18next";
 import type { IntensityZone } from "./IntensityPicker";
 
@@ -38,6 +37,8 @@ const TOKEN_RANGES: Record<IntensityZone, readonly [number, number]> = {
   rare_contribution: [5000, 20000]
 };
 
+const POSITION_INDICATOR_COLOR = "#000";
+
 export function getIntensityZoneForAmount(amount: number): IntensityZone {
   if (amount < 100) return "leg_up";
   if (amount < 1000) return "sharing";
@@ -63,15 +64,30 @@ export function getIntensityRangeLabel(zone: IntensityZone): string {
 
 export interface VerticalIntensityPickerProps {
   value: IntensityZone;
-  /** Selected point within this level, where 0 is the top and 1 is the bottom. */
-  position?: number | null;
+  amount: number | "";
+  amountLabel: string;
   onChange: (zone: IntensityZone, position: number) => void;
+  onAmountChange: (amount: number | "") => void;
+  error?: boolean;
+  helperText?: string;
+  onBlur?: () => void;
 }
 
-/** Controlled selector reporting the selected zone and normalized click height (0 top, 1 bottom). */
-export function VerticalIntensityPicker({ value, position = null, onChange }: VerticalIntensityPickerProps) {
+/** Combined amount editor and level scale. Only the colored scale changes the amount by click position. */
+export function VerticalIntensityPicker({
+  value,
+  amount,
+  amountLabel,
+  onChange,
+  onAmountChange,
+  error,
+  helperText,
+  onBlur
+}: VerticalIntensityPickerProps) {
   const { t } = useTranslation("resources");
   const theme = useTheme();
+  const [minimum, maximum] = TOKEN_RANGES[value];
+  const position = typeof amount === "number" ? getIntensityPositionForAmount(value, amount) : null;
 
   const handleSelect = (zone: IntensityZone, event: React.MouseEvent<HTMLButtonElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -79,97 +95,200 @@ export function VerticalIntensityPicker({ value, position = null, onChange }: Ve
       ? 0.5
       : Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height));
     onChange(zone, position);
+    onAmountChange(getAmountForIntensityPosition(zone, position));
+  };
+
+  const handleAmountChange = (raw: string) => {
+    if (raw === "") {
+      onAmountChange("");
+      return;
+    }
+
+    const nextAmount = Number(raw);
+    onAmountChange(nextAmount);
+    if (Number.isFinite(nextAmount) && nextAmount > 0) {
+      const nextZone = getIntensityZoneForAmount(nextAmount);
+      onChange(nextZone, getIntensityPositionForAmount(nextZone, nextAmount));
+    }
   };
 
   return (
-    <Stack role="group" aria-label={t("intensity.pickerLabel")} sx={{ width: "100%" }}>
-      {STAGES.map(({ zone, color, icons }, index) => {
-        const selected = value === zone;
-        const indicatorPosition = value === zone ? position : null;
-        const topWidth = 20 + index * 20;
-        const bottomWidth = topWidth + 20;
+    <Stack spacing={1.5} sx={{ width: "100%" }}>
+      <TextField
+        fullWidth
+        label={amountLabel}
+        type="number"
+        size="small"
+        value={amount}
+        onChange={event => handleAmountChange(event.target.value)}
+        onBlur={onBlur}
+        error={error}
+        helperText={error && helperText ? helperText : t("intensity.rangeHint", { range: `${minimum}–${maximum}` })}
+        inputProps={{ min: minimum, max: maximum, step: 1 }}
+        sx={{ "& .MuiInputBase-input": { fontSize: "1.35rem", fontWeight: 700 } }}
+      />
+      <Typography color="text.secondary" variant="body2">
+        {t("intensity.pickerInstructions")}
+      </Typography>
+      <Stack role="group" aria-label={t("intensity.pickerLabel")} sx={{ width: "100%" }}>
+        {STAGES.map(({ zone, color, icons }, index) => {
+          const selected = value === zone;
+          const indicatorPosition = selected ? position : null;
+          const topWidth = 20 + index * 20;
+          const bottomWidth = topWidth + 20;
+          const [zoneMinimum, zoneMaximum] = TOKEN_RANGES[zone];
+          const markerWidthPercent = indicatorPosition === null ? 0 : topWidth + (bottomWidth - topWidth) * indicatorPosition;
 
-        return (
-          <ButtonBase
-            key={zone}
-            aria-pressed={selected}
-            onClick={event => handleSelect(zone, event)}
-            sx={{
-              alignItems: "stretch",
-              border: "2px solid",
-              borderColor: selected ? "primary.main" : "transparent",
-              borderRadius: 2,
-              color: "text.primary",
-              justifyContent: "flex-start",
-              minHeight: 88,
-              textAlign: "left",
-              width: "100%",
-              ...(selected && { bgcolor: "action.selected" }),
-              "&:hover": { bgcolor: "action.hover" },
-              "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 }
-            }}
-          >
-            <Box
-              aria-hidden="true"
+          return (
+            <Stack
+              key={zone}
+              data-testid={`intensity-stage-${zone}`}
+              direction="row"
+              alignItems="stretch"
               sx={{
-                alignSelf: "stretch",
-                flex: "0 0 64px",
-                filter: `drop-shadow(1px 0 0 ${theme.palette.text.primary}) drop-shadow(-1px 0 0 ${theme.palette.text.primary}) drop-shadow(0 1px 0 ${theme.palette.text.primary}) drop-shadow(0 -1px 0 ${theme.palette.text.primary})`,
-                pl: 1,
-                position: "relative"
+                borderRadius: 1,
+                bgcolor: selected ? "action.selected" : "transparent",
+                minHeight: 80,
+                transition: "background-color 120ms ease"
               }}
             >
-              <Box sx={{
-                backgroundColor: color,
-                clipPath: `polygon(0 0, ${topWidth}% 0, ${bottomWidth}% 100%, 0 100%)`,
-                height: "100%",
-                width: "100%"
-              }} />
-              {indicatorPosition !== null && (
-                <Box
-                  data-testid="intensity-click-indicator"
-                  data-position-percent={indicatorPosition * 100}
-                  sx={{
-                    backgroundColor: "background.paper",
-                    border: "1px solid",
-                    borderColor: "text.primary",
-                    borderRadius: "50%",
-                    height: 18,
-                    left: 8,
-                    position: "absolute",
-                    top: `${indicatorPosition * 100}%`,
-                    transform: "translateY(-50%)",
-                    width: 18
-                  }}
-                />
-              )}
-            </Box>
-            <Stack sx={{ flex: 1, minWidth: 0, px: 2, py: 1.5 }} spacing={0.75}>
-              <Typography component="span" sx={{ fontWeight: selected ? 700 : 600 }}>
-                {t(`intensity.${zone}`)}
-              </Typography>
-              <Stack direction="row" alignItems="center" spacing={{ xs: 1.5, sm: 2.5 }} sx={{ color: "text.primary", width: "100%" }}>
-                <Stack aria-hidden="true" direction="row" spacing={{ xs: 1.5, sm: 2.5 }}>
-                  {icons.map((icon, iconIndex) => {
-                    if (typeof icon === "string") {
-                      return <IntensityAssetIcon key={iconIndex} src={icon} />;
-                    }
-                    const Icon = icon;
-                    return <Icon key={iconIndex} fontSize="small" />;
+              <Box sx={{ alignItems: "flex-start", display: "flex", flex: "0 0 38px", justifyContent: "flex-end", pb: 0.5, pr: 0.75, pt: 0.5 }}>
+                <Typography data-testid="intensity-minimum" color="text.secondary" sx={{ fontWeight: 700, textAlign: "right", pr: 0.75 }} variant="caption">
+                  {zoneMinimum}
+                </Typography>
+              </Box>
+              <Box sx={{ alignSelf: "stretch", display: "flex", flex: "0 0 76px", left: -5, minWidth: 0, position: "relative" }}>
+                <ButtonBase
+                  aria-label={t("intensity.scaleClickLabel", {
+                    level: t(`intensity.${zone}`),
+                    min: zoneMinimum,
+                    max: zoneMaximum
                   })}
-                </Stack>
-                <Stack direction="row" alignItems="center" spacing={0.5} sx={{ ml: "auto", whiteSpace: "nowrap" }}>
-                  <IntensityAssetIcon src="/intensities/clock.svg" />
-                  <Typography component="span" variant="caption" color="text.secondary">
-                    {t(`intensity.duration.${zone}`)}
+                  aria-pressed={selected}
+                  onClick={event => handleSelect(zone, event)}
+                  sx={{
+                    alignSelf: "stretch",
+                    cursor: "pointer",
+                    flex: 1,
+                    filter: `drop-shadow(1px 0 0 ${theme.palette.text.primary}) drop-shadow(-1px 0 0 ${theme.palette.text.primary}) drop-shadow(0 1px 0 ${theme.palette.text.primary}) drop-shadow(0 -1px 0 ${theme.palette.text.primary})`,
+                    justifyContent: "flex-start",
+                    px: 1,
+                    position: "relative",
+                    "&:hover": { bgcolor: "transparent" },
+                    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 }
+                  }}
+                >
+                    <Box sx={{ height: "100%", left: -5, position: "relative", width: "100%" }}>
+                    <Box sx={{
+                      backgroundColor: color,
+                      clipPath: `polygon(0 0, ${topWidth}% 0, ${bottomWidth}% 100%, 0 100%)`,
+                      height: "100%",
+                      width: "100%"
+                    }} />
+                    {indicatorPosition !== null && (
+                      <Box
+                        data-testid="intensity-click-indicator"
+                        data-position-percent={indicatorPosition * 100}
+                        data-indicator-color={POSITION_INDICATOR_COLOR}
+                        sx={{
+                          height: 20,
+                          left: 0,
+                          position: "absolute",
+                          top: `${indicatorPosition * 100}%`,
+                          transform: "translateY(-50%)",
+                          width: `${markerWidthPercent}%`
+                        }}
+                      >
+                        <Box
+                          aria-hidden="true"
+                          data-testid="intensity-click-line-halo"
+                          sx={{
+                            backgroundColor: "#fff",
+                            height: 8,
+                            left: 8,
+                            position: "absolute",
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            width: "calc(100% - 8px)"
+                          }}
+                        />
+                        <Box
+                          aria-hidden="true"
+                          sx={{
+                            backgroundColor: POSITION_INDICATOR_COLOR,
+                            height: 4,
+                            left: 8,
+                            position: "absolute",
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            width: "calc(100% - 8px)"
+                          }}
+                        />
+                        <Box
+                          aria-hidden="true"
+                          data-testid="intensity-click-arrowhead-halo"
+                          sx={{
+                            backgroundColor: "#fff",
+                            clipPath: "polygon(0 0, 100% 50%, 0 100%)",
+                            height: 20,
+                            left: -5,
+                            position: "absolute",
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            width: 18
+                          }}
+                        />
+                        <Box
+                          aria-hidden="true"
+                          data-testid="intensity-click-arrowhead"
+                          data-indicator-color={POSITION_INDICATOR_COLOR}
+                          sx={{
+                            backgroundColor: POSITION_INDICATOR_COLOR,
+                            clipPath: "polygon(0 0, 100% 50%, 0 100%)",
+                            height: 12,
+                            left: -4,
+                            position: "absolute",
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            width: 12
+                          }}
+                        />
+                      </Box>
+                    )}
+                  </Box>
+                </ButtonBase>
+              </Box>
+              <Stack sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1 }} spacing={0.5}>
+                <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "baseline" }} spacing={{ xs: 0, sm: 1 }}>
+                  <Typography component="span" sx={{ flexShrink: 0, fontWeight: selected ? 700 : 500, whiteSpace: "nowrap" }}>
+                    {t(`intensity.${zone}`)}
                   </Typography>
+                  <Typography component="span" variant="caption" color="text.secondary">
+                    {t(`intensity.examples.${zone}`)}
+                  </Typography>
+                </Stack>
+                <Stack direction="row" alignItems="center" spacing={{ xs: 1.5, sm: 2.5 }} sx={{ color: "text.primary", width: "100%" }}>
+                  <Stack aria-hidden="true" direction="row" spacing={{ xs: 1.5, sm: 2.5 }}>
+                    {icons.map((icon, iconIndex) => {
+                      if (typeof icon === "string") {
+                        return <IntensityAssetIcon key={iconIndex} src={icon} />;
+                      }
+                      const Icon = icon;
+                      return <Icon key={iconIndex} fontSize="small" />;
+                    })}
+                  </Stack>
+                  <Stack direction="row" alignItems="center" spacing={0.5} sx={{ ml: "auto", whiteSpace: "nowrap" }}>
+                    <IntensityAssetIcon src="/intensities/clock.svg" />
+                    <Typography component="span" variant="caption" color="text.secondary">
+                      {t(`intensity.duration.${zone}`)}
+                    </Typography>
+                  </Stack>
                 </Stack>
               </Stack>
             </Stack>
-            {selected && <CheckCircleIcon aria-hidden="true" color="primary" sx={{ alignSelf: "center", mr: 2 }} />}
-          </ButtonBase>
-        );
-      })}
+          );
+        })}
+      </Stack>
     </Stack>
   );
 }

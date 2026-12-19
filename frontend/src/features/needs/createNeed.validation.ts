@@ -57,7 +57,7 @@ function isWithinTopesRange(intensity: NeedIntensityValue, value: number) {
     return value >= 1000 && value <= 4999;
   }
 
-  return value >= 5000;
+  return value >= 5000 && value <= 20000;
 }
 
 export const createNeedValidationSchema = Yup.object({
@@ -78,6 +78,7 @@ export const createNeedValidationSchema = Yup.object({
     .transform((value, originalValue) => (originalValue === "" ? undefined : value))
     .integer("Topes amount must be an integer")
     .positive("Topes amount must be greater than zero")
+    .max(20000, "Topes amount must be 20000 or less")
     .test(
       "topes-range-by-intensity",
       "Topes amount is outside the allowed range for this intensity",

@@ -36,6 +36,7 @@ it("reports the clicked zone and reflects the controlled selection", async () =>
   document.body.appendChild(container);
   const root = createRoot(container);
   const onChange = jest.fn();
+  const onAmountChange = jest.fn();
   const zones: IntensityZone[] = ["leg_up", "sharing", "commitment", "rare_contribution"];
   const expectedAssets = [
     ["/intensities/socks.svg", "/intensities/utensils.svg"],
@@ -43,33 +44,41 @@ it("reports the clicked zone and reflects the controlled selection", async () =>
     ["/intensities/bottle-wine.svg", "/intensities/dressshirt.svg", "/intensities/cooking-pot.svg"],
     ["/intensities/bottle-liquor.svg", "/intensities/jacket.svg", "/intensities/microwave.svg"]
   ];
+  const minimums = ["1", "100", "1000", "5000"];
 
   function ControlledPicker() {
     const [value, setValue] = useState<IntensityZone>("sharing");
-    const [position, setPosition] = useState<number | null>(null);
-    return <VerticalIntensityPicker value={value} position={position} onChange={(zone, nextPosition) => {
+    const [amount, setAmount] = useState<number | "">(550);
+    return <VerticalIntensityPicker value={value} amount={amount} amountLabel="Suggested Topes amount"
+      onAmountChange={nextAmount => { onAmountChange(nextAmount); setAmount(nextAmount); }}
+      onChange={(zone, nextPosition) => {
       onChange(zone, nextPosition);
       setValue(zone);
-      setPosition(nextPosition);
     }} />;
   }
 
   try {
     await act(async () => { root.render(<ControlledPicker />); });
-    const buttons = Array.from(container.querySelectorAll("button"));
+    const buttons = Array.from(container.querySelectorAll('[role="group"] button'));
+    const rows = zones.map(zone => container.querySelector(`[data-testid="intensity-stage-${zone}"]`)!);
     expect(container.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("intensity.pickerLabel");
     expect(buttons).toHaveLength(4);
     expect(buttons.map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "true", "false", "false"]);
+    expect((container.querySelector('input[type="number"]') as HTMLInputElement).value).toBe("550");
+    expect(container.textContent).toContain("intensity.pickerInstructions");
     for (const [index, button] of buttons.entries()) {
-      expect(button.textContent).toContain(`intensity.${zones[index]}`);
-      expect(button.textContent).toContain(`intensity.duration.${zones[index]}`);
-      expect(Array.from(button.querySelectorAll("svg[data-testid], img[src^='/intensities/']"))
+      expect(rows[index].textContent).toContain(`intensity.${zones[index]}`);
+      expect(rows[index].textContent).toContain(`intensity.examples.${zones[index]}`);
+      expect(rows[index].textContent).toContain(`intensity.duration.${zones[index]}`);
+      expect(rows[index].querySelector('[data-testid="intensity-minimum"]')?.textContent).toBe(minimums[index]);
+      expect(rows[index].textContent).not.toContain("intensity.levelRange");
+      expect(Array.from(rows[index].querySelectorAll("svg[data-testid], img[src^='/intensities/']"))
         .filter(icon => icon.getAttribute("data-testid") !== "CheckCircleIcon" && icon.getAttribute("src") !== "/intensities/clock.svg"))
         .toHaveLength(3);
-      expect(Array.from(button.querySelectorAll('img[src^="/intensities/"]'))
+      expect(Array.from(rows[index].querySelectorAll('img[src^="/intensities/"]'))
         .map(icon => icon.getAttribute("src"))
         .filter(src => src !== "/intensities/clock.svg")).toEqual(expectedAssets[index]);
-      expect(button.querySelector('img[src="/intensities/clock.svg"]')).not.toBeNull();
+      expect(rows[index].querySelector('img[src="/intensities/clock.svg"]')).not.toBeNull();
       const top = 100;
       const height = 80;
       jest.spyOn(button, "getBoundingClientRect").mockReturnValue({
@@ -81,13 +90,26 @@ it("reports the clicked zone and reflects the controlled selection", async () =>
         button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1, clientY: top + height * position }));
       });
       expect(onChange).toHaveBeenLastCalledWith(zones[index], position);
+      expect(onAmountChange).toHaveBeenLastCalledWith(getAmountForIntensityPosition(zones[index], position));
       expect(button.getAttribute("aria-pressed")).toBe("true");
-      expect(button.querySelector('[data-testid="intensity-click-indicator"]')).not.toBeNull();
-      expect(button.querySelector('[data-testid="intensity-click-indicator"]')?.getAttribute("data-position-percent"))
-        .toBe(String(position * 100));
+      expect(rows[index].querySelector('[data-testid="intensity-click-indicator"]')).not.toBeNull();
+      expect(rows[index].querySelector('[data-testid="intensity-click-line-halo"]')).not.toBeNull();
+      expect(rows[index].querySelector('[data-testid="intensity-click-arrowhead-halo"]')).not.toBeNull();
+      expect(rows[index].querySelector('[data-testid="intensity-click-indicator"]')?.getAttribute("data-indicator-color")).toBe("#000");
+      expect(rows[index].querySelector('[data-testid="intensity-click-arrowhead"]')?.getAttribute("data-indicator-color")).toBe("#000");
+      const selectedAmount = getAmountForIntensityPosition(zones[index], position);
+      expect(rows[index].querySelector('[data-testid="intensity-click-indicator"]')?.getAttribute("data-position-percent"))
+        .toBe(String(getIntensityPositionForAmount(zones[index], selectedAmount) * 100));
     }
     expect(onChange).toHaveBeenCalledTimes(4);
     expect(buttons.map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "true"]);
+
+    const amountInput = container.querySelector('input[type="number"]') as HTMLInputElement;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(amountInput, "250");
+    await act(async () => { amountInput.dispatchEvent(new Event("input", { bubbles: true })); });
+    expect(onAmountChange).toHaveBeenLastCalledWith(250);
+    expect(onChange).toHaveBeenLastCalledWith("sharing", getIntensityPositionForAmount("sharing", 250));
+    expect(buttons[1].getAttribute("aria-pressed")).toBe("true");
   } finally {
     act(() => root.unmount());
     container.remove();

@@ -33,7 +33,6 @@
     "loading": "Chargement du formulaire…",
     "titleLabel": "Titre de la ressource",
     "descriptionLabel": "Description",
-    "descriptionHelper": "Optionnel, jusqu’à 8000 caractères.",
     "intensityLabel": "Montant suggéré",
     "intensityHelper": "Choisissez la même échelle d’intensité que pour les besoins.",
     "defaultTokenLabel": "Montant de Topes suggéré",
@@ -51,7 +50,6 @@
     "resourceTypeTitle": "Type de ressource",
     "modalityFlagsTitle": "Options de livraison et d’échange",
     "categoriesLabel": "Catégories",
-    "categoriesHelper": "Choisissez dans la liste fixe des catégories système.",
     "loadingCategories": "Chargement des catégories…",
     "campaignLabel": "Campagne",
     "campaignHelper": "Liez cette ressource à une campagne pour gagner plus de Topes.",
@@ -204,13 +202,21 @@
     "SHARING": "Niveau 2",
     "COMMITMENT": "Niveau 3",
     "RARE_CONTRIBUTION": "Niveau 4",
+    "pickerInstructions": "Cliquez sur l'échelle colorée pour choisir un montant approximatif. Ajustez le nombre ci-dessus pour plus de précision.",
+    "examples": {
+      "leg_up": "Tasse de café · Chaussettes · Ustensile de cuisine",
+      "sharing": "Bière · T-shirt · Mug",
+      "commitment": "Bouteille de vin · Chemise · Casserole",
+      "rare_contribution": "Bouteille d'alcool · Manteau · Micro-ondes"
+    },
+    "scaleClickLabel": "{{level}}, {{min}} à {{max}} Topes. Cliquez sur l'échelle pour choisir un montant.",
     "duration": {
       "leg_up": "+/- 5 minutes",
       "sharing": "+/-30 minutes",
       "commitment": "1 heure et +",
       "rare_contribution": "+/- 1 jour"
     },
-    "rangeHint": "Plage de Topes",
+    "rangeHint": "Fourchette : {{range}} Topes",
     "suggestedAmount": "Montant suggéré"
   },
   "categories": {

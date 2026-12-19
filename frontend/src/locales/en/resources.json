@@ -33,7 +33,6 @@
     "loading": "Loading form…",
     "titleLabel": "Resource title",
     "descriptionLabel": "Description",
-    "descriptionHelper": "Optional, up to 8000 characters.",
     "intensityLabel": "Reference Tope amount",
     "intensityHelper": "Choose the same intensity scale used for needs.",
     "defaultTokenLabel": "Suggested Tope amount",
@@ -51,7 +50,6 @@
     "resourceTypeTitle": "Resource type",
     "modalityFlagsTitle": "Delivery and exchange options",
     "categoriesLabel": "Categories",
-    "categoriesHelper": "Choose from the fixed system-provided category list derived from the legacy product.",
     "loadingCategories": "Loading categories…",
     "campaignLabel": "Campaign",
     "campaignHelper": "Join this resource to a campaign to earn more Topes.",
@@ -208,13 +206,21 @@
     "SHARING": "Level 2",
     "COMMITMENT": "Level 3",
     "RARE_CONTRIBUTION": "Level 4",
+    "pickerInstructions": "Click the colored scale to set an approximate amount. Adjust the number above for precision.",
+    "examples": {
+      "leg_up": "Coffee cup · Socks · Kitchen utensil",
+      "sharing": "Beer · T-shirt · Mug",
+      "commitment": "Wine bottle · Dress shirt · Pan",
+      "rare_contribution": "Liquor bottle · Coat · Microwave"
+    },
+    "scaleClickLabel": "{{level}}, {{min}} to {{max}} Topes. Click the scale to choose an amount.",
     "duration": {
       "leg_up": "about 5 minutes",
       "sharing": "about 30 minutes",
       "commitment": "1 hour +",
       "rare_contribution": "about 1 day"
     },
-    "rangeHint": "Tope range",
+    "rangeHint": "Range: {{range}} Topes",
     "suggestedAmount": "Suggested amount"
   },
   "categories": {

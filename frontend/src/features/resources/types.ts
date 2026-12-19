@@ -55,7 +55,7 @@ export const RESOURCE_INTENSITY_OPTIONS: Array<{
   { value: "leg_up", label: "Leg up", tokenRange: "1–99" },
   { value: "sharing", label: "Sharing", tokenRange: "100–999" },
   { value: "commitment", label: "Commitment", tokenRange: "1000–4999" },
-  { value: "rare_contribution", label: "Rare contribution", tokenRange: "5000+" }
+  { value: "rare_contribution", label: "Rare contribution", tokenRange: "5000–20000" }
 ];
 
 export type PublicResourceCard = {

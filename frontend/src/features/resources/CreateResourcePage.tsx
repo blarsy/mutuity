@@ -19,8 +19,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useRequireAuth } from "../auth/requireAuth";
 import { RichTextEditor } from "../../components/richText/RichTextEditor";
 import { ImageUploadField } from "../../components/ImageUploadField";
-import { getAmountForIntensityPosition, getIntensityPositionForAmount, getIntensityRangeLabel, getIntensityZoneForAmount, VerticalIntensityPicker } from "../../components/VerticalIntensityPicker";
-import { TokenAmount } from "../../components/TokenAmount";
+import { VerticalIntensityPicker } from "../../components/VerticalIntensityPicker";
 import { LocationPicker } from "../../components/LocationPicker";
 import { CategoriesPicker } from "../../components/CategoriesPicker";
 import { getUserFacingGraphQLErrorMessage } from "../../services/graphql/errorMessages";
@@ -324,32 +323,18 @@ export default function CreateResourcePage() {
                   <Stack direction="column" gap={2} style={{ flexBasis: "50%" }}>
                     <VerticalIntensityPicker
                       value={values.intensity}
-                      position={typeof values.defaultTokenAmount === "number"
-                        ? getIntensityPositionForAmount(values.intensity, values.defaultTokenAmount)
-                        : null}
-                      onChange={(zone, position) => {
+                      amount={values.defaultTokenAmount}
+                      amountLabel={t("form.defaultTokenLabel")}
+                      onChange={(zone) => {
                         void setFieldValue("intensity", zone);
-                        void setFieldValue("defaultTokenAmount", getAmountForIntensityPosition(zone, position));
                       }}
-                    />
-                    <TextField
-                      size="small"
-                      type="number"
-                      label={t("form.defaultTokenLabel")}
-                      value={values.defaultTokenAmount}
-                      onChange={event => {
-                        const raw = event.target.value;
-                        const amount = raw === "" ? "" : Number(raw);
+                      onAmountChange={amount => {
                         void setFieldValue("defaultTokenAmount", amount);
-                        if (typeof amount === "number" && amount > 0) {
-                          void setFieldValue("intensity", getIntensityZoneForAmount(amount));
-                        }
                       }}
                       onBlur={() => {
                         void setFieldTouched("intensity", true, true);
                         void setFieldTouched("defaultTokenAmount", true, true);
                       }}
-                      inputProps={{ min: 1, step: 1 }}
                       error={Boolean(
                         (touched.intensity && errors.intensity) ||
                         (touched.defaultTokenAmount && errors.defaultTokenAmount)
@@ -359,19 +344,13 @@ export default function CreateResourcePage() {
                           ? String(errors.intensity)
                           : (touched.defaultTokenAmount && errors.defaultTokenAmount)
                           ? String(errors.defaultTokenAmount)
-                          : `${t("intensity.rangeHint")}: ${getIntensityRangeLabel(values.intensity)}`
+                          : undefined
                       }
                     />
-                    {typeof values.defaultTokenAmount === "number" && Number.isFinite(values.defaultTokenAmount) ? (
-                      <TokenAmount sx={{ alignSelf: "center" }} amount={values.defaultTokenAmount} size={28} />
-                    ) : null}
 
                     <Box>
                       <Typography gutterBottom variant="subtitle1">
                         {t("form.categoriesTitle")}
-                      </Typography>
-                      <Typography color="text.secondary" sx={{ mb: 1 }} variant="body2">
-                        {t("form.categoriesHelper")}
                       </Typography>
                       {loadingCategories ? (
                         <Alert severity="info">{t("form.loadingCategories")}</Alert>
@@ -475,7 +454,6 @@ export default function CreateResourcePage() {
 
                 <RichTextEditor
                   error={Boolean(touched.description && errors.description)}
-                  helperText={touched.description ? errors.description : t("form.descriptionHelper")}
                   label={t("form.descriptionLabel")}
                   minHeight={220}
                   onBlur={() => {

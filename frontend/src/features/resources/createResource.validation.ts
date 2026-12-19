@@ -59,7 +59,7 @@ export function isTokenAmountWithinIntensityRange(
     case "commitment":
       return tokenAmount >= 1000 && tokenAmount <= 4999;
     case "rare_contribution":
-      return tokenAmount >= 5000;
+      return tokenAmount >= 5000 && tokenAmount <= 20000;
     default:
       return false;
   }
@@ -74,7 +74,7 @@ export function getTokenRangeLabel(intensity: ResourceIntensity) {
     case "commitment":
       return "1000–4999";
     case "rare_contribution":
-      return "5000+";
+      return "5000–20000";
     default:
       return "";
   }
@@ -111,6 +111,7 @@ const optionalIntegerField = Yup.number()
   .nullable()
   .integer("Use a whole number")
   .min(1, "Use a positive number")
+  .max(20000, "Use no more than 20000 Topes")
   .optional();
 
 export const createResourceValidationSchema = Yup.object({
