@@ -228,7 +228,6 @@
       "commitment": "1 hour +",
       "rare_contribution": "about 1 day"
     },
-    "rangeHint": "Range: {{range}} Topes",
     "suggestedAmount": "Suggested amount"
   },
   "categories": {

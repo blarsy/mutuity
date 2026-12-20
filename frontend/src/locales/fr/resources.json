@@ -224,7 +224,6 @@
       "commitment": "1 heure et +",
       "rare_contribution": "+/- 1 jour"
     },
-    "rangeHint": "Fourchette : {{range}} Topes",
     "suggestedAmount": "Montant suggéré"
   },
   "categories": {

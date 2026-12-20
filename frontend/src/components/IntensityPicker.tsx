@@ -258,7 +258,7 @@ export function IntensityPicker({
         onChange={(e) => handleTokenInput(e.target.value)}
         onBlur={onBlur}
         error={error}
-        helperText={helperText ?? `${t("intensity.rangeHint")}: ${rangeLabel}`}
+        helperText={helperText}
         inputProps={{ min: ZONE_MIN[zone] }}
       />
       <GradientBar zone={zone} onChange={applyZone} />

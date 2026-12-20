@@ -17,7 +17,8 @@
   - No console errors
   
 - [ ] Log in as need owner, verify:
-  - No CTA button is visible
+  - The edit button opens the editor for this need
+  - No contact or claim button is visible
   - Still shows full need details
   - No console errors
 

@@ -126,7 +126,7 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
         {...(!props.readOnly ? { onChange: (event: React.ChangeEvent<HTMLInputElement>) => handleAmountChange(event.target.value), onBlur: props.onBlur, error: props.error } : {})}
         helperText={readOnly
           ? amount !== "" && (amount < 1 || amount > 20000) ? t(amount < 1 ? "intensity.belowScale" : "intensity.aboveScale") : undefined
-          : props.error && props.helperText ? props.helperText : t("intensity.rangeHint", { range: `${minimum}–${maximum}` })}
+          : props.error && props.helperText ? props.helperText : undefined}
         inputProps={readOnly ? { readOnly: true } : { min: minimum, max: maximum, step: 1 }}
         sx={{ "& .MuiInputBase-input": { fontSize: "1.35rem", fontWeight: 700 } }}
       />}
@@ -265,7 +265,6 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
                   <Typography component="span" sx={{ flexShrink: 0, fontWeight: selected ? 700 : 500, whiteSpace: "nowrap" }}>
                     {t(`intensity.${zone}`)}
                   </Typography>
-                  {readOnly && selected && <Typography component="span" variant="caption">{t("intensity.selectedLevel")}</Typography>}
                   <Typography component="span" variant="caption" color="text.secondary">
                     {t(`intensity.examples.${zone}`)}
                   </Typography>

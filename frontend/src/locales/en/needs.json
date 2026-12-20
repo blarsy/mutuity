@@ -131,6 +131,7 @@
   },
   "detail": {
     "unknownAccount": "Unknown account",
+    "creatorHint": "This is your need. You can edit its details and availability.",
     "noImage": "No image provided",
     "noDescription": "No additional description was provided.",
     "published": "Published",

@@ -237,6 +237,22 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
                 </Stack>
               </Stack>
 
+              {session.authenticated && session.account?.id === need.creatorAccountId ? (
+                <Alert severity="success">
+                  <Stack
+                    alignItems={{ xs: "flex-start", sm: "center" }}
+                    direction={{ xs: "column", sm: "row" }}
+                    justifyContent="space-between"
+                    spacing={1.5}
+                  >
+                    <Typography variant="body2">{t("detail.creatorHint")}</Typography>
+                    <Button component={NextLink} href={`/needs/create?needId=${need.id}`} size="small" variant="contained">
+                      {t("page.editTitle")}
+                    </Button>
+                  </Stack>
+                </Alert>
+              ) : null}
+
               <NeedAvailabilityAlert state={availabilityState} t={t} />
 
               <Card variant="outlined">

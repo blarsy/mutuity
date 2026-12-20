@@ -131,6 +131,7 @@
   },
   "detail": {
     "unknownAccount": "Compte inconnu",
+    "creatorHint": "C'est votre besoin. Vous pouvez modifier ses détails et sa disponibilité.",
     "noImage": "Aucune image fournie",
     "noDescription": "Aucune description supplémentaire n'a été fournie.",
     "published": "Publié",

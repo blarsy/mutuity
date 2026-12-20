@@ -19,7 +19,6 @@
     "rare_contribution": "Level 4",
     "pickerInstructions": "Tap the colored scale to set an approximate amount. Adjust the number above for precision.",
     "scaleTapLabel": "{{level}}, {{min}} to {{max}} Topes. Tap the scale to choose an amount.",
-    "rangeHint": "Range: {{range}} Topes",
     "examples": {
       "leg_up": "Coffee cup · Socks · Kitchen utensil",
       "sharing": "Beer · T-shirt · Mug",
@@ -106,7 +105,6 @@
   "needTokenAmount": "{{amount}} Topes",
   "needTokenAmountLabel": "Tope amount",
   "needTokenAmountRangeError": "Tope amount is outside the allowed range for this intensity.",
-  "needTokenAmountRangeHint": "Level 1: 1-99, Level 2: 100-999, Level 3: 1000-4999, Level 4: 5000+",
   "needToolingRequiredLabel": "Tooling required",
   "needsLoadError": "We could not load needs.",
   "noCampaignLabel": "No campaign",

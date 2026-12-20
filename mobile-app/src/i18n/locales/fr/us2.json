@@ -19,7 +19,6 @@
     "rare_contribution": "Niveau 4",
     "pickerInstructions": "Touchez l'échelle colorée pour choisir un montant approximatif. Ajustez le nombre ci-dessus pour plus de précision.",
     "scaleTapLabel": "{{level}}, {{min}} à {{max}} Topes. Touchez l'échelle pour choisir un montant.",
-    "rangeHint": "Fourchette : {{range}} Topes",
     "examples": {
       "leg_up": "Tasse de café · Chaussettes · Ustensile de cuisine",
       "sharing": "Bière · T-shirt · Mug",
@@ -106,7 +105,6 @@
   "needTokenAmount": "{{amount}} Topes",
   "needTokenAmountLabel": "Montant en Topes",
   "needTokenAmountRangeError": "Le montant en Topes est hors plage pour cette intensite.",
-  "needTokenAmountRangeHint": "Niveau 1 : 1-99, Niveau 2 : 100-999, Niveau 3 : 1000-4999, Niveau 4 : 5000+",
   "needToolingRequiredLabel": "Outillage requis",
   "needsLoadError": "Impossible de charger les besoins.",
   "noCampaignLabel": "Aucune campagne",

@@ -188,7 +188,7 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
           style={styles.amount}
         />
         {!props.readOnly && <HelperText type={props.error ? "error" : "info"} accessibilityLiveRegion="polite">
-          {props.error && props.helperText ? props.helperText : t("intensity.rangeHint", { range: getIntensityRangeLabel(props.value) })}
+          {props.error && props.helperText ? props.helperText : undefined}
         </HelperText>}
         {readOnly && amount !== "" && (amount < 1 || amount > 20000) && (
           <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
@@ -206,7 +206,6 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
               <IntensityStage zone={zone} color={color} index={index} selected={selected} position={selected ? position : null} amount={amount} onSelect={select} readOnly={readOnly} />
               <View style={styles.details}>
                 <Text variant="bodyMedium" style={{ fontWeight: selected ? "700" : "500" }}>{t(`intensity.${zone}`)}</Text>
-                {readOnly && selected && <Text variant="bodySmall">{t("intensity.selectedLevel")}</Text>}
                 <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.icons}>
                   {icons.map((Asset, iconIndex) => typeof Asset === "string"
                     ? <Icon key={iconIndex} source={Asset} size={20} color={theme.colors.onSurface} />
