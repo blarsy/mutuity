@@ -57,6 +57,7 @@ export function getIntensityRangeLabel(zone: IntensityZone): string {
 }
 
 export interface VerticalIntensityPickerProps {
+  readOnly?: false;
   value: IntensityZone;
   amount: number | "";
   amountLabel: string;
@@ -67,7 +68,13 @@ export interface VerticalIntensityPickerProps {
   onBlur?: () => void;
 }
 
-function IntensityStage({ zone, color, index, selected, position, amount, onSelect }: {
+export interface ReadOnlyVerticalIntensityPickerProps {
+  readOnly: true;
+  amount?: number | undefined;
+  amountLabel?: string | undefined;
+}
+
+function IntensityStage({ zone, color, index, selected, position, amount, onSelect, readOnly }: {
   zone: IntensityZone;
   color: string;
   index: number;
@@ -75,6 +82,7 @@ function IntensityStage({ zone, color, index, selected, position, amount, onSele
   position: number | null;
   amount: number | "";
   onSelect: (zone: IntensityZone, position: number) => void;
+  readOnly: boolean;
 }): React.JSX.Element {
   const { t } = useTranslation("us2");
   const theme = useTheme();
@@ -90,6 +98,27 @@ function IntensityStage({ zone, color, index, selected, position, amount, onSele
     onSelect(zone, typeof y === "number" && Number.isFinite(y) ? Math.min(1, Math.max(0, y / height)) : 0.5);
   };
 
+  const drawing = (
+    <Svg pointerEvents="none" width={64} height={height + 20} viewBox={`-8 -10 64 ${height + 20}`} style={styles.scaleDrawing}>
+      <Polygon points={`0,0 ${topWidth},0 ${bottomWidth},${height} 0,${height}`} fill={color} stroke={theme.colors.onSurface} strokeWidth={1} />
+      {position !== null && (
+        <React.Fragment>
+          <Line testID="intensity-click-indicator" x1={8} y1={markerY} x2={markerWidth} y2={markerY} stroke="#fff" strokeWidth={8} />
+          <Line x1={8} y1={markerY} x2={markerWidth} y2={markerY} stroke="#000" strokeWidth={4} />
+          <Polygon points={`-5,${markerY - 10} 13,${markerY} -5,${markerY + 10}`} fill="#fff" />
+          <Polygon testID="intensity-click-arrowhead" points={`-4,${markerY - 6} 8,${markerY} -4,${markerY + 6}`} fill="#000" />
+        </React.Fragment>
+      )}
+    </Svg>
+  );
+  const onLayout = ({ nativeEvent: { layout } }: import("react-native").LayoutChangeEvent): void => {
+    if (layout.height > 0) setHeight(layout.height);
+  };
+
+  if (readOnly) {
+    return <View testID={`intensity-scale-${zone}`} accessible={false} onLayout={onLayout} style={styles.scale}>{drawing}</View>;
+  }
+
   return (
     <Pressable
       testID={`intensity-scale-${zone}`}
@@ -104,77 +133,78 @@ function IntensityStage({ zone, color, index, selected, position, amount, onSele
           onSelect(zone, Math.min(1, Math.max(0, (position ?? 0.5) + (actionName === "increment" ? 0.1 : -0.1))));
         }
       }}
-      onLayout={({ nativeEvent: { layout } }) => { if (layout.height > 0) setHeight(layout.height); }}
+      onLayout={onLayout}
       onPress={handlePress}
       style={({ pressed }) => [styles.scale, pressed && { opacity: 0.75 }]}
     >
-      <Svg pointerEvents="none" width={64} height={height + 20} viewBox={`-8 -10 64 ${height + 20}`} style={styles.scaleDrawing}>
-        <Polygon points={`0,0 ${topWidth},0 ${bottomWidth},${height} 0,${height}`} fill={color} stroke={theme.colors.onSurface} strokeWidth={1} />
-        {position !== null && (
-          <React.Fragment>
-            <Line testID="intensity-click-indicator" x1={8} y1={markerY} x2={markerWidth} y2={markerY} stroke="#fff" strokeWidth={8} />
-            <Line x1={8} y1={markerY} x2={markerWidth} y2={markerY} stroke="#000" strokeWidth={4} />
-            <Polygon points={`-5,${markerY - 10} 13,${markerY} -5,${markerY + 10}`} fill="#fff" />
-            <Polygon testID="intensity-click-arrowhead" points={`-4,${markerY - 6} 8,${markerY} -4,${markerY + 6}`} fill="#000" />
-          </React.Fragment>
-        )}
-      </Svg>
+      {drawing}
     </Pressable>
   );
 }
 
-/** Standalone UX prototype: only tapping the colored scale changes the amount. */
-export function VerticalIntensityPicker({ value, amount, amountLabel, onChange, onAmountChange, error = false, helperText, onBlur }: VerticalIntensityPickerProps): React.JSX.Element {
+/** Editable amount picker or a non-interactive illustration of an optional amount. */
+export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | ReadOnlyVerticalIntensityPickerProps): React.JSX.Element {
   const { t } = useTranslation("us2");
   const theme = useTheme();
-  const position = typeof amount === "number" && Number.isFinite(amount) ? getIntensityPositionForAmount(value, amount) : null;
+  const readOnly = props.readOnly === true;
+  const amount = typeof props.amount === "number" && Number.isFinite(props.amount) ? props.amount : "";
+  const value = readOnly ? (amount === "" ? null : getIntensityZoneForAmount(amount)) : props.value;
+  const position = value !== null && amount !== "" ? getIntensityPositionForAmount(value, amount) : null;
 
   const select = (zone: IntensityZone, nextPosition: number): void => {
-    onChange(zone, nextPosition);
-    onAmountChange(getAmountForIntensityPosition(zone, nextPosition));
+    if (props.readOnly) return;
+    props.onChange(zone, nextPosition);
+    props.onAmountChange(getAmountForIntensityPosition(zone, nextPosition));
   };
 
   const handleAmountChange = (raw: string): void => {
-    if (raw.trim() === "") { onAmountChange(""); return; }
+    if (props.readOnly) return;
+    if (raw.trim() === "") { props.onAmountChange(""); return; }
     const nextAmount = Number(raw);
     if (!Number.isFinite(nextAmount)) return;
-    onAmountChange(nextAmount);
+    props.onAmountChange(nextAmount);
     if (nextAmount > 0) {
       const zone = getIntensityZoneForAmount(nextAmount);
-      onChange(zone, getIntensityPositionForAmount(zone, nextAmount));
+      props.onChange(zone, getIntensityPositionForAmount(zone, nextAmount));
     }
   };
 
   return (
     <View style={styles.container}>
-      <View>
+      {(!readOnly || amount !== "") && <View>
         <TextInput
           testID="intensity-amount"
           mode="outlined"
-          label={amountLabel}
-          accessibilityLabel={amountLabel}
+          label={props.amountLabel ?? t("needTokenAmountLabel")}
+          accessibilityLabel={props.amountLabel ?? t("needTokenAmountLabel")}
           keyboardType="number-pad"
           value={String(amount)}
-          onChangeText={handleAmountChange}
-          {...(onBlur ? { onBlur } : {})}
-          error={error}
+          editable={!readOnly}
+          {...(!props.readOnly ? { onChangeText: handleAmountChange, ...(props.onBlur ? { onBlur: props.onBlur } : {}) } : {})}
+          error={!props.readOnly && (props.error ?? false)}
           dense
           style={styles.amount}
         />
-        <HelperText type={error ? "error" : "info"} accessibilityLiveRegion="polite">
-          {error && helperText ? helperText : t("intensity.rangeHint", { range: getIntensityRangeLabel(value) })}
-        </HelperText>
-      </View>
-      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t("intensity.pickerInstructions")}</Text>
-      <View accessibilityLabel={t("intensity.pickerLabel")}>
+        {!props.readOnly && <HelperText type={props.error ? "error" : "info"} accessibilityLiveRegion="polite">
+          {props.error && props.helperText ? props.helperText : t("intensity.rangeHint", { range: getIntensityRangeLabel(props.value) })}
+        </HelperText>}
+        {readOnly && amount !== "" && (amount < 1 || amount > 20000) && (
+          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+            {t(amount < 1 ? "intensity.belowScale" : "intensity.aboveScale")}
+          </Text>
+        )}
+      </View>}
+      {!readOnly && <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{t("intensity.pickerInstructions")}</Text>}
+      <View accessibilityLabel={t(readOnly ? "intensity.scaleLabel" : "intensity.pickerLabel")}>
         {STAGES.map(({ zone, color, icons }, index) => {
           const selected = value === zone;
           return (
             <View key={zone} testID={`intensity-stage-${zone}`} style={[styles.row, selected && { backgroundColor: theme.colors.surfaceVariant }]}>
               <Text variant="labelSmall" style={[styles.minimum, { color: theme.colors.onSurfaceVariant }]}>{TOKEN_RANGES[zone][0]}</Text>
-              <IntensityStage zone={zone} color={color} index={index} selected={selected} position={selected ? position : null} amount={amount} onSelect={select} />
+              <IntensityStage zone={zone} color={color} index={index} selected={selected} position={selected ? position : null} amount={amount} onSelect={select} readOnly={readOnly} />
               <View style={styles.details}>
                 <Text variant="bodyMedium" style={{ fontWeight: selected ? "700" : "500" }}>{t(`intensity.${zone}`)}</Text>
+                {readOnly && selected && <Text variant="bodySmall">{t("intensity.selectedLevel")}</Text>}
                 <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.icons}>
                   {icons.map((Asset, iconIndex) => typeof Asset === "string"
                     ? <Icon key={iconIndex} source={Asset} size={20} color={theme.colors.onSurface} />

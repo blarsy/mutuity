@@ -186,7 +186,7 @@ export function MyNeedsScreen({
                 </View>
               )}
 
-              <TokenAmount showExplainer={false} amount={need.proposedTokenAmount} />
+              {need.proposedTokenAmount !== null && <TokenAmount showExplainer={false} amount={need.proposedTokenAmount} />}
 
               <Text variant="titleMedium" numberOfLines={2} style={styles.cardTitle}>
                 {need.title}

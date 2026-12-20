@@ -1,4 +1,6 @@
 {
+  "resourceExchangeValueTitle": "Valeur d’échange suggérée",
+  "resourceTokenAmountRangeError": "Saisissez un montant entre 0 et 20 000 Topes.",
   "addressLabel": "Adresse",
   "amountOfTokenLabel": "Montant en Topes",
   "bidCreationSuccessMessage": "Votre offre a été envoyée.",
@@ -426,7 +428,7 @@
   "resourceNotAvailableLabel": "Cette ressource n'est plus disponible.",
   "resourceOptionsLabel": "Options de la ressource",
   "referenceTokenAmountLabel": "Montant suggéré",
-  "resourcePriceEditLabel": "Modifier le prix de la ressource",
+  "resourcePriceEditLabel": "Montant de Topes suggéré",
   "resourceSaveError": "Impossible d'enregistrer cette ressource.",
   "resourceSaved": "Ressource enregistrée.",
   "resourceSearchLabel": "Rechercher des ressources",

@@ -8,9 +8,13 @@ import i18n from "../i18n";
 import { mutuityTheme } from "../theme/theme";
 import { VerticalIntensityPicker, type IntensityZone, type VerticalIntensityPickerProps } from "./VerticalIntensityPicker";
 
+function EditableIntensityPicker(props: VerticalIntensityPickerProps): React.JSX.Element {
+  return <VerticalIntensityPicker {...props} />;
+}
+
 const meta = {
   title: "Components/VerticalIntensityPicker",
-  component: VerticalIntensityPicker,
+  component: EditableIntensityPicker,
   args: {
     value: "sharing",
     amount: 550,
@@ -23,7 +27,7 @@ const meta = {
     onChange: { action: "intensity changed" },
     onAmountChange: { action: "amount changed" }
   }
-} satisfies Meta<typeof VerticalIntensityPicker>;
+} satisfies Meta<typeof EditableIntensityPicker>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -56,7 +56,7 @@ export interface NeedItem {
     latitude?: number;
     longitude?: number;
   } | null;
-  proposedTokenAmount: number;
+  proposedTokenAmount: number | null;
   intensity: NeedIntensity;
   distanceKm: number;
   located: boolean;
@@ -105,7 +105,7 @@ export interface UpsertNeedInput {
   } | null;
   /** Preserve coordinates on an untouched, already locationless need. Update only. */
   preserveLocationCoordinates?: boolean;
-  proposedTokenAmount: number;
+  proposedTokenAmount: number | null;
   objectRequired: boolean;
   competenceRequired: boolean;
   toolingRequired: boolean;
@@ -334,7 +334,7 @@ function normalizeNeed(
 
       return nextLocation;
     })(),
-    proposedTokenAmount: parseTokenAmount(node.proposedTopesAmount),
+    proposedTokenAmount: node.proposedTopesAmount == null ? null : parseTokenAmount(node.proposedTopesAmount),
     intensity: node.intensity ?? NeedIntensity.Sharing,
     distanceKm,
     located,
@@ -446,7 +446,7 @@ export async function fetchSearchNeeds(filters: SearchNeedsFilters): Promise<Nee
         ...(nodeLatitude !== null ? { latitude: nodeLatitude } : {}),
         ...(nodeLongitude !== null ? { longitude: nodeLongitude } : {})
       } : null,
-      proposedTokenAmount: parseTokenAmount(node.proposedTopesAmount),
+      proposedTokenAmount: node.proposedTopesAmount == null ? null : parseTokenAmount(node.proposedTopesAmount),
       intensity: Object.values(NeedIntensity).find((value) => value === node.intensity) ?? NeedIntensity.Sharing,
       distanceKm: located && queryLatitude !== null && queryLongitude !== null
         ? calculateDistanceKm({ latitude: nodeLatitude, longitude: nodeLongitude },
@@ -542,7 +542,7 @@ export async function fetchMyNeeds(creatorAccountId: string): Promise<NeedItem[]
 }
 
 export async function createNeedForAccount(creatorAccountId: string, input: UpsertNeedInput): Promise<NeedItem | null> {
-  const proposedTokenAmount = Math.max(0, Math.round(input.proposedTokenAmount));
+  const proposedTokenAmount = input.proposedTokenAmount === null ? null : Math.max(0, Math.round(input.proposedTokenAmount));
   const imageUrls = await uploadListingImages(input.imageUrls);
   const optionalCreateInput: Partial<CreateNeedInput> = {
     ...(input.description.trim() ? { description: input.description.trim() } : {}),
@@ -561,7 +561,7 @@ export async function createNeedForAccount(creatorAccountId: string, input: Upse
     input: {
       title: input.title.trim(),
       proposedTopesAmount: proposedTokenAmount,
-      intensity: getNeedIntensityForTokenAmount(proposedTokenAmount),
+      intensity: getNeedIntensityForTokenAmount(proposedTokenAmount ?? 0),
       objectRequired: input.objectRequired,
       competenceRequired: input.competenceRequired,
       toolingRequired: input.toolingRequired,
@@ -585,7 +585,7 @@ export async function createNeedForAccount(creatorAccountId: string, input: Upse
 }
 
 export async function updateNeedById(needId: string, input: UpsertNeedInput): Promise<NeedItem | null> {
-  const proposedTokenAmount = Math.max(0, Math.round(input.proposedTokenAmount));
+  const proposedTokenAmount = input.proposedTokenAmount === null ? null : Math.max(0, Math.round(input.proposedTokenAmount));
   const imageUrls = await uploadListingImages(input.imageUrls);
   const locationLabel = input.location?.label?.trim();
   const optionalNeedPatch: Partial<NeedPatch> = {
@@ -612,7 +612,7 @@ export async function updateNeedById(needId: string, input: UpsertNeedInput): Pr
     needPatch: {
       title: input.title.trim(),
       proposedTopesAmount: proposedTokenAmount,
-      intensity: getNeedIntensityForTokenAmount(proposedTokenAmount),
+      intensity: getNeedIntensityForTokenAmount(proposedTokenAmount ?? 0),
       objectRequired: input.objectRequired,
       competenceRequired: input.competenceRequired,
       toolingRequired: input.toolingRequired,

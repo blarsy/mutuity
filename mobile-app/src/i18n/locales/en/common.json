@@ -1,4 +1,6 @@
 {
+  "resourceExchangeValueTitle": "Suggested exchange value",
+  "resourceTokenAmountRangeError": "Enter an amount between 0 and 20,000 Topes.",
   "addressLabel": "Address",
   "amountOfTokenLabel": "Tope amount",
   "bidCreationSuccessMessage": "Your bid has been sent.",
@@ -425,7 +427,7 @@
   "resourceNotAvailableLabel": "This resource is not available anymore.",
   "resourceOptionsLabel": "Resource options",
   "referenceTokenAmountLabel": "Reference Tope amount",
-  "resourcePriceEditLabel": "Edit resource price",
+  "resourcePriceEditLabel": "Suggested Tope amount",
   "resourceSaveError": "We could not save this resource.",
   "resourceSaved": "Resource saved.",
   "resourceSearchLabel": "Search resources",

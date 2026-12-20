@@ -1,6 +1,18 @@
 {
+  "needExchangeValueTitle": "Exchange value offered",
   "intensity": {
+    "clearAmount": "Clear token amount",
+    "setAmount": "Set an amount",
+    "amountSummary": "{{amount}} Topes",
+    "editAmountHint": "Opens the amount editor and intensity guide.",
+    "dialogRangeError": "Enter a whole amount between {{min}} and {{max}} Topes.",
+    "cancel": "Cancel",
+    "apply": "Apply",
     "pickerLabel": "Choose an intensity",
+    "scaleLabel": "Intensity scale",
+    "selectedLevel": "Amount in this level",
+    "belowScale": "This amount is below the scale; the marker shows its lower limit (1 Tope).",
+    "aboveScale": "This amount is above the scale; the marker shows its upper limit (20,000 Topes).",
     "leg_up": "Level 1",
     "sharing": "Level 2",
     "commitment": "Level 3",

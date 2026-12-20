@@ -30,6 +30,16 @@ export const Default: Story = {
   )
 };
 
+export const WithAmount: Story = {
+  args: { amount: 550 },
+  render: args => <Frame><TokenExplainerDialog {...args} /></Frame>
+};
+
+export const AboveScale: Story = {
+  args: { amount: 25000 },
+  render: args => <Frame><TokenExplainerDialog {...args} /></Frame>
+};
+
 export const Hidden: Story = {
   args: {
     visible: false

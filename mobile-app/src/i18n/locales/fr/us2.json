@@ -1,6 +1,18 @@
 {
+  "needExchangeValueTitle": "Valeur d’échange proposée",
   "intensity": {
+    "clearAmount": "Effacer le montant en Topes",
+    "setAmount": "Définir un montant",
+    "amountSummary": "{{amount}} Topes",
+    "editAmountHint": "Ouvre l'éditeur de montant et le guide d'intensité.",
+    "dialogRangeError": "Saisissez un montant entier entre {{min}} et {{max}} Topes.",
+    "cancel": "Annuler",
+    "apply": "Appliquer",
     "pickerLabel": "Choisir une intensité",
+    "scaleLabel": "Échelle d'intensité",
+    "selectedLevel": "Montant dans ce niveau",
+    "belowScale": "Ce montant est inférieur à l'échelle ; le repère indique sa limite basse (1 Tope).",
+    "aboveScale": "Ce montant est supérieur à l'échelle ; le repère indique sa limite haute (20 000 Topes).",
     "leg_up": "Niveau 1",
     "sharing": "Niveau 2",
     "commitment": "Niveau 3",

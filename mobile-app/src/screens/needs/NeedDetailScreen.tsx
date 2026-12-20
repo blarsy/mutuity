@@ -288,7 +288,7 @@ export function NeedDetailScreen({
 
         <View style={styles.hr} />
         <DetailField title={t("needTokenAmountLabel", { ns: "us2", defaultValue: "Tope amount" })}>
-          <TokenAmount amount={resolvedNeed.proposedTokenAmount} size={28} />
+          {resolvedNeed.proposedTokenAmount !== null && <TokenAmount amount={resolvedNeed.proposedTokenAmount} size={28} />}
         </DetailField>
 
         <View style={styles.hr} />

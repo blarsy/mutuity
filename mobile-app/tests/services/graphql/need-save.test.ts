@@ -13,6 +13,12 @@ const input: UpsertNeedInput = {
 };
 
 describe("need save image persistence", () => {
+  it.each(["create", "update"])("serializes a cleared amount as null on %s", async mode => {
+    if (mode === "create") await createNeedForAccount("account", { ...input, proposedTokenAmount: null });
+    else await updateNeedById("need", { ...input, proposedTokenAmount: null });
+    const variables = (apolloClient.mutate as jest.Mock).mock.calls[0][0].variables;
+    expect(variables.input ?? variables.needPatch).toMatchObject({ proposedTopesAmount: null, intensity: "LEG_UP" });
+  });
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(uploadListingImages).mockResolvedValue(["https://example.com/image.jpg"]);

@@ -31,6 +31,13 @@ const campaignUpdate: CampaignUpdateInput = {
 };
 
 describe("cross-client image persistence", () => {
+  it.each(["create", "edit"])("serializes a cleared resource amount as null on %s", async mode => {
+    (apolloClient.mutate as jest.Mock).mockResolvedValue({ data: { updateResourceById: { resource: { id: "", resourceCategoryAssignmentsByResourceId: { nodes: [] } } } } });
+    if (mode === "create") await createResourceForAccount("account", { ...resource, defaultTokenAmount: null });
+    else await updateResourceById("resource", { ...resource, defaultTokenAmount: null });
+    const variables = (apolloClient.mutate as jest.Mock).mock.calls[0][0].variables;
+    expect(variables.input?.resource ?? variables.resourcePatch).toMatchObject({ defaultTokenAmount: null, intensity: "LEG_UP" });
+  });
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(uploadListingImages).mockImplementation(async uris => uris.map(uri => /^https?:\/\//i.test(uri) ? uri : hosted));

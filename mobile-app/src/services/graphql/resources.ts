@@ -115,7 +115,7 @@ export interface MyResourceItem {
   id: string;
   title: string;
   description: string;
-  defaultTokenAmount: number;
+  defaultTokenAmount: number | null;
   imageUrls: string[];
   isActive: boolean;
   isProduct: boolean;
@@ -149,7 +149,7 @@ export interface FetchMyResourcesFilters {
 export interface UpsertResourceInput {
   title: string;
   description: string;
-  defaultTokenAmount: number;
+  defaultTokenAmount: number | null;
   imageUrls: string[];
   expiresAt: string | null;
   isProduct: boolean;
@@ -239,7 +239,7 @@ function toMyResourceItem(resource: Resource): MyResourceItem | null {
     id: String(resource.id),
     title: resource.title,
     description: resource.description ?? "",
-    defaultTokenAmount: typeof resource.defaultTokenAmount === "number" ? resource.defaultTokenAmount : 0,
+    defaultTokenAmount: typeof resource.defaultTokenAmount === "number" ? resource.defaultTokenAmount : null,
     imageUrls: toSafeImageUrls(resource.imageUrls),
     isActive: resource.isActive ?? true,
     isProduct: resource.isProduct ?? true,
@@ -557,7 +557,7 @@ export async function createResourceForAccount(
   creatorAccountId: string,
   input: UpsertResourceInput
 ): Promise<MyResourceItem | null> {
-  const defaultTokenAmount = Math.max(0, Math.round(input.defaultTokenAmount));
+  const defaultTokenAmount = input.defaultTokenAmount === null ? null : Math.max(0, Math.round(input.defaultTokenAmount));
   const imageUrls = await uploadListingImages(input.imageUrls);
   const variables: { input: CreateResourceInput } = {
     input: {
@@ -568,7 +568,7 @@ export async function createResourceForAccount(
         defaultTokenAmount,
         imageUrls,
         ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),
-        intensity: getResourceIntensityForTokenAmount(defaultTokenAmount),
+        intensity: getResourceIntensityForTokenAmount(defaultTokenAmount ?? 0),
         isProduct: input.isProduct,
         isService: input.isService,
         canBeTakenAway: input.canBeTakenAway,
@@ -601,7 +601,7 @@ export async function createResourceForAccount(
 }
 
 export async function updateResourceById(resourceId: string, input: UpsertResourceInput): Promise<MyResourceItem | null> {
-  const defaultTokenAmount = Math.max(0, Math.round(input.defaultTokenAmount));
+  const defaultTokenAmount = input.defaultTokenAmount === null ? null : Math.max(0, Math.round(input.defaultTokenAmount));
   const imageUrls = await uploadListingImages(input.imageUrls);
   const variables: { id: string; resourcePatch: ResourcePatch } = {
     id: resourceId,
@@ -611,7 +611,7 @@ export async function updateResourceById(resourceId: string, input: UpsertResour
       defaultTokenAmount,
       imageUrls,
       expiresAt: input.expiresAt,
-      intensity: getResourceIntensityForTokenAmount(defaultTokenAmount),
+      intensity: getResourceIntensityForTokenAmount(defaultTokenAmount ?? 0),
       isProduct: input.isProduct,
       isService: input.isService,
       canBeTakenAway: input.canBeTakenAway,

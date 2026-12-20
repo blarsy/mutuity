@@ -56,6 +56,7 @@ export function TokenAmount({
       <TokenExplainerDialog
         visible={explainerVisible}
         onClose={() => setExplainerVisible(false)}
+        amount={safeAmount}
         testID="token-amount-explainer-dialog"
       />
     </View>

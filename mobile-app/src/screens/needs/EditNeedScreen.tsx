@@ -10,7 +10,6 @@ import {
   FormTextInput,
   PickerDialog,
   PicturesField,
-  PriceSetter,
   PrimaryButton,
   ProximityLocationEditor,
   type ProximityLocationValue,
@@ -31,6 +30,7 @@ import { useTokenBalance } from "../../services/realtime/useTokenBalance";
 import { TokenBalanceInfo } from "../../components/contribution/TokenBalanceInfo";
 import { CampaignListingFeedback, useCampaignListingRules } from "../campaigns/CampaignListingFeedback";
 import { RichTextField } from "../../components/RichTextField";
+import { IntensityAmountField } from "../../components/IntensityAmountField";
 
 export interface EditNeedScreenProps {
   creatorAccountId: string | null;
@@ -80,7 +80,7 @@ export function EditNeedScreen({
   const [description, setDescription] = useState(initialNeed?.description ?? "");
   const [imageUrls, setImageUrls] = useState<string[]>(initialNeed?.imageUrls ?? []);
   const [location, setLocation] = useState<ProximityLocationValue | null>(initialNeed?.location ?? null);
-  const [tokenAmount, setTokenAmount] = useState(initialNeed?.proposedTokenAmount ?? 0);
+  const [tokenAmount, setTokenAmount] = useState<number | "">(initialNeed?.proposedTokenAmount ?? "");
   const [objectRequired, setObjectRequired] = useState(initialNeed?.objectRequired ?? true);
   const [competenceRequired, setCompetenceRequired] = useState(initialNeed?.competenceRequired ?? false);
   const [toolingRequired, setToolingRequired] = useState(initialNeed?.toolingRequired ?? false);
@@ -136,7 +136,7 @@ export function EditNeedScreen({
 
   const withRequiredMark = (label: string): string => `${label} *`;
 
-  const parsedTokenAmount = useMemo(() => Math.max(0, Math.round(tokenAmount)), [tokenAmount]);
+  const parsedTokenAmount = useMemo(() => Math.round(Number(tokenAmount)), [tokenAmount]);
 
   useEffect(() => {
     if (injectedCampaigns !== undefined) {
@@ -156,8 +156,8 @@ export function EditNeedScreen({
   }, [requiredPeopleCountText]);
 
   const isTokenAmountInRange = useMemo(() => {
-    return parsedTokenAmount >= 1;
-  }, [parsedTokenAmount]);
+    return tokenAmount === "" || (Number.isFinite(parsedTokenAmount) && parsedTokenAmount >= 1 && parsedTokenAmount <= 20000);
+  }, [tokenAmount, parsedTokenAmount]);
 
   const validationError = useMemo(() => {
     if (title.trim().length === 0) {
@@ -241,7 +241,7 @@ export function EditNeedScreen({
           ...(!initialNeed.location && !locationWasManuallyChanged.current
             ? { preserveLocationCoordinates: true }
             : {}),
-          proposedTokenAmount: parsedTokenAmount,
+          proposedTokenAmount: tokenAmount === "" ? null : parsedTokenAmount,
           objectRequired,
           competenceRequired,
           toolingRequired,
@@ -261,7 +261,7 @@ export function EditNeedScreen({
           description,
           imageUrls,
           location: location?.label?.trim() ? location : null,
-          proposedTokenAmount: parsedTokenAmount,
+          proposedTokenAmount: tokenAmount === "" ? null : parsedTokenAmount,
           objectRequired,
           competenceRequired,
           toolingRequired,
@@ -333,11 +333,17 @@ export function EditNeedScreen({
         <ProximityLocationEditor value={location} onChange={handleLocationChange} />
 
         <View testID="need-token-amount-group">
-          <PriceSetter
-            label={t("needTokenAmountLabel", { ns: "us2", defaultValue: "Tope amount" })}
-            accessibilityLabel={t("needTokenAmountLabel", { ns: "us2", defaultValue: "Tope amount" })}
-            value={tokenAmount}
-            onChange={setTokenAmount}
+          <FormFieldLabel>
+            {t("needExchangeValueTitle", { ns: "us2", defaultValue: "Exchange value offered" })}
+          </FormFieldLabel>
+          <IntensityAmountField
+            allowEmpty
+            amountLabel={t("needTokenAmountLabel", { ns: "us2", defaultValue: "Tope amount" })}
+            amount={tokenAmount}
+            onAmountChange={setTokenAmount}
+            disabled={saving}
+            error={hasAttemptedSubmit && !isTokenAmountInRange}
+            helperText={t("needTokenAmountRangeError", { ns: "us2", defaultValue: "Tope amount is outside the allowed range for this intensity." })}
           />
           <TokenBalanceInfo
             balance={tokenBalance !== undefined ? tokenBalance : balanceState.balance}

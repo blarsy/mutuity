@@ -124,6 +124,7 @@ describe("EditNeedScreen", () => {
     expect(useTokenBalance).toHaveBeenLastCalledWith("account", true);
     expect(screen.getByTestId("need-token-balance")).toHaveTextContent("Available balance: 5");
     const amountGroup = within(screen.getByTestId("need-token-amount-group"));
+    expect(amountGroup.getByText("Exchange value offered")).toBeTruthy();
     expect(amountGroup.getByLabelText("Tope amount")).toBeTruthy();
     expect(amountGroup.getByTestId("need-token-balance")).toBeTruthy();
     jest.mocked(useTokenBalance).mockReturnValue({ balance: 3115, loading: false, error: null, refresh: jest.fn() });
@@ -250,7 +251,9 @@ describe("EditNeedScreen", () => {
         campaigns={[]} onBack={jest.fn()} onSaved={onSaved} />, { wrapper: PaperProvider });
       expect(screen.getByText("Location *")).toBeTruthy();
       fireEvent.changeText(screen.getByLabelText("Title"), "New need");
-      fireEvent.changeText(screen.getByLabelText("Tope amount"), "25");
+      fireEvent.press(screen.getByLabelText("Tope amount"));
+      fireEvent.changeText(screen.getByTestId("intensity-amount"), "25");
+      fireEvent.press(screen.getByRole("button", { name: "intensity.apply" }));
       fireEvent.changeText(screen.getByLabelText("Location"), "   ");
       fireEvent.press(screen.getByRole("button", { name: "Save need" }));
       expect(screen.getAllByText("Location is required.").length).toBeGreaterThan(0);
@@ -334,11 +337,15 @@ describe("EditNeedScreen", () => {
       return { screen, onSaved };
     }
 
-    it.each([1, 5, 9, 10, 99, 100])("saves a need with %i tokens", async tokenAmount => {
+    it.each([1, 5, 9, 10, 99, 100, 999, 1000, 4999, 5000, 20000])("saves a need with %i tokens", async tokenAmount => {
       const { screen, onSaved } = renderForm();
       // Amounts above the available balance (5) remain valid in both create/edit.
       expect(screen.getByTestId("need-token-balance")).toHaveTextContent("Available balance: 5");
-      fireEvent.changeText(screen.getByLabelText("Tope amount"), String(tokenAmount));
+      fireEvent.press(screen.getByLabelText("Tope amount"));
+      fireEvent.changeText(screen.getByTestId("intensity-amount"), String(tokenAmount));
+      fireEvent.press(screen.getByRole("button", { name: "intensity.apply" }));
+      expect(screen.queryByTestId("intensity-amount-dialog")).toBeNull();
+      expect(within(screen.getByTestId("intensity-amount-field")).getByText("intensity.amountSummary")).toBeTruthy();
       fireEvent.press(screen.getByRole("button", { name: "Save need" }));
 
       await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
@@ -368,10 +375,10 @@ describe("EditNeedScreen", () => {
           { wrapper: PaperProvider }
         );
 
-        fireEvent(screen.getByTestId("price-info"), "layout", {
-          nativeEvent: { layout: { width: 300 } }
-        });
-        expect(screen.getByLabelText("Tope amount").props.value).toBe("15000");
+        fireEvent.press(screen.getByLabelText("Tope amount"));
+        expect(screen.getByTestId("intensity-scale-rare_contribution")).toHaveAccessibilityState({ selected: true });
+        expect(screen.getByTestId("intensity-amount")).toHaveProp("value", "15000");
+        fireEvent.press(screen.getByRole("button", { name: "intensity.cancel" }));
 
         fireEvent.press(screen.getByRole("button", { name: "Save need" }));
         await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
@@ -382,13 +389,94 @@ describe("EditNeedScreen", () => {
       });
     }
 
-    it("rejects zero tokens", () => {
+    it("saves the amount selected on the vertical scale and keeps precise edits synchronized", async () => {
       const { screen, onSaved } = renderForm();
-      fireEvent.changeText(screen.getByLabelText("Tope amount"), "0");
+      fireEvent.press(screen.getByLabelText("Tope amount"));
+      const scale = screen.getByTestId("intensity-scale-commitment");
+      fireEvent(scale, "layout", { nativeEvent: { layout: { height: 120, width: 64 } } });
+      fireEvent.press(scale, { nativeEvent: { locationY: 30 } });
+      expect(screen.getByTestId("intensity-amount")).toHaveProp("value", "2000");
+      expect(scale).toHaveAccessibilityState({ selected: true });
+      fireEvent.changeText(screen.getByTestId("intensity-amount"), "5000");
+      expect(screen.getByTestId("intensity-scale-rare_contribution")).toHaveAccessibilityState({ selected: true });
+      fireEvent.press(screen.getByRole("button", { name: "intensity.apply" }));
       fireEvent.press(screen.getByRole("button", { name: "Save need" }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+      expect(mode === "edit" ? updateNeedById : createNeedForAccount).toHaveBeenCalledWith(
+        mode === "edit" ? initialNeed.id : accountId, expect.objectContaining({ proposedTokenAmount: 5000 })
+      );
+    });
 
-      expect(screen.getAllByText("Tope amount is outside the allowed range for this intensity.").length)
-        .toBeGreaterThan(0);
+    it("saves an empty amount as null after applying an empty draft", async () => {
+      const { screen, onSaved } = renderForm();
+      fireEvent.press(screen.getByLabelText("Tope amount"));
+      fireEvent.changeText(screen.getByTestId("intensity-amount"), "");
+      fireEvent.press(screen.getByRole("button", { name: "intensity.apply" }));
+      expect(screen.queryByTestId("intensity-amount-dialog")).toBeNull();
+      expect(screen.getByTestId("intensity-clear-amount")).toBeDisabled();
+      fireEvent.press(screen.getByRole("button", { name: "Save need" }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+      expect(mode === "edit" ? updateNeedById : createNeedForAccount).toHaveBeenCalledWith(
+        mode === "edit" ? initialNeed.id : accountId, expect.objectContaining({ proposedTokenAmount: null })
+      );
+    });
+
+    it("clears the committed amount without opening the dialog and saves null", async () => {
+      const { screen, onSaved } = renderForm();
+      if (mode === "create") {
+        fireEvent.press(screen.getByLabelText("Tope amount"));
+        fireEvent.changeText(screen.getByTestId("intensity-amount"), "25");
+        fireEvent.press(screen.getByRole("button", { name: "intensity.apply" }));
+      }
+      expect(screen.getByTestId("intensity-clear-amount")).toBeEnabled();
+      fireEvent.press(screen.getByTestId("intensity-clear-amount"));
+      expect(screen.queryByTestId("intensity-amount-dialog")).toBeNull();
+      expect(within(screen.getByTestId("intensity-amount-field")).getByText("intensity.setAmount")).toBeTruthy();
+      expect(screen.getByTestId("intensity-clear-amount")).toBeDisabled();
+      fireEvent.press(screen.getByRole("button", { name: "Save need" }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+      expect(mode === "edit" ? updateNeedById : createNeedForAccount).toHaveBeenCalledWith(
+        mode === "edit" ? initialNeed.id : accountId, expect.objectContaining({ proposedTokenAmount: null })
+      );
+      expect(screen.queryByTestId("intensity-amount-dialog")).toBeNull();
+    });
+
+    it.each(["0", "20001"])("rejects invalid token amount %s", amount => {
+      const { screen, onSaved } = renderForm();
+      const summary = within(screen.getByTestId("intensity-amount-field")).getByText(
+        mode === "edit" ? "intensity.amountSummary" : "intensity.setAmount"
+      );
+      fireEvent.press(screen.getByLabelText("Tope amount"));
+      fireEvent.changeText(screen.getByTestId("intensity-amount"), amount);
+      fireEvent.press(screen.getByRole("button", { name: "intensity.apply" }));
+
+      expect(screen.getByTestId("intensity-amount-dialog")).toBeTruthy();
+      expect(screen.getByText("intensity.dialogRangeError")).toBeTruthy();
+      expect(summary).toHaveTextContent(mode === "edit" ? "intensity.amountSummary" : "intensity.setAmount");
+      expect(createNeedForAccount).not.toHaveBeenCalled();
+      expect(updateNeedById).not.toHaveBeenCalled();
+      expect(onSaved).not.toHaveBeenCalled();
+      fireEvent.press(screen.getByRole("button", { name: "intensity.cancel" }));
+      fireEvent.press(screen.getByLabelText("Tope amount"));
+      expect(screen.getByTestId("intensity-amount")).toHaveProp("value", mode === "edit" ? "25" : "");
+    });
+
+    it.each(["cancel", "requestClose"] as const)("discards amount drafts on %s without changing the parent", closeAction => {
+      const { screen, onSaved } = renderForm();
+      fireEvent.press(screen.getByLabelText("Tope amount"));
+      fireEvent.changeText(screen.getByTestId("intensity-amount"), "5000");
+      if (closeAction === "cancel") {
+        fireEvent.press(screen.getByRole("button", { name: "intensity.cancel" }));
+      } else {
+        fireEvent(screen.getByTestId("intensity-amount-dialog"), "requestClose");
+      }
+      expect(screen.queryByTestId("intensity-amount-dialog")).toBeNull();
+      expect(within(screen.getByTestId("intensity-amount-field")).getByText(
+        mode === "edit" ? "intensity.amountSummary" : "intensity.setAmount"
+      )).toBeTruthy();
+      fireEvent.press(screen.getByLabelText("Tope amount"));
+      expect(screen.getByTestId("intensity-amount")).toHaveProp("value", mode === "edit" ? "25" : "");
+      expect(screen.queryByText("intensity.dialogRangeError")).toBeNull();
       expect(createNeedForAccount).not.toHaveBeenCalled();
       expect(updateNeedById).not.toHaveBeenCalled();
       expect(onSaved).not.toHaveBeenCalled();

@@ -10,7 +10,6 @@ import {
   FormTextInput,
   PickerDialog,
   PicturesField,
-  PriceSetter,
   PrimaryButton,
   ProximityLocationEditor,
   type ProximityLocationValue,
@@ -32,6 +31,7 @@ import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
 import { CampaignListingFeedback, useCampaignListingRules } from "../campaigns/CampaignListingFeedback";
 import { RichTextField } from "../../components/RichTextField";
+import { IntensityAmountField } from "../../components/IntensityAmountField";
 
 export interface EditResourceScreenProps {
   creatorAccountId: string | null;
@@ -59,7 +59,7 @@ export function EditResourceScreen({
   const scrollViewRef = useRef<ScrollView>(null);
 
   const [title, setTitle] = useState(initialResource?.title ?? "");
-  const [tokenAmount, setTokenAmount] = useState(initialResource?.defaultTokenAmount ?? 0);
+  const [tokenAmount, setTokenAmount] = useState<number | "">(initialResource?.defaultTokenAmount ?? "");
   const [imageUrls, setImageUrls] = useState<string[]>(initialResource?.imageUrls ?? []);
   const [description, setDescription] = useState(initialResource?.description ?? "");
   const [categories, setCategories] = useState<ResourceCategoryItem[]>(injectedCategories ?? []);
@@ -128,7 +128,10 @@ export function EditResourceScreen({
     setLocation(nextLocation);
   };
 
-  const parsedTokenAmount = useMemo(() => Math.max(0, Math.round(tokenAmount)), [tokenAmount]);
+  const parsedTokenAmount = useMemo(() => Math.round(Number(tokenAmount)), [tokenAmount]);
+  // Keep the existing optional/zero resource amount while bounding the new scale's upper range.
+  const isTokenAmountInRange = Number.isFinite(parsedTokenAmount) && parsedTokenAmount >= 0 && parsedTokenAmount <= 20000;
+  const tokenAmountError = t("resourceTokenAmountRangeError", { defaultValue: "Enter an amount between 0 and 20,000 Topes." });
   const categoryItems = useMemo(
     () =>
       categories.map((category) => ({
@@ -177,6 +180,10 @@ export function EditResourceScreen({
   const validationErrors = useMemo(() => {
     const errors: string[] = [];
 
+    if (!isTokenAmountInRange) {
+      errors.push(tokenAmountError);
+    }
+
     if (title.trim().length === 0) {
       errors.push(t("fieldRequired", { defaultValue: "Title is required." }));
     }
@@ -202,7 +209,7 @@ export function EditResourceScreen({
     }
 
     return errors;
-  }, [exchangeOptions.canBeExchanged, exchangeOptions.canBeGifted, location?.label, natureOptions.isProduct, natureOptions.isService, selectedCategoryCodes.length, t, transportOptions.canBeDelivered, transportOptions.canBeTakenAway]);
+  }, [isTokenAmountInRange, tokenAmountError, exchangeOptions.canBeExchanged, exchangeOptions.canBeGifted, location?.label, natureOptions.isProduct, natureOptions.isService, selectedCategoryCodes.length, t, transportOptions.canBeDelivered, transportOptions.canBeTakenAway]);
 
   const handleSave = async (resubmit = false): Promise<void> => {
     setHasAttemptedSubmit(true);
@@ -228,7 +235,7 @@ export function EditResourceScreen({
         await updateResourceById(initialResource.id, {
           title,
           description,
-          defaultTokenAmount: parsedTokenAmount,
+          defaultTokenAmount: tokenAmount === "" ? null : parsedTokenAmount,
           imageUrls,
           expiresAt: expiresAt?.toISOString() ?? null,
           isProduct: natureOptions.isProduct,
@@ -248,7 +255,7 @@ export function EditResourceScreen({
         await createResourceForAccount(creatorAccountId, {
           title,
           description,
-          defaultTokenAmount: parsedTokenAmount,
+          defaultTokenAmount: tokenAmount === "" ? null : parsedTokenAmount,
           imageUrls,
           expiresAt: expiresAt?.toISOString() ?? null,
           isProduct: natureOptions.isProduct,
@@ -392,11 +399,18 @@ export function EditResourceScreen({
 
         <Divider style={styles.divider} />
 
-        <PriceSetter
-          label={t("resourcePriceEditLabel", { defaultValue: "Tope amount" })}
-          accessibilityLabel={t("resourcePriceEditLabel", { defaultValue: "Tope amount" })}
-          value={tokenAmount}
-          onChange={setTokenAmount}
+        <FormFieldLabel>
+          {t("resourceExchangeValueTitle", { defaultValue: "Suggested exchange value" })}
+        </FormFieldLabel>
+        <IntensityAmountField
+          amountLabel={t("resourcePriceEditLabel", { defaultValue: "Tope amount" })}
+          amount={tokenAmount}
+          onAmountChange={setTokenAmount}
+          allowEmpty
+          minimum={0}
+          disabled={saving}
+          error={hasAttemptedSubmit && !isTokenAmountInRange}
+          helperText={tokenAmountError}
         />
 
         <DateTimePickerField

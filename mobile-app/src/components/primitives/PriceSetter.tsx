@@ -132,6 +132,7 @@ export function PriceSetter({
       <TokenExplainerDialog
         visible={explainerVisible}
         onClose={() => setExplainerVisible(false)}
+        amount={value ?? undefined}
         testID="token-amount-explainer-dialog"
       />
     </View>

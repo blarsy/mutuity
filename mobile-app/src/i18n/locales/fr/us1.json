@@ -67,6 +67,9 @@
   "socialUnavailable": "La connexion sociale n'est pas encore disponible sur mobile.",
   "topesGuide": {
     "title": "Guide des Topes",
+    "introduction": "Les Topes expriment une appréciation, pas un prix fixe. Leur valeur est subjective : choisissez un montant qui vous semble juste pour l'échange.",
+    "examplesDisclaimer": "Les exemples et les durées sont des illustrations, pas des valeurs fixes.",
+    "campaignInvitation": "Envie de gagner des Topes plus rapidement ? Explorez les campagnes et contribuez aux projets qui vous tiennent à cœur.",
     "stepLabel": "Etape {{current}} sur {{total}}",
     "closeButton": "Fermer",
     "previousButton": "Precedent",

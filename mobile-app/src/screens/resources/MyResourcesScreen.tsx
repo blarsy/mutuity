@@ -203,7 +203,7 @@ export function MyResourcesScreen({
                 </View>
               )}
 
-              <TokenAmount showExplainer={false} amount={resource.defaultTokenAmount} />
+              {resource.defaultTokenAmount !== null && <TokenAmount showExplainer={false} amount={resource.defaultTokenAmount} />}
 
               <Text variant="titleMedium" numberOfLines={2} style={styles.cardTitle}>
                 {resource.title}
