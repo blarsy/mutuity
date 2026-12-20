@@ -6,7 +6,12 @@ import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-han
 
 import { MyResourcesScreen } from "../../src/screens/resources/MyResourcesScreen";
 import { EdgeSwipeBack } from "../../src/components/primitives/EdgeSwipeBack";
-import type { MyResourceItem } from "../../src/services/graphql/resources";
+import { deleteResourceById, type MyResourceItem } from "../../src/services/graphql/resources";
+
+jest.mock("../../src/services/graphql/resources", () => ({
+  ...jest.requireActual("../../src/services/graphql/resources"),
+  deleteResourceById: jest.fn()
+}));
 
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -40,6 +45,22 @@ const sampleResources: MyResourceItem[] = [
 const renderWithPaper = (ui: React.ReactElement) => render(ui, { wrapper: PaperProvider });
 
 describe("MyResourcesScreen", () => {
+  it("reports a failed delete and keeps the resource available", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("private server response");
+    jest.mocked(deleteResourceById).mockRejectedValueOnce(error);
+    const screen = renderWithPaper(
+      <MyResourcesScreen creatorAccountId="owner" onAddResource={jest.fn()} onEditResource={jest.fn()} injectedResources={sampleResources} />
+    );
+    fireEvent.press(screen.getByLabelText("Delete Resource"), { stopPropagation: jest.fn() });
+    const dialog = await screen.findByText("Delete resource?");
+    expect(dialog).toBeTruthy();
+    fireEvent.press(screen.getByText("Delete Resource"));
+    await waitFor(() => expect(consoleError).toHaveBeenCalledWith("[mobile:error]", "resource-delete-failed", error));
+    expect(screen.getByText("We could not delete this resource.")).toBeTruthy();
+    expect(screen.getByText("Community bike repair stand")).toBeTruthy();
+    consoleError.mockRestore();
+  });
   it("keeps the section open while its delete dialog is visible", async () => {
     const onBack = jest.fn();
     const screen = renderWithPaper(

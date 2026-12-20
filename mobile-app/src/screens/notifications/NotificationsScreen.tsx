@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
@@ -149,7 +150,8 @@ export function NotificationsScreen({
       if (result) await result;
       confirm();
     };
-    void perform().catch(() => {
+    void perform().catch((error: unknown) => {
+      logUserActionError("notification-read-failed", error);
       if (scope.current !== currentScope) return;
       setLocallyReadIds((previous) => {
         const next = new Set(previous);

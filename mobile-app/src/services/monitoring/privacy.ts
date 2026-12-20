@@ -2,9 +2,21 @@ import type { ErrorEvent, Event, TransactionEvent, StackFrame } from "@sentry/re
 
 const routes = new Set(["Explore", "MyHub", "Campaigns", "Chat", "Notifications"]);
 const errorTypes = new Set(["Error", "TypeError", "ReferenceError", "SyntaxError", "RangeError", "URIError", "EvalError"]);
+export const userActionErrorCodes = [
+  "need-create-failed", "need-update-failed", "need-delete-failed", "need-claim-failed",
+  "resource-create-failed", "resource-update-failed", "resource-delete-failed", "resource-bid-failed",
+  "campaign-create-failed", "campaign-update-failed", "campaign-entry-approve-failed", "campaign-entry-reject-failed",
+  "campaign-need-triage-failed", "campaign-resource-triage-failed", "bid-action-failed", "claim-action-failed",
+  "chat-send-failed", "chat-open-failed", "notification-read-failed", "preferences-save-failed",
+  "profile-save-failed", "account-email-change-failed", "account-password-change-failed", "account-delete-failed",
+  "support-report-failed", "token-gift-failed", "account-register-failed", "password-reset-request-failed",
+  "secure-storage-write-failed"
+] as const;
+export type UserActionErrorCode = typeof userActionErrorCodes[number];
 const logCodes = new Set([
   "auth-clear-token-failed", "auth-persist-token-failed", "graphql-error",
-  "graphql-realtime-error", "graphql-realtime-listener-error", "account-realtime-refresh-failed"
+  "graphql-realtime-error", "graphql-realtime-listener-error", "account-realtime-refresh-failed",
+  ...userActionErrorCodes
 ]);
 
 export function safeLogCode(message: string): string {
@@ -40,7 +52,10 @@ export function sanitizeErrorEvent(event: ErrorEvent): ErrorEvent {
         handled: value.mechanism.handled !== false
       } } : {})
     })) } } : {}),
-    ...(event.tags?.mobile_error_code ? { tags: { mobile_error_code: safeLogCode(String(event.tags.mobile_error_code)) } } : {})
+    ...(event.tags?.mobile_error_code ? {
+      tags: { mobile_error_code: safeLogCode(String(event.tags.mobile_error_code)) },
+      fingerprint: ["{{ default }}", safeLogCode(String(event.tags.mobile_error_code))]
+    } : {})
   };
 }
 

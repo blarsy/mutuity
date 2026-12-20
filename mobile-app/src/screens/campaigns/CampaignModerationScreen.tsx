@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { Chip, Divider, Icon, PaperProvider, Text, useTheme } from "react-native-paper";
@@ -152,7 +153,8 @@ export function CampaignModerationScreen({
       await triageCampaignNeed(campaign.id, item.needId, action, item.submissionId, note);
       setRejection(null);
       await loadTriage();
-    } catch {
+    } catch (error) {
+      logUserActionError("campaign-need-triage-failed", error);
       setNeedActionError(true);
     } finally {
       setBusyKey(null);
@@ -167,7 +169,8 @@ export function CampaignModerationScreen({
       await triageCampaignResource(campaign.id, item.resourceId, action, item.submissionId, note);
       setRejection(null);
       await loadTriage();
-    } catch {
+    } catch (error) {
+      logUserActionError("campaign-resource-triage-failed", error);
       setResourceActionError(true);
     } finally {
       setBusyKey(null);

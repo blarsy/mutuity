@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Snackbar, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
@@ -239,7 +240,8 @@ export function MyPreferencesScreen({ accountId = null, preferences, onBack, onB
                   setPersistedStateByCategory(stateByCategory);
                   setFeedback(t("preferencesSaved", { defaultValue: "Preferences saved." }));
                 })
-                .catch(() => {
+                .catch((error: unknown) => {
+                  logUserActionError("preferences-save-failed", error);
                   setErrorMessage(t("preferencesSaveError", { defaultValue: "We could not save your preferences." }));
                 });
               return;

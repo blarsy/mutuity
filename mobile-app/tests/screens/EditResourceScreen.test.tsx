@@ -87,6 +87,20 @@ describe.each(["create", "edit"] as const)("%s resource vertical intensity", mod
     return { screen, onSaved };
   }
 
+  it("reports save failures and restores the save button", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("private image URI");
+    jest.mocked(mode === "edit" ? updateResourceById : createResourceForAccount)
+      .mockRejectedValueOnce(error);
+    const { screen, onSaved } = await renderForm();
+    fireEvent.press(screen.getByRole("button", { name: "Save resource" }));
+    await waitFor(() => expect(consoleError).toHaveBeenCalledWith("[mobile:error]", `resource-${mode === "edit" ? "update" : "create"}-failed`, error));
+    expect(screen.getByText("Something went wrong")).toBeTruthy();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save resource" })).toBeEnabled();
+    consoleError.mockRestore();
+  });
+
   it("saves scale selections and derives the selected zone from precise input", async () => {
     const { screen, onSaved } = await renderForm();
     fireEvent.press(screen.getByLabelText("Tope amount"));

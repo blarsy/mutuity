@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Chip, Divider, Icon, IconButton, Snackbar, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
@@ -271,7 +272,8 @@ export function EditResourceScreen({
       }
 
       onSaved();
-    } catch {
+    } catch (error) {
+      logUserActionError(initialResource?.id ? "resource-update-failed" : "resource-create-failed", error);
       setSnackbarMessage(t("resourceSaveError", { defaultValue: "Something went wrong" }));
     } finally {
       setSaving(false);

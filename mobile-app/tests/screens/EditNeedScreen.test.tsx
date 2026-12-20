@@ -63,6 +63,30 @@ describe("EditNeedScreen", () => {
     jest.mocked(useTokenBalance).mockReturnValue({ balance: 5, loading: false, error: null, refresh: jest.fn() });
   });
 
+  it.each(["create", "edit"] as const)("reports a failed %s without losing the error message", async (mode) => {
+    const error = new Error("private image URI");
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const onSaved = jest.fn();
+    const initialNeed: NeedItem = {
+      id: "need-1", title: "Help", description: "", location: { label: "Tournai" },
+      proposedTokenAmount: 25, intensity: NeedIntensity.LegUp, distanceKm: 0, located: true,
+      createdAt: null, creatorAccountId: "owner", claimCount: 0, isClaimedByCurrentAccount: false
+    };
+    jest.mocked(mode === "edit" ? updateNeedById : createNeedForAccount).mockRejectedValueOnce(error);
+    const screen = render(<EditNeedScreen creatorAccountId="owner" initialNeed={mode === "edit" ? initialNeed : null}
+      campaigns={[]} onBack={jest.fn()} onSaved={onSaved} />, { wrapper: PaperProvider });
+    if (mode === "create") {
+      fireEvent.changeText(screen.getByLabelText("Title"), "Help");
+      fireEvent.changeText(screen.getByLabelText("Location"), "Tournai");
+    }
+    fireEvent.press(screen.getByRole("button", { name: "Save need" }));
+    await waitFor(() => expect(consoleError).toHaveBeenCalledWith("[mobile:error]", `need-${mode === "edit" ? "update" : "create"}-failed`, error));
+    expect(screen.getByText("We could not save this need.")).toBeTruthy();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save need" })).toBeEnabled();
+    consoleError.mockRestore();
+  });
+
   describe("listing application feedback", () => {
     function renderListing(status: CampaignListingRelation["status"], elapsedHours = 1) {
       const campaignRelation: CampaignListingRelation = {

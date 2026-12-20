@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { StyleSheet } from "react-native";
 import { Text } from "react-native-paper";
 import { AppButton as Button } from "../../components/primitives/AppButton";
@@ -134,6 +135,7 @@ export function RegisterScreen({ onSubmit, initialValues, socialContext, onSwitc
               }
               await onSubmit({ fullName: fullName.trim(), email: normalizedEmail, password, confirmPassword }, socialContext);
             } catch (error) {
+              logUserActionError("account-register-failed", error);
               setSubmitError(error instanceof Error ? error.message : t("authFailedMessage", { ns: "us1" }));
             } finally {
               setSubmitting(false);

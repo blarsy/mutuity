@@ -41,6 +41,8 @@ describe("mobile monitoring privacy boundary", () => {
   it("allows only static logger codes, not user-provided messages or custom error names", () => {
     expect(safeLogCode(secret)).toBe("mobile-error");
     expect(safeLogCode("auth-persist-token-failed")).toBe("auth-persist-token-failed");
+    expect(sanitizeErrorEvent({ type: undefined, tags: { mobile_error_code: secret }, fingerprint: [secret] }).fingerprint)
+      .toEqual(["{{ default }}", "mobile-error"]);
     expect(sanitizeErrorEvent({ type: undefined, exception: { values: [{ type: secret, value: secret }] } })
       .exception?.values?.[0]?.type).toBe("Error");
   });

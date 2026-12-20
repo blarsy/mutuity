@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import {
   ActivityIndicator,
   Dimensions,
@@ -291,7 +292,8 @@ export function ResourceDetailScreen({
         closeBidDialog();
         setBidSuccessVisible(true);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        logUserActionError("resource-bid-failed", error);
         setBidErrorMessage(t("bidSubmitErrorLabel", { defaultValue: "We could not send your bid." }));
       })
       .finally(() => {

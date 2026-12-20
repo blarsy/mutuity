@@ -84,20 +84,23 @@ export function registerMonitoringNavigation(ref: unknown): void {
   navigation?.registerNavigationContainer(ref);
 }
 
-const capturedErrors = new WeakSet<Error>();
+const capturedErrors = new WeakMap<Error, Set<string>>();
 
 export function captureAppError(message: string, details?: unknown): void {
   if (!initialized) return;
   // Never send the original error: Apollo/native errors can contain requests, variables and chat text.
+  const code = safeLogCode(message);
   if (details instanceof Error) {
-    if (capturedErrors.has(details)) return;
-    capturedErrors.add(details);
+    const codes = capturedErrors.get(details) ?? new Set<string>();
+    if (codes.has(code)) return;
+    codes.add(code);
+    capturedErrors.set(details, codes);
   }
   const error = new Error("[Redacted error message]");
   if (details instanceof Error && details.stack) {
     error.stack = `Error: [Redacted error message]\n${details.stack.split("\n").slice(1).join("\n")}`;
   }
-  Sentry.captureException(error, { tags: { mobile_error_code: safeLogCode(message) } });
+  Sentry.captureException(error, { tags: { mobile_error_code: code }, fingerprint: ["{{ default }}", code] });
 }
 
 export function wrapMonitoredApp<T extends ComponentType<any>>(App: T): T {

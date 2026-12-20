@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { Chip, Icon, Snackbar, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
@@ -240,7 +241,8 @@ export function CampaignDetailScreen({
 
       setSnackbarMessage(t("campaignSavedSuccess", { ns: "us3", defaultValue: "Campaign saved." }));
       onSaved?.();
-    } catch {
+    } catch (error) {
+      logUserActionError(isNew ? "campaign-create-failed" : "campaign-update-failed", error);
       setSnackbarMessage(
         t("campaignSaveError", { ns: "us3", defaultValue: "We could not save this campaign." })
       );
@@ -258,7 +260,8 @@ export function CampaignDetailScreen({
 
     try {
       await onApprovePendingEntry(entryId);
-    } catch {
+    } catch (error) {
+      logUserActionError("campaign-entry-approve-failed", error);
       setSnackbarMessage(
         t("campaignEntryApproveError", { ns: "us3", defaultValue: "Could not approve entry." })
       );
@@ -276,7 +279,8 @@ export function CampaignDetailScreen({
 
     try {
       await onRejectPendingEntry(entryId);
-    } catch {
+    } catch (error) {
+      logUserActionError("campaign-entry-reject-failed", error);
       setSnackbarMessage(
         t("campaignEntryRejectError", { ns: "us3", defaultValue: "Could not reject entry." })
       );

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, Snackbar, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
@@ -275,7 +276,8 @@ export function EditNeedScreen({
       }
 
       onSaved();
-    } catch {
+    } catch (error) {
+      logUserActionError(initialNeed?.id ? "need-update-failed" : "need-create-failed", error);
       setSnackbarMessage(
         t("needSaveError", {
           ns: "us2",

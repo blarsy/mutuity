@@ -1,4 +1,5 @@
 import * as SecureStore from "expo-secure-store";
+import { logUserActionError } from "../monitoring/logger";
 
 const TOKEN_STORAGE_KEY = "mutuity.auth.token";
 const ACCOUNT_ID_STORAGE_KEY = "mutuity.auth.accountId";
@@ -9,12 +10,13 @@ let fallbackToken: string | null = null;
 let fallbackAccountId: string | null = null;
 let fallbackLanguage: string | null = null;
 
-function withTimeout<T>(promise: Promise<T>, fallbackValue: T): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, fallbackValue: T, isWrite = false): Promise<T> {
   return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
       if (!settled) {
         settled = true;
+        if (isWrite) logUserActionError("secure-storage-write-failed", new Error("Secure storage write timed out"));
         resolve(fallbackValue);
       }
     }, SECURE_STORE_TIMEOUT_MS);
@@ -27,20 +29,22 @@ function withTimeout<T>(promise: Promise<T>, fallbackValue: T): Promise<T> {
           resolve(value);
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!settled) {
           settled = true;
           clearTimeout(timer);
+          if (isWrite) logUserActionError("secure-storage-write-failed", error);
           resolve(fallbackValue);
         }
       });
   });
 }
 
-async function canUseSecureStore(): Promise<boolean> {
+async function canUseSecureStore(isWrite = false): Promise<boolean> {
   try {
     return await SecureStore.isAvailableAsync();
-  } catch {
+  } catch (error) {
+    if (isWrite) logUserActionError("secure-storage-write-failed", error);
     return false;
   }
 }
@@ -57,8 +61,8 @@ export async function getPersistedToken(): Promise<string | null> {
 export async function setPersistedToken(token: string): Promise<void> {
   fallbackToken = token;
 
-  if (await canUseSecureStore()) {
-    await withTimeout(SecureStore.setItemAsync(TOKEN_STORAGE_KEY, token), undefined);
+  if (await canUseSecureStore(true)) {
+    await withTimeout(SecureStore.setItemAsync(TOKEN_STORAGE_KEY, token), undefined, true);
     return;
   }
 }
@@ -75,13 +79,13 @@ export async function getPersistedAccountId(): Promise<string | null> {
 export async function setPersistedAccountId(accountId: string | null): Promise<void> {
   fallbackAccountId = accountId;
 
-  if (await canUseSecureStore()) {
+  if (await canUseSecureStore(true)) {
     if (accountId) {
-      await withTimeout(SecureStore.setItemAsync(ACCOUNT_ID_STORAGE_KEY, accountId), undefined);
+      await withTimeout(SecureStore.setItemAsync(ACCOUNT_ID_STORAGE_KEY, accountId), undefined, true);
       return;
     }
 
-    await withTimeout(SecureStore.deleteItemAsync(ACCOUNT_ID_STORAGE_KEY), undefined);
+    await withTimeout(SecureStore.deleteItemAsync(ACCOUNT_ID_STORAGE_KEY), undefined, true);
   }
 }
 
@@ -89,9 +93,9 @@ export async function clearPersistedToken(): Promise<void> {
   fallbackToken = null;
   fallbackAccountId = null;
 
-  if (await canUseSecureStore()) {
-    await withTimeout(SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY), undefined);
-    await withTimeout(SecureStore.deleteItemAsync(ACCOUNT_ID_STORAGE_KEY), undefined);
+  if (await canUseSecureStore(true)) {
+    await withTimeout(SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY), undefined, true);
+    await withTimeout(SecureStore.deleteItemAsync(ACCOUNT_ID_STORAGE_KEY), undefined, true);
     return;
   }
 }
@@ -108,8 +112,8 @@ export async function getPersistedLanguage(): Promise<string | null> {
 export async function setPersistedLanguage(language: string): Promise<void> {
   fallbackLanguage = language;
 
-  if (await canUseSecureStore()) {
-    await withTimeout(SecureStore.setItemAsync(LANGUAGE_STORAGE_KEY, language), undefined);
+  if (await canUseSecureStore(true)) {
+    await withTimeout(SecureStore.setItemAsync(LANGUAGE_STORAGE_KEY, language), undefined, true);
     return;
   }
 }

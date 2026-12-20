@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Snackbar, Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
@@ -49,7 +50,8 @@ export function SupportScreen({ appVersion, buildNumber, onBack }: SupportScreen
       setFeedback(t("supportReportSent", { defaultValue: "Report sent. Thank you!" }));
       setSummary("");
       setDescription("");
-    } catch {
+    } catch (error) {
+      logUserActionError("support-report-failed", error);
       setFeedback(t("supportReportError", { defaultValue: "We could not send your report. Please try again." }));
     } finally {
       sendingRef.current = false;

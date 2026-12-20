@@ -99,6 +99,53 @@ describe("mobile monitoring lifecycle", () => {
     expect((captured as Error).message).toBe("[Redacted error message]");
     expect((captured as Error).stack).not.toContain("PRIVATE_CHAT");
     expect(captured).not.toHaveProperty("variables");
-    expect(context).toEqual({ tags: { mobile_error_code: "graphql-error" } });
+    expect(context).toEqual({ tags: { mobile_error_code: "graphql-error" }, fingerprint: ["{{ default }}", "graphql-error"] });
+  });
+
+  it("reports action codes without exposing exception details in the console or Sentry", () => {
+    monitoring.initializeMonitoring();
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const error = Object.assign(new Error("PRIVATE_MESSAGE"), { variables: { password: "PRIVATE_PASSWORD" } });
+    logger.logUserActionError("resource-create-failed", error);
+    expect(consoleError).toHaveBeenCalledWith("[mobile:error]", "resource-create-failed");
+    const [captured, context] = jest.mocked(Sentry.captureException).mock.calls[0]!;
+    expect((captured as Error).message).toBe("[Redacted error message]");
+    expect((captured as Error).stack).not.toContain("PRIVATE_MESSAGE");
+    expect(captured).not.toHaveProperty("variables");
+    expect(context).toEqual({ tags: { mobile_error_code: "resource-create-failed" }, fingerprint: ["{{ default }}", "resource-create-failed"] });
+  });
+
+  it("includes the original error in local development console output without sending it to Sentry", () => {
+    Object.defineProperty(global, "__DEV__", { value: true, configurable: true });
+    Constants.expoConfig!.extra!.appSettings = { targetEnv: "local" };
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("local upload failed");
+    logger.logUserActionError("need-update-failed", error);
+    expect(consoleError).toHaveBeenCalledWith("[mobile:error]", "need-update-failed", error);
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [false, "local"], [true, "test"], [true, "review"], [true, "prod"], [true, undefined]
+  ])("hides original errors when development is %s and target is %s", (development, targetEnv) => {
+    Object.defineProperty(global, "__DEV__", { value: development, configurable: true });
+    Constants.expoConfig!.extra!.appSettings = targetEnv ? { targetEnv } : undefined;
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    logger.logUserActionError("need-update-failed", new Error("PRIVATE"));
+    expect(consoleError).toHaveBeenCalledWith("[mobile:error]", "need-update-failed");
+    expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  it("retains action context when Apollo already reported the same error", () => {
+    monitoring.initializeMonitoring();
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("private");
+    logger.logAppEvent({ level: "error", message: "graphql-error", details: error });
+    logger.logUserActionError("need-update-failed", error);
+    logger.logUserActionError("need-update-failed", error);
+    expect(Sentry.captureException).toHaveBeenCalledTimes(2);
+    expect(jest.mocked(Sentry.captureException).mock.calls[1]![1]).toEqual({
+      tags: { mobile_error_code: "need-update-failed" }, fingerprint: ["{{ default }}", "need-update-failed"]
+    });
   });
 });

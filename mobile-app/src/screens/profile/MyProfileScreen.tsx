@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Checkbox, Icon, IconButton, Snackbar, Text, useTheme } from "react-native-paper";
 
@@ -24,6 +25,14 @@ import { deleteMyAccount, fetchCurrentAccountEmail, fetchMyProfile, requestAccou
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
 import { NeedIntensity } from "../../services/graphql/generated";
+
+function invokeUserAction<T>(action: () => T | PromiseLike<T>): Promise<T> {
+  try {
+    return Promise.resolve(action());
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
 
 export interface PublicProfileLink {
   type: "website" | "facebook" | "instagram" | "x";
@@ -293,7 +302,7 @@ export function MyProfileScreen({
     setEmailChangeError(null);
     setEmailChangeSubmitting(true);
 
-    const request = onRequestEmailChange ? onRequestEmailChange(trimmedDraft) : requestAccountEmailChange(trimmedDraft);
+    const request = invokeUserAction(() => onRequestEmailChange ? onRequestEmailChange(trimmedDraft) : requestAccountEmailChange(trimmedDraft));
 
     void Promise.resolve(request)
       .then(() => {
@@ -306,7 +315,8 @@ export function MyProfileScreen({
           })
         );
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        logUserActionError("account-email-change-failed", error);
         setEmailChangeError(t("emailChangeError", { defaultValue: "We could not start this email change. Please try again." }));
       })
       .finally(() => {
@@ -323,7 +333,7 @@ export function MyProfileScreen({
     }
 
     if (onSaveProfile) {
-      void Promise.resolve(onSaveProfile({
+      void invokeUserAction(() => onSaveProfile({
         displayName: displayName.trim(),
         location,
         bio: bio.trim(),
@@ -333,7 +343,10 @@ export function MyProfileScreen({
       }))
         .then(() => changeLanguage(preferredLanguage))
         .then(() => setFeedback(t("profileSaved", { lng: preferredLanguage, defaultValue: "Profile saved." })))
-        .catch(() => setFeedback(t("profileSaveError", { defaultValue: "We could not save your profile changes." })));
+        .catch((error: unknown) => {
+          logUserActionError("profile-save-failed", error);
+          setFeedback(t("profileSaveError", { defaultValue: "We could not save your profile changes." }));
+        });
       return;
     }
 
@@ -357,7 +370,8 @@ export function MyProfileScreen({
         await refreshSession();
         setFeedback(t("profileSaved", { lng: language, defaultValue: "Profile saved." }));
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        logUserActionError("profile-save-failed", error);
         setRemoteError("save");
       })
       .finally(() => {
@@ -369,7 +383,7 @@ export function MyProfileScreen({
     setDeleting(true);
     setDeleteErrorMessage(null);
 
-    const request = onDeleteAccount ? Promise.resolve(onDeleteAccount()) : deleteMyAccount();
+    const request = invokeUserAction(() => onDeleteAccount ? onDeleteAccount() : deleteMyAccount());
 
     void request
       .then(async () => {
@@ -380,7 +394,8 @@ export function MyProfileScreen({
           await signOut();
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        logUserActionError("account-delete-failed", error);
         setDeleteErrorMessage(t("deleteAccountError", { defaultValue: "We could not delete your account. Please try again." }));
       })
       .finally(() => {
@@ -446,9 +461,9 @@ export function MyProfileScreen({
     }
 
     setChangePasswordSubmitting(true);
-    const request = onChangePassword
-      ? Promise.resolve(onChangePassword({ currentPassword: currentPasswordDraft, newPassword: newPasswordDraft }))
-      : changeAccountPassword({ currentPassword: currentPasswordDraft, newPassword: newPasswordDraft });
+    const request = invokeUserAction(() => onChangePassword
+      ? onChangePassword({ currentPassword: currentPasswordDraft, newPassword: newPasswordDraft })
+      : changeAccountPassword({ currentPassword: currentPasswordDraft, newPassword: newPasswordDraft }));
 
     void request
       .then(() => {
@@ -456,6 +471,7 @@ export function MyProfileScreen({
         setFeedback(t("changePasswordSuccess", { defaultValue: "Password changed successfully." }));
       })
       .catch((err: unknown) => {
+        logUserActionError("account-password-change-failed", err);
         const fallbackMsg = t("changePasswordError", {
           defaultValue: "We could not change your password. Please verify your current password and try again."
         });

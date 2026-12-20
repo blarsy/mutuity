@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { IconButton, Text } from "react-native-paper";
 
@@ -109,7 +110,8 @@ export function MyClaimsScreen({
       try {
         await action(claim);
         await loadClaims();
-      } catch {
+      } catch (error) {
+        logUserActionError("claim-action-failed", error);
         setActionErrorMessage(t("myClaimsActionError", { ns: "us2", defaultValue: "We could not complete this action." }));
       } finally {
         setPendingActionClaimId(null);
@@ -262,7 +264,8 @@ export function MyClaimsScreen({
                       }
                       setOpeningChatClaimId(claim.id);
                       setActionErrorMessage(null);
-                      void Promise.resolve().then(() => onOpenChat(claim)).catch(() => {
+                      void Promise.resolve().then(() => onOpenChat(claim)).catch((error: unknown) => {
+                        logUserActionError("chat-open-failed", error);
                         setActionErrorMessage(t("chatOpenError", { ns: "common", defaultValue: "We could not open this conversation." }));
                       }).finally(() => setOpeningChatClaimId(null));
                     }}

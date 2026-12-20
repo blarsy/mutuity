@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import {
   ActivityIndicator,
   Dimensions,
@@ -162,7 +163,8 @@ export function NeedDetailScreen({
         setClaimDialogVisible(false);
         setClaimSuccessVisible(true);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        logUserActionError("need-claim-failed", error);
         setClaimErrorMessage(t("claimNeedError", { ns: "us2", defaultValue: "We could not claim this need." }));
       })
       .finally(() => {

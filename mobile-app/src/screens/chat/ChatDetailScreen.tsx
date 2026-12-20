@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import {
   Image,
   type NativeScrollEvent,
@@ -255,14 +256,14 @@ export function ChatDetailScreen({
     setPendingImageUri(null);
     setRemoteSending(true);
 
-    const sendPromise = onSendMessage
-      ? Promise.resolve(onSendMessage(messageBody, pendingImageUri))
+    const sendPromise = Promise.resolve().then<ChatMessageItem | void>(() => onSendMessage
+      ? onSendMessage(messageBody, pendingImageUri)
       : (conversationKind === "need" ? sendClaimMessage : sendResourceMessage)(
           conversationId!,
           currentAccountId,
           messageBody,
           pendingImageUri
-        );
+        ));
 
     void sendPromise
       .then((sentMessage) => {
@@ -270,7 +271,8 @@ export function ChatDetailScreen({
           setRemoteMessages((previous) => previous.map((message) => (message.id === optimisticId ? sentMessage : message)));
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        logUserActionError("chat-send-failed", error);
         setRemoteMessages((previous) => previous.filter((message) => message.id !== optimisticId));
         setRemoteErrorMessage(t("chatSendError", { defaultValue: "We could not send your message." }));
       })

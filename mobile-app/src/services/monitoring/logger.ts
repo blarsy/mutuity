@@ -1,9 +1,22 @@
+import Constants from "expo-constants";
 import { captureAppError } from "./sentry";
+import { safeLogCode, type UserActionErrorCode } from "./privacy";
 
 export interface AppLogEntry {
   level: "debug" | "info" | "warn" | "error";
   message: string;
   details?: unknown;
+}
+
+/** Raw errors are available only in local development and may contain sensitive data. */
+export function logUserActionError(code: UserActionErrorCode, error: unknown): void {
+  const safeCode = safeLogCode(code);
+  captureAppError(safeCode, error);
+  if (__DEV__ && Constants.expoConfig?.extra?.appSettings?.targetEnv === "local") {
+    console.error("[mobile:error]", safeCode, error);
+  } else {
+    console.error("[mobile:error]", safeCode);
+  }
 }
 
 export function logAppEvent(entry: AppLogEntry): void {

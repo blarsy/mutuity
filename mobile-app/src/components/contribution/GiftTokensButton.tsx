@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { IconButton, Text } from "react-native-paper";
 
@@ -65,6 +66,7 @@ export function GiftTokensDialog({ recipientAccountId, recipientDisplayName, onC
       await giftTokens(recipientAccountId, parsedAmount, message);
       setSent(true);
     } catch (error) {
+      logUserActionError("token-gift-failed", error);
       setErrorMessage(getGiftErrorMessage(error, t("giftForm.error"), t("giftForm.signInRequired")));
     } finally {
       inFlight.current = false;

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { StyleSheet, View } from "react-native";
 import { Icon, Portal, Snackbar, Text } from "react-native-paper";
 
@@ -65,7 +66,8 @@ export function ForgotPasswordScreen({ initialEmail = "", onSubmit, onSwitchToSi
               await onSubmit({ email: email.trim() });
               setSubmitted(true);
               setFeedback("success");
-            } catch {
+            } catch (error) {
+              logUserActionError("password-reset-request-failed", error);
               setFeedback("error");
             } finally {
               setSubmitting(false);

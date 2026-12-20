@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, IconButton, Text } from "react-native-paper";
 
@@ -99,7 +100,8 @@ export function MyResourcesScreen({
 
       setResources((previous) => previous.filter((resource) => resource.id !== pendingDeleteResource.id));
       setPendingDeleteResource(null);
-    } catch {
+    } catch (error) {
+      logUserActionError("resource-delete-failed", error);
       setDeleteErrorMessage(t("deleteResourceError", { defaultValue: "We could not delete this resource." }));
     } finally {
       setDeleting(false);

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, IconButton, Text } from "react-native-paper";
 
@@ -100,7 +101,8 @@ export function MyNeedsScreen({
 
       setNeeds((previous) => previous.filter((need) => need.id !== pendingDeleteNeed.id));
       setPendingDeleteNeed(null);
-    } catch {
+    } catch (error) {
+      logUserActionError("need-delete-failed", error);
       setDeleteErrorMessage(t("deleteNeedError", { ns: "us2", defaultValue: "We could not delete this need." }));
     } finally {
       setDeleting(false);

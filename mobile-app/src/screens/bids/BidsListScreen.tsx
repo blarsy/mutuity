@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { logUserActionError } from "../../services/monitoring/logger";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, IconButton, Text } from "react-native-paper";
 
@@ -217,7 +218,8 @@ export function BidsListScreen({
     try {
       await action(bid);
       await loadBids();
-    } catch {
+    } catch (error) {
+      logUserActionError("bid-action-failed", error);
       setActionErrorMessage(t("myBidsActionError", { defaultValue: "We could not complete this action." }));
     } finally {
       setPendingActionBidId(null);
@@ -335,7 +337,8 @@ export function BidsListScreen({
                         }
                         setOpeningChatBidId(bid.id);
                         setActionErrorMessage(null);
-                        void Promise.resolve().then(() => onOpenChat(bid)).catch(() => {
+                        void Promise.resolve().then(() => onOpenChat(bid)).catch((error: unknown) => {
+                          logUserActionError("chat-open-failed", error);
                           setActionErrorMessage(t("chatOpenError", { defaultValue: "We could not open this conversation." }));
                         }).finally(() => setOpeningChatBidId(null));
                       }}
