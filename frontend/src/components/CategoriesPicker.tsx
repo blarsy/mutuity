@@ -151,13 +151,17 @@ export function CategoriesPicker({
             }
           />
         ))}
-        {!searchTrigger ? <Chip
-          label={selectedOptions.length === 0 ? t("categories.addButton") : "…"}
-          color="primary"
-          size="small"
-          variant="outlined"
-          onClick={() => setDialogOpen(true)}
-        /> : null}
+        {!searchTrigger ? (
+          <Button
+            type="button"
+            variant="outlined"
+            color="primary"
+            aria-haspopup="dialog"
+            onClick={() => setDialogOpen(true)}
+          >
+            {selectedOptions.length === 0 ? t("categories.addButton") : "…"}
+          </Button>
+        ) : null}
       </Stack>
 
       <CategoriesDialogModal

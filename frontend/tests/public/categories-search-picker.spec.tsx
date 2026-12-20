@@ -5,6 +5,33 @@ import { CategoriesPicker } from "../../src/components/CategoriesPicker";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
+it("styles the add-category trigger like the campaign picker button", async () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(
+        <CategoriesPicker
+          options={[]}
+          selected={[]}
+          localizedLabel={option => option.label}
+          onChange={() => {}}
+        />
+      );
+    });
+    const trigger = container.querySelector('button[aria-haspopup="dialog"]') as HTMLButtonElement;
+    expect(trigger.textContent).toBe("categories.addButton");
+    expect(trigger.className).toContain("MuiButton-outlinedPrimary");
+    expect(trigger.className).toContain("MuiButton-sizeMedium");
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;
+  }
+});
+
 it("uses a full-width search button and keeps selected categories removable", async () => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
