@@ -59,10 +59,10 @@ export function getIntensityRangeLabel(zone: IntensityZone): string {
 export interface VerticalIntensityPickerProps {
   readOnly?: false;
   value: IntensityZone;
-  amount: number | "";
+  amount: number | string;
   amountLabel: string;
   onChange: (zone: IntensityZone, position: number) => void;
-  onAmountChange: (amount: number | "") => void;
+  onAmountChange: (amount: number | string) => void;
   error?: boolean;
   helperText?: string;
   onBlur?: () => void;
@@ -147,7 +147,9 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
   const { t } = useTranslation("us2");
   const theme = useTheme();
   const readOnly = props.readOnly === true;
-  const amount = typeof props.amount === "number" && Number.isFinite(props.amount) ? props.amount : "";
+  const amountText = props.amount === undefined ? "" : String(props.amount);
+  const parsedAmount = amountText === "" ? NaN : Number(amountText);
+  const amount = Number.isFinite(parsedAmount) ? parsedAmount : "";
   const value = readOnly ? (amount === "" ? null : getIntensityZoneForAmount(amount)) : props.value;
   const position = value !== null && amount !== "" ? getIntensityPositionForAmount(value, amount) : null;
 
@@ -159,10 +161,10 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
 
   const handleAmountChange = (raw: string): void => {
     if (props.readOnly) return;
-    if (raw.trim() === "") { props.onAmountChange(""); return; }
+    props.onAmountChange(raw);
+    if (!/^\d+$/.test(raw)) return;
     const nextAmount = Number(raw);
     if (!Number.isFinite(nextAmount)) return;
-    props.onAmountChange(nextAmount);
     if (nextAmount > 0) {
       const zone = getIntensityZoneForAmount(nextAmount);
       props.onChange(zone, getIntensityPositionForAmount(zone, nextAmount));
@@ -178,7 +180,7 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
           label={props.amountLabel ?? t("needTokenAmountLabel")}
           accessibilityLabel={props.amountLabel ?? t("needTokenAmountLabel")}
           keyboardType="number-pad"
-          value={String(amount)}
+          value={amountText}
           editable={!readOnly}
           {...(!props.readOnly ? { onChangeText: handleAmountChange, ...(props.onBlur ? { onBlur: props.onBlur } : {}) } : {})}
           error={!props.readOnly && (props.error ?? false)}

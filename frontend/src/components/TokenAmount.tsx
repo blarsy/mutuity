@@ -10,13 +10,15 @@ export interface TokenAmountProps {
   size?: number;
   textColor?: string;
   showExplainer?: boolean;
+  /** Omit the amount from the guide when it is a balance rather than an exchange. */
+  showExplainerAmount?: boolean;
   explainerAccessibilityLabel?: string;
   /** Balances can be negative; listing prices follow the mobile nonnegative display. */
   signed?: boolean;
   sx?: SxProps<Theme>;
 }
 
-export function TokenAmount({ amount, size = 36, textColor = "text.primary", showExplainer = true,
+export function TokenAmount({ amount, size = 36, textColor = "text.primary", showExplainer = true, showExplainerAmount = true,
   explainerAccessibilityLabel, signed = false, sx = [] }: TokenAmountProps) {
   const { t } = useTranslation("contribution");
   const [explainerOpen, setExplainerOpen] = useState(false);
@@ -43,7 +45,7 @@ export function TokenAmount({ amount, size = 36, textColor = "text.primary", sho
       ) : null}
       {explainerOpen ? (
         <Box component="span" onClick={event => event.stopPropagation()}>
-          <TokenExplainerDialog visible onClose={() => setExplainerOpen(false)} />
+          <TokenExplainerDialog visible onClose={() => setExplainerOpen(false)} amount={showExplainerAmount ? safeAmount : undefined} />
         </Box>
       ) : null}
     </Box>

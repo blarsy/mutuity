@@ -317,7 +317,7 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
                     <Stack spacing={0.5} gap={2} direction={{ xs: 'column', sm:'row' }}>
                       <Stack flexBasis={hasCompleteLocation ? "50%" : "100%"}>
                         <DetailSection label={t("form.intensityLabel")}>
-                          <IntensityDisplay intensity={need.intensity} tokenAmount={need.proposedTopesAmount} />
+                          <IntensityDisplay compact intensity={need.intensity} tokenAmount={need.proposedTopesAmount} />
                         </DetailSection>
 
                         <DetailSection label={t("form.needNatureLabel")}>

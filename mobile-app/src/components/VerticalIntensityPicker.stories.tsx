@@ -36,7 +36,7 @@ function InteractivePicker(args: VerticalIntensityPickerProps): React.JSX.Elemen
   const theme = useTheme();
   const { t } = useTranslation("us2");
   const [value, setValue] = useState<IntensityZone>(args.value);
-  const [amount, setAmount] = useState<number | "">(args.amount);
+  const [amount, setAmount] = useState<number | string>(args.amount);
   useEffect(() => { setValue(args.value); setAmount(args.amount); }, [args.value, args.amount]);
 
   return (

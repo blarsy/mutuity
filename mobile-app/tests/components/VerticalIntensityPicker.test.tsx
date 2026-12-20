@@ -85,15 +85,15 @@ describe("VerticalIntensityPicker", () => {
     const view = setup();
     const input = view.getByTestId("intensity-amount");
     fireEvent.changeText(input, "5000");
-    expect(view.props.onAmountChange).toHaveBeenLastCalledWith(5000);
+    expect(view.props.onAmountChange).toHaveBeenLastCalledWith("5000");
     expect(view.props.onChange).toHaveBeenLastCalledWith("rare_contribution", 0);
     fireEvent.changeText(input, "25000");
-    expect(view.props.onAmountChange).toHaveBeenLastCalledWith(25000);
+    expect(view.props.onAmountChange).toHaveBeenLastCalledWith("25000");
     expect(view.props.onChange).toHaveBeenLastCalledWith("rare_contribution", 1);
     fireEvent.changeText(input, "");
     expect(view.props.onAmountChange).toHaveBeenLastCalledWith("");
     fireEvent.changeText(input, "not a number");
-    expect(view.props.onAmountChange).toHaveBeenLastCalledWith("");
+    expect(view.props.onAmountChange).toHaveBeenLastCalledWith("not a number");
   });
 
   it("shows no marker for an empty amount and forwards blur and validation", () => {
@@ -107,7 +107,7 @@ describe("VerticalIntensityPicker", () => {
 
   it("keeps the amount and marker synchronized in a controlled host", () => {
     function Host() {
-      const [amount, setAmount] = useState<number | "">(50);
+      const [amount, setAmount] = useState<number | string>(50);
       const [value, setValue] = useState<VerticalIntensityPickerProps["value"]>("leg_up");
       return <VerticalIntensityPicker amountLabel="Amount" amount={amount} value={value} onAmountChange={setAmount} onChange={setValue} />;
     }

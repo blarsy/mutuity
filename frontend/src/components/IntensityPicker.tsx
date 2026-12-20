@@ -7,11 +7,13 @@
  *   commitment / COMMITMENT: 1000 – 4999   midpoint 2999
  *   rare_contribution / RARE_CONTRIBUTION: 5000+    anchor 5000
  */
-import { Box, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Box, IconButton, Stack, TextField, Typography, useTheme } from "@mui/material";
 import ArrowDropUpIcon from "@mui/icons-material/ArrowDropUp";
+import QuestionMarkIcon from "@mui/icons-material/QuestionMark";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { TokenAmount } from "./TokenAmount";
+import { TokenExplainerDialog } from "./tokenExplainer/TokenExplainerDialog";
 
 // ── zone helpers ─────────────────────────────────────────────────────────────
 
@@ -281,11 +283,26 @@ export function IntensityPicker({
 export interface IntensityDisplayProps {
   intensity: string;
   tokenAmount?: number | null;
+  compact?: boolean;
 }
 
-export function IntensityDisplay({ intensity, tokenAmount }: IntensityDisplayProps) {
+export function IntensityDisplay({ intensity, tokenAmount, compact = false }: IntensityDisplayProps) {
   const { t } = useTranslation("resources");
+  const { t: tokenT } = useTranslation("contribution");
+  const [explainerOpen, setExplainerOpen] = useState(false);
   const zone = tokenAmount != null ? tokenAmountToZone(tokenAmount) : normalizeIntensity(intensity);
+
+  if (compact) {
+    return tokenAmount != null ? <TokenAmount amount={tokenAmount} /> : (
+      <Stack direction="row" alignItems="center" spacing={0.5}>
+        <Typography>{t(`intensity.${zone}`)}</Typography>
+        <IconButton size="small" aria-label={tokenT("topesGuide.openButton")} aria-haspopup="dialog" onClick={() => setExplainerOpen(true)}>
+          <QuestionMarkIcon sx={{ fontSize: 16 }} />
+        </IconButton>
+        {explainerOpen && <TokenExplainerDialog visible onClose={() => setExplainerOpen(false)} />}
+      </Stack>
+    );
+  }
 
   return (
     <Stack spacing={0.5} gap={2}>

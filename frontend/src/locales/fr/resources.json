@@ -197,6 +197,11 @@
   },
   "intensity": {
     "pickerLabel": "Choisir une intensité",
+    "scaleLabel": "Échelle d'intensité",
+    "amountLabel": "Montant en Topes",
+    "selectedLevel": "Montant dans ce niveau",
+    "belowScale": "Ce montant est inférieur à l'échelle ; le repère indique sa limite basse (1 Tope).",
+    "aboveScale": "Ce montant est supérieur à l'échelle ; le repère indique sa limite haute (20 000 Topes).",
     "leg_up": "Niveau 1",
     "sharing": "Niveau 2",
     "commitment": "Niveau 3",

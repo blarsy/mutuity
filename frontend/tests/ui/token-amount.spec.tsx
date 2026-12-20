@@ -5,6 +5,7 @@ import { Button, Dialog, IconButton, LinearProgress } from "@mui/material";
 import { TokenAmount } from "../../src/components/TokenAmount";
 import { TokenExplainerDialog } from "../../src/components/tokenExplainer/TokenExplainerDialog";
 import { ExplainerDialog, ExplainerDialogContent } from "../../src/components/explainer/ExplainerDialog";
+import { VerticalIntensityPicker } from "../../src/components/VerticalIntensityPicker";
 
 jest.mock("react", () => ({ ...jest.requireActual("react"), useState: jest.fn(),
   useId: () => "test-id", useMemo: (factory: () => unknown) => factory() }));
@@ -59,7 +60,9 @@ it("can hide the help button and only mounts the dialog when opened", () => {
   expect(find(TokenAmount({ amount: 10, showExplainer: false }), IconButton)).toHaveLength(0);
   expect(find(TokenAmount({ amount: 10 }), TokenExplainerDialog)).toHaveLength(0);
   (useState as jest.Mock).mockReturnValueOnce([true, jest.fn()]);
-  expect(find(TokenAmount({ amount: 10 }), TokenExplainerDialog)).toHaveLength(1);
+  expect(find(TokenAmount({ amount: 10 }), TokenExplainerDialog)[0].props).toMatchObject({ amount: 10 });
+  (useState as jest.Mock).mockReturnValueOnce([true, jest.fn()]);
+  expect(find(TokenAmount({ amount: 10, showExplainerAmount: false }), TokenExplainerDialog)[0].props).toMatchObject({ amount: undefined });
 });
 
 it.each([0, 1, 2])("provides bounded slide navigation for slide %s", index => {
@@ -81,15 +84,11 @@ it.each([0, 1, 2])("provides bounded slide navigation for slide %s", index => {
   expect(setIndex.mock.calls.at(-1)![0](index)).toBe(Math.min(2, index + 1));
 });
 
-it("uses the mobile wrapper contract and passes translated slides and labels to the generic dialog", () => {
+it("renders the single-screen token guide with a read-only scale", () => {
   const close = jest.fn();
-  const tree = TokenExplainerDialog({ visible: true, onClose: close, testID: "token-guide" });
-  expect(tree.type).toBe(ExplainerDialog);
-  expect(tree.props).toMatchObject({ visible: true, onClose: close, testID: "token-guide", title: "topesGuide.title",
-    labels: { close: "topesGuide.closeButton", previous: "topesGuide.previousButton", next: "topesGuide.nextButton" } });
-  expect(tree.props.slides.map((slide: { id: string }) => slide.id)).toEqual(["what", "earn", "spend"]);
-  const dialog = ExplainerDialog(tree.props);
-  expect(find(dialog, Dialog)[0].props).toMatchObject({ open: true, onClose: close });
-  expect(ExplainerDialog({ ...tree.props, visible: false })).toBeNull();
-  expect(ExplainerDialog({ ...tree.props, slides: [] })).toBeNull();
+  const tree = TokenExplainerDialog({ visible: true, onClose: close, testID: "token-guide", amount: 550 });
+  expect(tree?.type).toBe(Dialog);
+  expect(tree?.props).toMatchObject({ open: true, onClose: close, "data-testid": "token-guide" });
+  expect(find(tree, VerticalIntensityPicker)[0].props).toMatchObject({ readOnly: true, amount: 550 });
+  expect(TokenExplainerDialog({ visible: false, onClose: close })).toBeNull();
 });

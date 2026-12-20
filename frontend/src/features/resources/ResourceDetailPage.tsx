@@ -408,7 +408,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
                     <Typography color="text.secondary" variant="overline">
                       {t("form.intensityLabel")}
                     </Typography>
-                    <IntensityDisplay intensity={resource.intensity} tokenAmount={resource.defaultTokenAmount} />
+                    <IntensityDisplay compact intensity={resource.intensity} tokenAmount={resource.defaultTokenAmount} />
                   </Stack>
 
                   <Stack spacing={0.5}>

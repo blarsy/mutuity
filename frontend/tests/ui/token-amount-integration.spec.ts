@@ -92,6 +92,7 @@ describe("web TokenAmount integration", () => {
     const file = source(path);
     const [display] = elements(file, "IntensityDisplay");
     expect(attribute(display, "tokenAmount", file)).toBe(`{${amount}}`);
+    expect(display.getText(file)).toContain("compact");
     expect(elements(file, "TokenAmount")).toHaveLength(0);
   });
 
@@ -101,6 +102,7 @@ describe("web TokenAmount integration", () => {
     expect(attribute(display, "size", file)).toBe("{40}");
     expect(attribute(display, "signed", file)).toBeUndefined(); // Boolean JSX attribute.
     expect(display.getText(file)).toContain("signed");
+    expect(attribute(display, "showExplainerAmount", file)).toBe("{false}");
     expect(file.text).toContain('<Stack alignItems="center" spacing={2}');
     expect(elements(file, "TokenBalanceDisplay")).toHaveLength(1);
   });

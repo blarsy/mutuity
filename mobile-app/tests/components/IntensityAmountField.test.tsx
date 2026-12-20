@@ -63,6 +63,31 @@ it("commits precise edits only on Apply and restores the committed value on reop
   expect(view.getByTestId("intensity-amount")).toHaveProp("value", "5000");
 });
 
+it("keeps typed characters visible, flags invalid input, and applies a corrected amount", () => {
+  const view = setup({ allowEmpty: true, minimum: 0 });
+  fireEvent.press(view.getByLabelText("Amount"));
+  fireEvent.changeText(view.getByTestId("intensity-amount"), "550&");
+  expect(view.getByTestId("intensity-amount")).toHaveProp("value", "550&");
+  expect(view.getByText("Enter a whole amount between 0 and 20000 Topes.")).toBeTruthy();
+  fireEvent.press(view.getByText("Apply"));
+  expect(view.onAmountChange).not.toHaveBeenCalled();
+  fireEvent.changeText(view.getByTestId("intensity-amount"), "5501");
+  expect(view.getByTestId("intensity-amount")).toHaveProp("value", "5501");
+  fireEvent.press(view.getByText("Apply"));
+  expect(view.onAmountChange).toHaveBeenCalledWith(5501);
+});
+
+it("preserves leading zeroes while typing and commits the numeric value", () => {
+  const view = setup({ allowEmpty: true, minimum: 0 });
+  fireEvent.press(view.getByLabelText("Amount"));
+  fireEvent.changeText(view.getByTestId("intensity-amount"), "00");
+  expect(view.getByTestId("intensity-amount")).toHaveProp("value", "00");
+  fireEvent.changeText(view.getByTestId("intensity-amount"), "0012");
+  expect(view.getByTestId("intensity-amount")).toHaveProp("value", "0012");
+  fireEvent.press(view.getByText("Apply"));
+  expect(view.onAmountChange).toHaveBeenCalledWith(12);
+});
+
 it.each(["cancel", "back"])("discards draft edits on %s", action => {
   const view = setup();
   fireEvent.press(view.getByLabelText("Amount"));

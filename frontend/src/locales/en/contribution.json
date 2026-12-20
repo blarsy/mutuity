@@ -11,6 +11,9 @@
   "topesGuide": {
     "openButton": "How Topes work",
     "title": "Topes guide",
+    "introduction": "Topes express appreciation, not a fixed price. Their value is subjective: choose an amount that feels right for the exchange.",
+    "examplesDisclaimer": "The examples and durations are illustrations, not fixed values.",
+    "campaignInvitation": "Want to earn Topes faster? Explore campaigns and contribute to projects that matter to you.",
     "stepLabel": "Step {{current}} of {{total}}",
     "closeButton": "Close",
     "previousButton": "Previous",

@@ -107,6 +107,29 @@ describe.each(["create", "edit"] as const)("%s resource vertical intensity", mod
     );
   });
 
+  it("retains typed drafts, rejects nonnumeric input, and saves the corrected amount", async () => {
+    const { screen, onSaved } = await renderForm();
+    fireEvent.press(screen.getByLabelText("Tope amount"));
+    const input = screen.getByTestId("intensity-amount");
+    fireEvent.changeText(input, "");
+    fireEvent.changeText(input, "0");
+    fireEvent.changeText(input, "00");
+    fireEvent.changeText(input, "00&");
+    expect(input).toHaveProp("value", "00&");
+    expect(screen.getByText("intensity.dialogRangeError")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "intensity.apply" }));
+    expect(screen.getByTestId("intensity-amount-dialog")).toBeTruthy();
+    fireEvent.changeText(input, "001");
+    fireEvent.changeText(input, "0012");
+    expect(input).toHaveProp("value", "0012");
+    fireEvent.press(screen.getByRole("button", { name: "intensity.apply" }));
+    fireEvent.press(screen.getByRole("button", { name: "Save resource" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(mode === "edit" ? updateResourceById : createResourceForAccount).toHaveBeenCalledWith(
+      mode === "edit" ? "resource-1" : "owner", expect.objectContaining({ defaultTokenAmount: 12 })
+    );
+  });
+
   it.each(["", "0"])("preserves optional/zero resource amount %s", async amount => {
     const { screen, onSaved } = await renderForm();
     fireEvent.press(screen.getByLabelText("Tope amount"));

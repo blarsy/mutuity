@@ -22,15 +22,16 @@ export function IntensityAmountField({ amount, amountLabel, onAmountChange, allo
   const { t } = useTranslation("us2");
   const theme = useTheme();
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<number | "">(amount);
+  const [draft, setDraft] = useState(String(amount));
   const [attemptedApply, setAttemptedApply] = useState(false);
-  const valid = draft === "" ? allowEmpty : Number.isInteger(draft) && draft >= minimum && draft <= 20000;
+  const parsedDraft = Number(draft);
+  const valid = draft === "" ? allowEmpty : /^\d+$/.test(draft) && Number.isInteger(parsedDraft) && parsedDraft >= minimum && parsedDraft <= 20000;
   const zone = getIntensityZoneForAmount(Number(amount));
-  const draftZone = getIntensityZoneForAmount(Number(draft));
+  const draftZone = getIntensityZoneForAmount(Number.isFinite(parsedDraft) ? parsedDraft : 0);
   const rangeError = t("intensity.dialogRangeError", { min: minimum, max: 20000 });
 
   const close = (): void => { Keyboard.dismiss(); setOpen(false); };
-  const show = (): void => { Keyboard.dismiss(); setDraft(amount); setAttemptedApply(false); setOpen(true); };
+  const show = (): void => { Keyboard.dismiss(); setDraft(String(amount)); setAttemptedApply(false); setOpen(true); };
 
   return (
     <View>
@@ -73,8 +74,8 @@ export function IntensityAmountField({ amount, amountLabel, onAmountChange, allo
                   value={draftZone}
                   amount={draft}
                   onChange={() => undefined}
-                  onAmountChange={setDraft}
-                  error={attemptedApply && !valid}
+                  onAmountChange={next => setDraft(String(next))}
+                  error={(attemptedApply && !valid) || (draft !== "" && !/^\d+$/.test(draft))}
                   helperText={rangeError}
                 />
               </ScrollView>
@@ -83,7 +84,7 @@ export function IntensityAmountField({ amount, amountLabel, onAmountChange, allo
                 <Button mode="contained" onPress={() => {
                   setAttemptedApply(true);
                   if (!valid) return;
-                  onAmountChange(draft);
+                  onAmountChange(draft === "" ? "" : parsedDraft);
                   close();
                 }}>{t("intensity.apply")}</Button>
               </View>

@@ -181,7 +181,7 @@ export default function ContributionPage() {
           <Stack alignItems="center" spacing={2} sx={{ borderThickness: 1, borderColor: "text.secondary", borderStyle: "solid", borderRadius: 3, py: { xs: 3, sm: 4 }, px: 2, textAlign: "center" }}>
             <Typography variant="h6">{t("balanceLabel")}</Typography>
             <TokenBalanceDisplay balance={balance} format={amount => (
-              <TokenAmount amount={amount} size={40} signed textColor={amount < 0 ? "error.main" : "text.primary"} />
+              <TokenAmount amount={amount} size={40} signed showExplainerAmount={false} textColor={amount < 0 ? "error.main" : "text.primary"} />
             )} />
           </Stack>
 

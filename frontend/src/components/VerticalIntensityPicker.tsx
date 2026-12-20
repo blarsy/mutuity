@@ -63,6 +63,7 @@ export function getIntensityRangeLabel(zone: IntensityZone): string {
 }
 
 export interface VerticalIntensityPickerProps {
+  readOnly?: false;
   value: IntensityZone;
   amount: number | "";
   amountLabel: string;
@@ -73,64 +74,66 @@ export interface VerticalIntensityPickerProps {
   onBlur?: () => void;
 }
 
-/** Combined amount editor and level scale. Only the colored scale changes the amount by click position. */
-export function VerticalIntensityPicker({
-  value,
-  amount,
-  amountLabel,
-  onChange,
-  onAmountChange,
-  error,
-  helperText,
-  onBlur
-}: VerticalIntensityPickerProps) {
+export interface ReadOnlyVerticalIntensityPickerProps {
+  readOnly: true;
+  amount?: number | undefined;
+  amountLabel?: string | undefined;
+}
+
+/** Editable amount scale or a non-interactive illustration of an optional amount. */
+export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | ReadOnlyVerticalIntensityPickerProps) {
   const { t } = useTranslation("resources");
   const theme = useTheme();
-  const [minimum, maximum] = TOKEN_RANGES[value];
-  const position = typeof amount === "number" ? getIntensityPositionForAmount(value, amount) : null;
+  const readOnly = props.readOnly === true;
+  const amount = typeof props.amount === "number" && Number.isFinite(props.amount) ? props.amount : "";
+  const value = readOnly ? (amount === "" ? null : getIntensityZoneForAmount(amount)) : props.value;
+  const [minimum, maximum] = TOKEN_RANGES[value ?? "leg_up"];
+  const position = value !== null && amount !== "" ? getIntensityPositionForAmount(value, amount) : null;
 
   const handleSelect = (zone: IntensityZone, event: React.MouseEvent<HTMLButtonElement>) => {
+    if (props.readOnly) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const position = event.detail === 0 || bounds.height <= 0
       ? 0.5
       : Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height));
-    onChange(zone, position);
-    onAmountChange(getAmountForIntensityPosition(zone, position));
+    props.onChange(zone, position);
+    props.onAmountChange(getAmountForIntensityPosition(zone, position));
   };
 
   const handleAmountChange = (raw: string) => {
+    if (props.readOnly) return;
     if (raw === "") {
-      onAmountChange("");
+      props.onAmountChange("");
       return;
     }
 
     const nextAmount = Number(raw);
-    onAmountChange(nextAmount);
+    props.onAmountChange(nextAmount);
     if (Number.isFinite(nextAmount) && nextAmount > 0) {
       const nextZone = getIntensityZoneForAmount(nextAmount);
-      onChange(nextZone, getIntensityPositionForAmount(nextZone, nextAmount));
+      props.onChange(nextZone, getIntensityPositionForAmount(nextZone, nextAmount));
     }
   };
 
   return (
     <Stack spacing={1.5} sx={{ width: "100%" }}>
-      <TextField
+      {(!readOnly || amount !== "") && <TextField
         fullWidth
-        label={amountLabel}
-        type="number"
+        label={props.amountLabel ?? t("intensity.amountLabel")}
+        type={readOnly ? "text" : "number"}
         size="small"
         value={amount}
-        onChange={event => handleAmountChange(event.target.value)}
-        onBlur={onBlur}
-        error={error}
-        helperText={error && helperText ? helperText : t("intensity.rangeHint", { range: `${minimum}–${maximum}` })}
-        inputProps={{ min: minimum, max: maximum, step: 1 }}
+        {...(!props.readOnly ? { onChange: (event: React.ChangeEvent<HTMLInputElement>) => handleAmountChange(event.target.value), onBlur: props.onBlur, error: props.error } : {})}
+        helperText={readOnly
+          ? amount !== "" && (amount < 1 || amount > 20000) ? t(amount < 1 ? "intensity.belowScale" : "intensity.aboveScale") : undefined
+          : props.error && props.helperText ? props.helperText : t("intensity.rangeHint", { range: `${minimum}–${maximum}` })}
+        inputProps={readOnly ? { readOnly: true } : { min: minimum, max: maximum, step: 1 }}
         sx={{ "& .MuiInputBase-input": { fontSize: "1.35rem", fontWeight: 700 } }}
-      />
-      <Typography color="text.secondary" variant="body2">
+      />}
+      {!readOnly && <Typography color="text.secondary" variant="body2">
         {t("intensity.pickerInstructions")}
-      </Typography>
-      <Stack role="group" aria-label={t("intensity.pickerLabel")} sx={{ width: "100%" }}>
+      </Typography>}
+      <Stack role="group" aria-label={t(readOnly ? "intensity.scaleLabel" : "intensity.pickerLabel")} sx={{ width: "100%" }}>
         {STAGES.map(({ zone, color, icons }, index) => {
           const selected = value === zone;
           const indicatorPosition = selected ? position : null;
@@ -158,17 +161,16 @@ export function VerticalIntensityPicker({
                 </Typography>
               </Box>
               <Box sx={{ alignSelf: "stretch", display: "flex", flex: "0 0 76px", left: -5, minWidth: 0, position: "relative" }}>
-                <ButtonBase
-                  aria-label={t("intensity.scaleClickLabel", {
-                    level: t(`intensity.${zone}`),
-                    min: zoneMinimum,
-                    max: zoneMaximum
+                <Box
+                  component={readOnly ? "div" : ButtonBase}
+                  {...(readOnly ? { "aria-hidden": true } : {
+                    "aria-label": t("intensity.scaleClickLabel", { level: t(`intensity.${zone}`), min: zoneMinimum, max: zoneMaximum }),
+                    "aria-pressed": selected,
+                    onClick: (event: React.MouseEvent<HTMLButtonElement>) => handleSelect(zone, event)
                   })}
-                  aria-pressed={selected}
-                  onClick={event => handleSelect(zone, event)}
                   sx={{
                     alignSelf: "stretch",
-                    cursor: "pointer",
+                    cursor: readOnly ? "default" : "pointer",
                     flex: 1,
                     filter: `drop-shadow(1px 0 0 ${theme.palette.text.primary}) drop-shadow(-1px 0 0 ${theme.palette.text.primary}) drop-shadow(0 1px 0 ${theme.palette.text.primary}) drop-shadow(0 -1px 0 ${theme.palette.text.primary})`,
                     justifyContent: "flex-start",
@@ -256,13 +258,14 @@ export function VerticalIntensityPicker({
                       </Box>
                     )}
                   </Box>
-                </ButtonBase>
+                </Box>
               </Box>
               <Stack sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1 }} spacing={0.5}>
                 <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "baseline" }} spacing={{ xs: 0, sm: 1 }}>
                   <Typography component="span" sx={{ flexShrink: 0, fontWeight: selected ? 700 : 500, whiteSpace: "nowrap" }}>
                     {t(`intensity.${zone}`)}
                   </Typography>
+                  {readOnly && selected && <Typography component="span" variant="caption">{t("intensity.selectedLevel")}</Typography>}
                   <Typography component="span" variant="caption" color="text.secondary">
                     {t(`intensity.examples.${zone}`)}
                   </Typography>
