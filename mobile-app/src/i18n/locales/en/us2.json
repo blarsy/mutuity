@@ -1,4 +1,26 @@
 {
+  "intensity": {
+    "pickerLabel": "Choose an intensity",
+    "leg_up": "Level 1",
+    "sharing": "Level 2",
+    "commitment": "Level 3",
+    "rare_contribution": "Level 4",
+    "pickerInstructions": "Tap the colored scale to set an approximate amount. Adjust the number above for precision.",
+    "scaleTapLabel": "{{level}}, {{min}} to {{max}} Topes. Tap the scale to choose an amount.",
+    "rangeHint": "Range: {{range}} Topes",
+    "examples": {
+      "leg_up": "Coffee cup · Socks · Kitchen utensil",
+      "sharing": "Beer · T-shirt · Mug",
+      "commitment": "Wine bottle · Dress shirt · Pan",
+      "rare_contribution": "Liquor bottle · Coat · Microwave"
+    },
+    "duration": {
+      "leg_up": "about 5 minutes",
+      "sharing": "about 30 minutes",
+      "commitment": "1 hour +",
+      "rare_contribution": "about 1 day"
+    }
+  },
   "anyIntensityLabel": "Any",
   "needIntensityLegUpShort": "Level 1",
   "needIntensitySharingShort": "Level 2",

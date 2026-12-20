@@ -1,4 +1,26 @@
 {
+  "intensity": {
+    "pickerLabel": "Choisir une intensité",
+    "leg_up": "Niveau 1",
+    "sharing": "Niveau 2",
+    "commitment": "Niveau 3",
+    "rare_contribution": "Niveau 4",
+    "pickerInstructions": "Touchez l'échelle colorée pour choisir un montant approximatif. Ajustez le nombre ci-dessus pour plus de précision.",
+    "scaleTapLabel": "{{level}}, {{min}} à {{max}} Topes. Touchez l'échelle pour choisir un montant.",
+    "rangeHint": "Fourchette : {{range}} Topes",
+    "examples": {
+      "leg_up": "Tasse de café · Chaussettes · Ustensile de cuisine",
+      "sharing": "Bière · T-shirt · Mug",
+      "commitment": "Bouteille de vin · Chemise · Casserole",
+      "rare_contribution": "Bouteille d'alcool · Manteau · Micro-ondes"
+    },
+    "duration": {
+      "leg_up": "+/- 5 minutes",
+      "sharing": "+/-30 minutes",
+      "commitment": "1 heure et +",
+      "rare_contribution": "+/- 1 jour"
+    }
+  },
   "anyIntensityLabel": "Toutes",
   "needIntensityLegUpShort": "Niveau 1",
   "needIntensitySharingShort": "Niveau 2",
