@@ -1,3 +1,4 @@
+import { reportWriteError } from "../../monitoring/writeErrors";
 import { useRef, useState } from "react";
 import ReactCrop, { type Crop } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
@@ -111,6 +112,7 @@ export function ChatImageUploadDialog({
       setCrop(undefined);
       setCompleteCrop(undefined);
     } catch (err) {
+      reportWriteError("chat-image-upload-failed", err);
       setUploadError(err instanceof Error ? err.message : tChat("imageUpload.uploadError"));
     } finally {
       setUploading(false);

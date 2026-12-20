@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { reportWriteError } from "../../monitoring/writeErrors";
+import { getUserFacingGraphQLErrorMessage } from "../../services/graphql/errorMessages";
 import { useMutation, useQuery } from "@apollo/client/react";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -25,6 +27,7 @@ export default function GrantClaimPage() {
   const grantId = typeof router.query.id === "string" ? router.query.id : null;
 
   const [outcome, setOutcome] = useState<ClaimOutcome | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
 
   const { data, loading: queryLoading, error: queryError } = useQuery(GetGrantForClaimDocument, {
     variables: { grantId },
@@ -75,7 +78,13 @@ export default function GrantClaimPage() {
   }
 
   const handleClaim = async () => {
-    await claimGrant({ variables: { grantId } });
+    setClaimError(null);
+    try {
+      await claimGrant({ variables: { grantId } });
+    } catch (error) {
+      reportWriteError("grant-claim-failed", error);
+      setClaimError(getUserFacingGraphQLErrorMessage(error instanceof Error ? error : { message: "" }));
+    }
   };
 
   const isSuccess = outcome?.outcomeCode === "success";
@@ -87,6 +96,7 @@ export default function GrantClaimPage() {
         <Head><title>{`${grant.title.trim()} | Tope-là`}</title></Head>
       ) : null}
       <Stack spacing={3}>
+        {claimError ? <Alert severity="error">{claimError}</Alert> : null}
         <Box>
           <Typography variant="h4" fontWeight={700}>
             {grant.title}

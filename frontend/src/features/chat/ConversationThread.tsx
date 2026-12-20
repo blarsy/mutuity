@@ -1,3 +1,4 @@
+import { reportWriteError } from "../../monitoring/writeErrors";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useQuery, useMutation } from "@apollo/client/react";
 import {
@@ -647,6 +648,7 @@ function MessageComposer({
       setSending(false);
       onSent();
     } catch (err: unknown) {
+      reportWriteError("chat-send-failed", err);
       setSendError(getUserFacingGraphQLErrorMessage(err as Error) ?? t("thread.sendError"));
       setSending(false);
     }

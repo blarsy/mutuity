@@ -18,6 +18,10 @@ let mockQuery: Record<string, unknown> = {};
 let mockResult: Record<string, unknown> = {};
 let mockLanguage: "en" | "fr" = "en";
 let mockAuth = { isChecking: false, isRedirecting: false };
+const mockClaimGrant = jest.fn();
+const mockReportWriteError = jest.fn();
+
+jest.mock("../../src/monitoring/writeErrors", () => ({ reportWriteError: (...args: unknown[]) => mockReportWriteError(...args) }));
 
 jest.mock("next/router", () => ({ useRouter: () => ({ query: mockQuery, push: jest.fn() }) }));
 jest.mock("react-i18next", () => ({ useTranslation: (namespace: string) => ({
@@ -33,7 +37,7 @@ jest.mock("@apollo/client/react", () => ({
     return ["ResourceDetail", "GetGrantForClaim", "CampaignModerationDetails"].includes(name ?? "")
       ? { refetch: jest.fn(), ...mockResult } : { data: {}, refetch: jest.fn() };
   },
-  useMutation: () => [jest.fn(), { loading: false }]
+  useMutation: () => [mockClaimGrant, { loading: false }]
 }));
 jest.mock("../../src/features/auth/requireAuth", () => ({ useRequireAuth: () => mockAuth }));
 jest.mock("../../src/features/auth/AuthProvider", () => ({
@@ -80,6 +84,8 @@ describe("client detail browser titles", () => {
     root = createRoot(container);
     manager = initHeadManager();
     mockLanguage = "en";
+    mockClaimGrant.mockReset();
+    mockReportWriteError.mockReset();
     mockAuth = { isChecking: false, isRedirecting: false };
   });
   afterEach(async () => {
@@ -149,5 +155,19 @@ describe("client detail browser titles", () => {
       await render(GrantClaimPage, "/app/grants/[id]");
       expect(document.title).toBe("Grant | Tope-là");
     }
+  });
+
+  it("reports a failed grant claim and displays an error without navigating", async () => {
+    mockQuery = { id: "one" };
+    mockResult = { data: { getGrantForClaim: { nodes: [grant] } }, loading: false };
+    const error = new Error("network failed");
+    mockClaimGrant.mockRejectedValueOnce(error);
+    await render(GrantClaimPage, "/app/grants/[id]");
+    const button = [...container.querySelectorAll("button")].find(item => item.textContent?.includes("claimButton"));
+    expect(button).toBeTruthy();
+    await act(async () => { button!.click(); });
+    expect(mockReportWriteError).toHaveBeenCalledWith("grant-claim-failed", error);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Something went wrong");
+    expect(container.textContent).toContain("claimButton");
   });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { reportWriteError } from "../monitoring/writeErrors";
 import { useRouter } from "next/router";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
@@ -137,6 +138,7 @@ export default function ClaimsPage() {
   const { isAuthenticated, isChecking, isRedirecting } = useRequireAuth();
   const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
   const [settleConfirmClaimId, setSettleConfirmClaimId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [sentFilter, setSentFilter] = useState<"active" | "inactive" | "all">("active");
   const [receivedFilter, setReceivedFilter] = useState<"active" | "inactive" | "all">("active");
   const [sentPageSize, setSentPageSize] = useState(5);
@@ -174,9 +176,19 @@ export default function ClaimsPage() {
     }
   });
 
+  const runClaimAction = async (action: () => Promise<unknown>) => {
+    setActionError(null);
+    try {
+      await action();
+    } catch (error) {
+      reportWriteError("claim-action-failed", error);
+      setActionError(getUserFacingGraphQLErrorMessage(error instanceof Error ? error : { message: "" }));
+    }
+  };
+
   const handleSettleConfirm = () => {
     if (!settleConfirmClaimId) return;
-    void settleClaim({ variables: { input: { needClaimId: settleConfirmClaimId } } });
+    void runClaimAction(() => settleClaim({ variables: { input: { needClaimId: settleConfirmClaimId } } }));
   };
 
   useAccountEventSignal(() => refetch(), isAuthenticated);
@@ -262,6 +274,7 @@ export default function ClaimsPage() {
 
           {loading && !data ? <Alert severity="info">{t("loading")}</Alert> : null}
           {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
+          {actionError && !settleConfirmClaimId ? <Alert severity="error">{actionError}</Alert> : null}
 
           {selectedClaimId ? (
             <Box id="claim-management-panel" sx={{ scrollMarginTop: 24 }}>
@@ -317,7 +330,7 @@ export default function ClaimsPage() {
                               color="error"
                               disabled={cancelling}
                               onClick={() => {
-                                void cancelClaim({ variables: { input: { needClaimId: claim.id } } });
+                                void runClaimAction(() => cancelClaim({ variables: { input: { needClaimId: claim.id } } }));
                               }}
                               variant="outlined"
                             >
@@ -448,6 +461,7 @@ export default function ClaimsPage() {
                               color="success"
                               disabled={settling || !canSettle}
                               onClick={() => {
+                                setActionError(null);
                                 setSettleConfirmClaimId(claim.id);
                               }}
                               title={!canSettle ? t("settleDisabledHint", { amount: requiredTopes }) : undefined}
@@ -466,7 +480,7 @@ export default function ClaimsPage() {
                               color="error"
                               disabled={declining}
                               onClick={() => {
-                                void declineClaim({ variables: { input: { needClaimId: claim.id } } });
+                                void runClaimAction(() => declineClaim({ variables: { input: { needClaimId: claim.id } } }));
                               }}
                               variant="outlined"
                             >
@@ -549,13 +563,14 @@ export default function ClaimsPage() {
         </Stack>
       </Box>
 
-      <Dialog maxWidth="xs" open={settleConfirmClaimId !== null} onClose={() => { setSettleConfirmClaimId(null); }}>
+      <Dialog maxWidth="xs" open={settleConfirmClaimId !== null} onClose={() => { setSettleConfirmClaimId(null); setActionError(null); }}>
         <DialogTitle>{t("settleConfirm.title")}</DialogTitle>
         <DialogContent>
           <DialogContentText>{t("settleConfirm.message")}</DialogContentText>
+          {actionError ? <Alert severity="error">{actionError}</Alert> : null}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => { setSettleConfirmClaimId(null); }}>{t("settleConfirm.cancel")}</Button>
+          <Button onClick={() => { setSettleConfirmClaimId(null); setActionError(null); }}>{t("settleConfirm.cancel")}</Button>
           <Button color="success" disabled={settling} onClick={handleSettleConfirm} variant="contained">{t("settleConfirm.confirm")}</Button>
         </DialogActions>
       </Dialog>

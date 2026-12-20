@@ -145,6 +145,17 @@ minimum-mobile-version bump. Review DSNs/environment must not silently default
 to production telemetry. Server runtime has its own DSN, separate from the public
 browser variable. Existing development Compose does not enable telemetry.
 
+Handled web write failures are reported with a static `web_error_code` tag and
+fingerprint. The browser reports selected GraphQL mutations centrally and also
+reports image uploads and other handled form failures outside GraphQL. Raw error
+messages and mutation variables are not sent by this reporting path; original
+errors are printed only in local development. Keep the write-operation allowlist
+in `frontend/src/monitoring/writeErrorCodes.ts` current when adding a mutation.
+Expected, successfully recovered campaign compatibility fallbacks are excluded.
+Configure project alerts in GlitchTip and verify a deliberately failed write in
+the deployed Test environment after setting the browser DSN; a local SDK test
+does not establish that production delivery, alert routing or sourcemaps work.
+
 For Expo set `EXPO_PUBLIC_GLITCHTIP_DSN` at build time. The app preserves target
 environment and native version/build metadata. Local, dev, Jest, Storybook and
 Expo Go do not initialize. See [mobile instructions](../mobile-app/README.md)

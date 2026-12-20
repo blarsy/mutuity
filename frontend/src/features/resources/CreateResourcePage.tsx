@@ -1,3 +1,4 @@
+import { reportWriteError } from "../../monitoring/writeErrors";
 import { useRouter } from "next/router";
 import { useMutation, useQuery } from "@apollo/client/react";
 import {
@@ -297,6 +298,7 @@ export default function CreateResourcePage() {
             try {
               await submit(values, resubmitRequested.current);
             } catch (error) {
+              reportWriteError("resource-save-failed", error);
               helpers.setStatus(getUserFacingGraphQLErrorMessage(error as Parameters<typeof getUserFacingGraphQLErrorMessage>[0])
                 ?? t("errors.genericRetry", { ns: "common" }));
             } finally {

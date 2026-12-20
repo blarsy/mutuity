@@ -1,4 +1,5 @@
 import type { ErrorEvent, Event } from "@sentry/nextjs";
+import { isWriteErrorCode } from "./writeErrorCodes";
 type TransactionEvent = Event & { type: "transaction" };
 type SpanJSON = NonNullable<Event["spans"]>[number];
 
@@ -110,9 +111,13 @@ export function sanitizeSpan(span: SpanJSON): SpanJSON {
 }
 
 export function sanitizeEvent<T extends ErrorEvent | TransactionEvent>(event: T): T {
+  const writeCode = event.tags?.web_error_code;
   return {
     event_id: event.event_id, timestamp: event.timestamp, platform: event.platform,
     environment: event.environment, release: event.release, type: event.type, level: event.level,
+    ...(isWriteErrorCode(writeCode) ? {
+      tags: { web_error_code: writeCode }, fingerprint: ["{{ default }}", writeCode]
+    } : {}),
     ...(safeDebugMeta(event.debug_meta) ? { debug_meta: safeDebugMeta(event.debug_meta) } : {}),
     ...(event.exception ? { exception: { values: event.exception.values?.map(value => ({
       type: safeErrorType(value.type),

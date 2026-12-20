@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { reportWriteError } from "../../monitoring/writeErrors";
 import NextLink from "next/link";
 import { useRouter } from "next/router";
 import { useMutation, useQuery } from "@apollo/client/react";
@@ -101,6 +102,7 @@ export default function ManageNeedsPage() {
   const { isAuthenticated, isChecking, isRedirecting } = useRequireAuth();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [needPendingDelete, setNeedPendingDelete] = useState<ManageNeedNode | null>(null);
+  const [deleteActionError, setDeleteActionError] = useState<string | null>(null);
 
   const { data, loading, error, fetchMore, refetch } = useQuery<MyNeedsData, MyNeedsVariables>(MY_NEEDS_CONNECTION_QUERY, {
     skip: !isAuthenticated || !session.account?.id,
@@ -160,21 +162,28 @@ export default function ManageNeedsPage() {
     );
   }, [data?.allNeeds?.nodes]);
   
-  const errorMessage = getUserFacingGraphQLErrorMessage(error) ?? getUserFacingGraphQLErrorMessage(deleteError);
+  const errorMessage = deleteActionError ?? getUserFacingGraphQLErrorMessage(error) ?? getUserFacingGraphQLErrorMessage(deleteError);
 
   const confirmSoftDelete = async () => {
     if (!needPendingDelete) {
       return;
     }
 
-    await softDeleteNeed({
-      variables: {
-        id: needPendingDelete.id
-      }
-    });
-
+    setDeleteActionError(null);
+    try {
+      await softDeleteNeed({ variables: { id: needPendingDelete.id } });
+    } catch (error) {
+      reportWriteError("listing-delete-failed", error);
+      setDeleteActionError(getUserFacingGraphQLErrorMessage(error instanceof Error ? error : { message: "" }));
+      return;
+    }
     setNeedPendingDelete(null);
-    await refetch();
+    try {
+      await refetch();
+    } catch (error) {
+      reportWriteError("listing-delete-failed", error);
+      setDeleteActionError(getUserFacingGraphQLErrorMessage(error instanceof Error ? error : { message: "" }));
+    }
   };
 
   if (!isAuthenticated) {
@@ -234,7 +243,7 @@ export default function ManageNeedsPage() {
                       <Button
                         color="error"
                         disabled={deleting}
-                        onClick={() => setNeedPendingDelete(need)}
+                        onClick={() => { setDeleteActionError(null); setNeedPendingDelete(need); }}
                         size="small"
                         variant="text"
                       >
@@ -283,6 +292,7 @@ export default function ManageNeedsPage() {
       <Dialog onClose={() => setNeedPendingDelete(null)} open={Boolean(needPendingDelete)}>
         <DialogTitle>{t("manage.deleteDialog.title")}</DialogTitle>
         <DialogContent>
+          {deleteActionError ? <Alert severity="error">{deleteActionError}</Alert> : null}
           <Typography variant="body2">
             {t("manage.deleteDialog.body", { title: needPendingDelete?.title ?? "" })}
           </Typography>

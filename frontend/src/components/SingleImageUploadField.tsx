@@ -1,3 +1,4 @@
+import { reportWriteError } from "../monitoring/writeErrors";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactCrop, { type Crop } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
@@ -70,6 +71,7 @@ export function SingleImageUploadField({
       onImageChanged(url);
       resetSelection();
     } catch (err) {
+      reportWriteError("image-upload-failed", err);
       setUploadError(err instanceof Error ? err.message : t("imageUpload.uploadError"));
     } finally {
       setUploading(false);

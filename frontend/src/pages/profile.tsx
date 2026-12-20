@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { reportWriteError } from "../monitoring/writeErrors";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useRouter } from "next/router";
 import {
@@ -106,6 +107,8 @@ export default function ProfilePage() {
   const [preferredLanguage, setPreferredLanguage] = useState<PreferredLanguage>("fr");
   const [profileLinks, setProfileLinks] = useState<ProfileLink[]>([]);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
+  const [followupError, setFollowupError] = useState<string | null>(null);
+  const [deleteFollowupError, setDeleteFollowupError] = useState<string | null>(null);
   const [passwordSuccessMessage, setPasswordSuccessMessage] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
@@ -115,8 +118,8 @@ export default function ProfilePage() {
   const [pendingEmailChangeAddress, setPendingEmailChangeAddress] = useState<string | null>(null);
   const [emailChangeError, setEmailChangeError] = useState<string | null>(null);
   const errorMessage = getUserFacingGraphQLErrorMessage(error);
-  const saveErrorMessage = getUserFacingGraphQLErrorMessage(saveError);
-  const deleteErrorMessage = getUserFacingGraphQLErrorMessage(deleteError);
+  const saveErrorMessage = followupError ?? getUserFacingGraphQLErrorMessage(saveError);
+  const deleteErrorMessage = deleteFollowupError ?? getUserFacingGraphQLErrorMessage(deleteError);
 
   useEffect(() => {
     const nextEmail = emailData?.currentAccountEmail ?? "";
@@ -181,6 +184,7 @@ export default function ProfilePage() {
     }
 
     setSaveSuccessMessage(null);
+    setFollowupError(null);
 
     try {
       await updateProfile({
@@ -209,27 +213,36 @@ export default function ProfilePage() {
       return;
     }
 
-    if (i18n.language !== preferredLanguage) {
-      void i18n.changeLanguage(preferredLanguage);
+    try {
+      if (i18n.language !== preferredLanguage) {
+        await i18n.changeLanguage(preferredLanguage);
+      }
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("mutuity-language", preferredLanguage);
+      }
+      await Promise.all([refetch(), refreshSession()]);
+      setSaveSuccessMessage(t("successUpdated"));
+    } catch (error) {
+      reportWriteError("profile-save-failed", error);
+      setFollowupError(t("errors.genericRetry", { ns: "common" }));
     }
-
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("mutuity-language", preferredLanguage);
-    }
-
-    await Promise.all([refetch(), refreshSession()]);
-    setSaveSuccessMessage(t("successUpdated"));
   };
 
   const handleDeleteAccount = async () => {
+    setDeleteFollowupError(null);
     try {
       await deleteMyAccount();
     } catch {
       // The mutation error is rendered in the confirmation dialog.
       return;
     }
-    await signOut();
-    await router.replace("/");
+    try {
+      await signOut();
+      await router.replace("/");
+    } catch (error) {
+      reportWriteError("account-delete-failed", error);
+      setDeleteFollowupError(t("errors.genericRetry", { ns: "common" }));
+    }
   };
 
   if (!isAuthenticated) {

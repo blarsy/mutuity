@@ -8,12 +8,17 @@ import { createClient } from "graphql-ws";
 
 import { notifyAuthRequired } from "../../features/auth/events";
 import i18n from "../../i18n";
+import { isGraphqlWriteOperation } from "../../monitoring/writeErrorCodes";
+import { reportWriteError } from "../../monitoring/writeErrors";
 import { notifyRealtimeConnected, reportRealtimeError } from "./realtime";
 
 const graphqlUrl = process.env.NEXT_PUBLIC_GRAPHQL_URL ?? "http://localhost:5050/graphql";
 const graphqlWsUrl = process.env.NEXT_PUBLIC_GRAPHQL_WS_URL ?? graphqlUrl.replace(/^http/i, "ws");
 
-const errorLink = onError(({ error }) => {
+const errorLink = onError(({ error, operation }) => {
+  if (error && operation.operationName && operation.getContext().deferWriteErrorReporting !== true && isGraphqlWriteOperation(operation.operationName)) {
+    reportWriteError(operation.operationName, error);
+  }
   if (!CombinedGraphQLErrors.is(error)) {
     return;
   }

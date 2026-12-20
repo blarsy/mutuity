@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { reportWriteError } from "../../monitoring/writeErrors";
 import NextLink from "next/link";
 import { useRouter } from "next/router";
 import { useMutation, useQuery } from "@apollo/client/react";
@@ -79,6 +80,7 @@ export default function ManageResourcesPage() {
   const { isAuthenticated, isChecking, isRedirecting } = useRequireAuth();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [resourcePendingDelete, setResourcePendingDelete] = useState<ManageResourceNode | null>(null);
+  const [deleteActionError, setDeleteActionError] = useState<string | null>(null);
 
   const {
     data,
@@ -150,21 +152,28 @@ export default function ManageResourcesPage() {
     );
   }, [data?.allResources.nodes]);
 
-  const errorMessage = getUserFacingGraphQLErrorMessage(error) ?? getUserFacingGraphQLErrorMessage(deleteError);
+  const errorMessage = deleteActionError ?? getUserFacingGraphQLErrorMessage(error) ?? getUserFacingGraphQLErrorMessage(deleteError);
 
   const confirmSoftDelete = async () => {
     if (!resourcePendingDelete) {
       return;
     }
 
-    await softDeleteResource({
-      variables: {
-        id: resourcePendingDelete.id
-      }
-    });
-
+    setDeleteActionError(null);
+    try {
+      await softDeleteResource({ variables: { id: resourcePendingDelete.id } });
+    } catch (error) {
+      reportWriteError("listing-delete-failed", error);
+      setDeleteActionError(getUserFacingGraphQLErrorMessage(error instanceof Error ? error : { message: "" }));
+      return;
+    }
     setResourcePendingDelete(null);
-    await refetch();
+    try {
+      await refetch();
+    } catch (error) {
+      reportWriteError("listing-delete-failed", error);
+      setDeleteActionError(getUserFacingGraphQLErrorMessage(error instanceof Error ? error : { message: "" }));
+    }
   };
 
   if (!isAuthenticated) {
@@ -224,7 +233,7 @@ export default function ManageResourcesPage() {
                       <Button
                         color="error"
                         disabled={deleting}
-                        onClick={() => setResourcePendingDelete(resource)}
+                        onClick={() => { setDeleteActionError(null); setResourcePendingDelete(resource); }}
                         size="small"
                         variant="text"
                       >
@@ -276,6 +285,7 @@ export default function ManageResourcesPage() {
       <Dialog onClose={() => setResourcePendingDelete(null)} open={Boolean(resourcePendingDelete)}>
         <DialogTitle>{t("manage.deleteDialog.title")}</DialogTitle>
         <DialogContent>
+          {deleteActionError ? <Alert severity="error">{deleteActionError}</Alert> : null}
           <Typography variant="body2">
             {t("manage.deleteDialog.body", { title: resourcePendingDelete?.title ?? "" })}
           </Typography>

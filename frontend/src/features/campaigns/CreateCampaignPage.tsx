@@ -1,3 +1,4 @@
+import { reportWriteError } from "../../monitoring/writeErrors";
 import { useMutation } from "@apollo/client/react";
 import { Alert, Box, Button, Stack, TextField, Typography } from "@mui/material";
 import { Form, Formik } from "formik";
@@ -63,6 +64,7 @@ export default function CreateCampaignPage() {
 
     try {
       await createCampaign({
+        context: { deferWriteErrorReporting: true },
         variables: {
           ...baseVariables,
           imageUrl: values.imageUrls[0] ?? undefined
@@ -73,7 +75,7 @@ export default function CreateCampaignPage() {
         throw submitError;
       }
 
-      await createCampaignLegacy({ variables: baseVariables });
+      await createCampaignLegacy({ variables: baseVariables, context: { deferWriteErrorReporting: true } });
     }
   };
 
@@ -110,14 +112,18 @@ export default function CreateCampaignPage() {
             try {
               await submit(values);
               await router.push("/app/campaigns");
+            } catch (error) {
+              reportWriteError("campaign-save-failed", error);
+              helpers.setStatus(t("errors.genericRetry", { ns: "common" }));
             } finally {
               helpers.setSubmitting(false);
             }
           }}
         >
-          {({ values, errors, touched, handleChange, handleBlur, isSubmitting, setFieldTouched, setFieldValue }) => (
+          {({ values, errors, touched, handleChange, handleBlur, isSubmitting, setFieldTouched, setFieldValue, status }) => (
             <Form>
               <Stack spacing={2}>
+                {status ? <Alert severity="error">{status}</Alert> : null}
                 <TextField
                   name="title"
                   label={t("create.fields.title")}
