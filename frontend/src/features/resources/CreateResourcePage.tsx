@@ -374,10 +374,9 @@ export default function CreateResourcePage() {
                     {campaignLocked ? <Typography gutterBottom variant="subtitle1">
                       {t("form.campaignLabel")}
                     </Typography> : null}
-                    <CampaignListingFeedback relation={relation} locked={campaignLocked} />
                     {relation?.status === "REJECTED" && values.campaignId === currentCampaignId && currentCampaignId
                         && Date.parse(relation.campaignByCampaignId?.startAt ?? "") <= now ? (
-                        <Button type="button" variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={isSubmitting || loading}
+                          <Button type="button" variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={isSubmitting || loading}
                           onClick={async () => {
                             resubmitRequested.current = true;
                             try { await submitForm(); } finally { resubmitRequested.current = false; }
@@ -398,7 +397,8 @@ export default function CreateResourcePage() {
                         helperText={loadingCampaigns
                           ? t("form.loadingCampaigns", { defaultValue: "Loading campaigns..." })
                           : t("form.campaignHelper", { defaultValue: "Optionally join this resource to one campaign." })}
-                      />: null}
+                          />: null}
+                      <CampaignListingFeedback relation={relation} locked={campaignLocked} />
 
                     <Box>
                       <Typography sx={{ mb: 0.75 }} variant="subtitle1">

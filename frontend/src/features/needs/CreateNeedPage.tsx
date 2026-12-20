@@ -349,7 +349,6 @@ export default function EditNeedPage() {
                       }
                     />
 
-                    <CampaignListingFeedback relation={relation} locked={campaignLocked} />
                     <CampaignPicker
                       name="campaignId"
                       compact
@@ -362,6 +361,7 @@ export default function EditNeedPage() {
                       helperText={campaignOptionsLoading ? t("form.loadingCampaigns") : t("form.campaignHelper")}
                     />
 
+                    <CampaignListingFeedback relation={relation} locked={campaignLocked} />
                     {relation?.status === "REJECTED" && values.campaignId === currentCampaignId && currentCampaignId
                       && Date.parse(relation.campaignByCampaignId?.startAt ?? "") <= now ? (
                       <Button type="button" variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={isSubmitting || loading || updateLoading}
