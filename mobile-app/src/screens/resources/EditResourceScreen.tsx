@@ -385,20 +385,6 @@ export function EditResourceScreen({
 
         <Divider style={styles.divider} />
 
-        <FormFieldLabel>{withRequiredMark(t("natureLabel", { defaultValue: "Nature" }))}</FormFieldLabel>
-        <ToggleRow
-          label={t("isProductLabel", { defaultValue: "Product" })}
-          value={natureOptions.isProduct}
-          onToggle={() => setNatureOptions((previous) => ({ ...previous, isProduct: !previous.isProduct }))}
-        />
-        <ToggleRow
-          label={t("isServiceLabel", { defaultValue: "Service" })}
-          value={natureOptions.isService}
-          onToggle={() => setNatureOptions((previous) => ({ ...previous, isService: !previous.isService }))}
-        />
-
-        <Divider style={styles.divider} />
-
         <FormFieldLabel>
           {t("resourceExchangeValueTitle", { defaultValue: "Suggested exchange value" })}
         </FormFieldLabel>
@@ -418,6 +404,20 @@ export function EditResourceScreen({
           value={expiresAt}
           onChange={setExpiresAt}
           testID="resource-expiration"
+        />
+        
+        <Divider style={styles.divider} />
+
+        <FormFieldLabel>{withRequiredMark(t("natureLabel", { defaultValue: "Nature" }))}</FormFieldLabel>
+        <ToggleRow
+          label={t("isProductLabel", { defaultValue: "Product" })}
+          value={natureOptions.isProduct}
+          onToggle={() => setNatureOptions((previous) => ({ ...previous, isProduct: !previous.isProduct }))}
+        />
+        <ToggleRow
+          label={t("isServiceLabel", { defaultValue: "Service" })}
+          value={natureOptions.isService}
+          onToggle={() => setNatureOptions((previous) => ({ ...previous, isService: !previous.isService }))}
         />
 
         <Divider style={styles.divider} />
