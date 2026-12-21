@@ -5,6 +5,7 @@ import { Image } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { ResourceDetailScreen } from "../../src/screens/resources/ResourceDetailScreen";
+import { ListingAuthContext } from "../../src/components/ListingAuthPrompt";
 import type { ResourceDetailItem } from "../../src/services/graphql/resources";
 import { useTokenBalance } from "../../src/services/realtime/useTokenBalance";
 import { submitResourceBid } from "../../src/services/graphql/bids";
@@ -15,6 +16,7 @@ const mockTranslate = (key: string, options?: Record<string, unknown>): string =
   String(options?.defaultValue ?? key).replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options?.[name] ?? ""));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: mockTranslate, i18n: { language: "en" } }) }));
 jest.mock("../../src/assets/img/CHAT.svg", () => () => null);
+jest.mock("../../src/assets/img/CROSS.svg", () => () => null);
 jest.mock("../../src/components/TokenAmount", () => ({ TokenAmount: () => null }));
 jest.mock("../../src/services/realtime/useTokenBalance", () => ({ useTokenBalance: jest.fn() }));
 jest.mock("../../src/services/graphql/resources", () => ({ fetchResourceById: jest.fn() }));
@@ -40,7 +42,7 @@ it("provides localized offer button labels", () => {
   expect(frCommon.makeOfferLabel).toBe("Faire une offre");
 });
 
-it("only shows the offer button to signed-in non-owners of exchangeable resources", () => {
+it("shows the offer button to all non-owners of exchangeable resources", () => {
   const screen = render(<ResourceDetailScreen {...props} />, { wrapper });
   expect(screen.getByRole("button", { name: "Make an offer" })).toBeTruthy();
 
@@ -48,10 +50,43 @@ it("only shows the offer button to signed-in non-owners of exchangeable resource
   expect(screen.queryByRole("button", { name: "Make an offer" })).toBeNull();
 
   screen.rerender(<ResourceDetailScreen {...props} currentAccountId={null} />);
-  expect(screen.queryByRole("button", { name: "Make an offer" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Make an offer" })).toBeTruthy();
 
   screen.rerender(<ResourceDetailScreen {...props} resource={{ ...resource, canBeExchanged: false }} />);
   expect(screen.queryByRole("button", { name: "Make an offer" })).toBeNull();
+});
+
+it.each(["Chat", "Make an offer"])("gates guest %s with the shared login/register prompt", (action) => {
+  const requestAuth = jest.fn();
+  const onOpenResourceChat = jest.fn();
+  const screen = render(
+    <ListingAuthContext.Provider value={requestAuth}>
+      <ResourceDetailScreen {...props} currentAccountId={null} onOpenResourceChat={onOpenResourceChat} />
+    </ListingAuthContext.Provider>, { wrapper }
+  );
+  fireEvent.press(screen.getByRole("button", { name: action }));
+  expect(screen.getByTestId("listing-auth-prompt")).toBeTruthy();
+  expect(screen.queryByTestId("bid-token-amount-group")).toBeNull();
+  expect(getByGestureTestId("edge-swipe-back").config.enabled).toBe(false);
+  fireEvent.press(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByTestId("listing-auth-prompt")).toBeNull();
+  expect(requestAuth).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByRole("button", { name: action }));
+  fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+  expect(requestAuth).toHaveBeenLastCalledWith("login", { kind: "resource", id: resource.id });
+  expect(screen.queryByTestId("listing-auth-prompt")).toBeNull();
+  fireEvent.press(screen.getByRole("button", { name: action }));
+  fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+  expect(requestAuth).toHaveBeenLastCalledWith("register", { kind: "resource", id: resource.id });
+  expect(submitResourceBid).not.toHaveBeenCalled();
+  expect(onOpenResourceChat).not.toHaveBeenCalled();
+  expect(useTokenBalance).toHaveBeenLastCalledWith(null, false);
+});
+
+it("keeps guest chat visible even without a conversation callback", () => {
+  const screen = render(<ResourceDetailScreen {...props} currentAccountId={null} />, { wrapper });
+  fireEvent.press(screen.getByRole("button", { name: "Chat" }));
+  expect(screen.getByTestId("listing-auth-prompt")).toBeTruthy();
 });
 
 it("keeps the back button outside the scrolling content", () => {

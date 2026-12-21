@@ -14,6 +14,8 @@ const mockSignOut = jest.fn().mockResolvedValue(undefined);
 const mockNavigate = jest.fn();
 const mockEditorModel = jest.fn();
 const mockAccountId = "11111111-1111-4111-8111-111111111111";
+let mockGuest = false;
+const mockSignIn = jest.fn().mockImplementation(async () => { mockGuest = false; });
 
 function mockSpoke(title: string, props: any) {
   const React = require("react");
@@ -36,10 +38,10 @@ jest.mock("../../src/services/realtime/useTokenBalance", () => ({
 jest.mock("../../src/i18n", () => ({ __esModule: true, default: {} }));
 jest.mock("../../src/services/auth/AuthProvider", () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAuth: () => ({ signIn: jest.fn(), signOut: mockSignOut })
+  useAuth: () => ({ signIn: mockSignIn, signOut: mockSignOut })
 }));
 jest.mock("../../src/services/auth/useCurrentAccount", () => ({
-  useCurrentAccount: () => ({ authenticated: true, loading: false, accountId: mockAccountId, displayName: "Alice", avatarUrl: null })
+  useCurrentAccount: () => ({ authenticated: !mockGuest, loading: false, accountId: mockGuest ? null : mockAccountId, displayName: "Alice", avatarUrl: null })
 }));
 jest.mock("../../src/services/realtime/accountEvents", () => ({
   AccountEventSubscriptionProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -53,7 +55,34 @@ jest.mock("../../src/services/app/versionGate", () => ({
   fetchAppVersionFloor: jest.fn().mockResolvedValue(null), getCurrentAppVersion: () => "999.0.0"
 }));
 jest.mock("../../src/services/graphql/appVersionPolicy", () => ({ fetchAppVersionPolicyViaGraphql: jest.fn().mockResolvedValue(null) }));
-jest.mock("../../src/navigation/US2Navigator", () => ({ US2ExploreScreen: () => null }));
+jest.mock("../../src/navigation/US2Navigator", () => ({ US2ExploreScreen: ({ pendingPublicDestination, currentAccountId }: any) => {
+  const React = require("react");
+  const { View, Button, Text } = require("react-native");
+  const { ListingAuthContext } = require("../../src/components/ListingAuthPrompt");
+  const requestAuth = React.useContext(ListingAuthContext);
+  return React.createElement(View, null,
+    React.createElement(Button, { title: "Listing login", onPress: () => requestAuth("login", { kind: "need", id: "need-1" }) }),
+    React.createElement(Button, { title: "Listing register", onPress: () => requestAuth("register", { kind: "resource", id: "resource-1" }) }),
+    pendingPublicDestination ? React.createElement(Text, null, `${currentAccountId ? "Signed in" : "Guest"} listing: ${pendingPublicDestination.kind}/${pendingPublicDestination.id}`) : null);
+} }));
+jest.mock("../../src/services/graphql/auth", () => ({
+  authenticateWithPassword: jest.fn().mockResolvedValue({ sessionToken: "session", accountId: "account" }),
+  registerWithPassword: jest.fn().mockResolvedValue(undefined)
+}));
+jest.mock("../../src/screens/auth/LoginScreen", () => ({ LoginScreen: ({ onSubmit, onDismiss }: any) => {
+  const React = require("react");
+  const { View, Button } = require("react-native");
+  return React.createElement(View, null,
+    React.createElement(Button, { title: "Complete listing login", onPress: () => onSubmit({ email: "guest@example.com", password: "password" }) }),
+    React.createElement(Button, { title: "Dismiss listing auth", onPress: onDismiss }));
+} }));
+jest.mock("../../src/screens/auth/RegisterScreen", () => ({ RegisterScreen: ({ onSubmit, onDismiss }: any) => {
+  const React = require("react");
+  const { View, Button } = require("react-native");
+  return React.createElement(View, null,
+    React.createElement(Button, { title: "Complete listing register", onPress: () => onSubmit({ fullName: "Guest", email: "guest@example.com", password: "password", confirmPassword: "password" }) }),
+    React.createElement(Button, { title: "Dismiss listing auth", onPress: onDismiss }));
+} }));
 jest.mock("../../src/navigation/US3Navigator", () => ({ US3Navigator: () => null }));
 jest.mock("../../src/navigation/AccountPublicProfileNavigator", () => ({ AccountPublicProfileNavigator: () => null }));
 jest.mock("../../src/screens/profile/MyProfileScreen", () => ({
@@ -121,14 +150,30 @@ jest.mock("@react-navigation/native", () => {
 jest.mock("@react-navigation/bottom-tabs", () => {
   const React = require("react");
   return { createBottomTabNavigator: () => ({
-    Navigator: ({ children, initialRouteName }: any) => React.Children.toArray(children).filter((child: any) => child.props.name === initialRouteName),
+    Navigator: ({ children, initialRouteName }: any) => React.Children.toArray(children).filter((child: any) => child.props.name === (mockGuest ? "Explore" : initialRouteName)),
     Screen: ({ children }: any) => children()
   }) };
 });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGuest = false;
   jest.mocked(useTokenBalance).mockReturnValue({ balance: 3115, loading: false, error: null, refresh: jest.fn() });
+});
+
+it.each([
+  ["login", "need/need-1"],
+  ["register", "resource/resource-1"]
+])("returns to the same listing after guest %s and after cancelling auth", async (entry, destination) => {
+  mockGuest = true;
+  const screen = render(<AppNavigator />);
+  fireEvent.press(await screen.findByText(`Listing ${entry}`));
+  fireEvent.press(await screen.findByText("Dismiss listing auth"));
+  expect(await screen.findByText(`Guest listing: ${destination}`)).toBeTruthy();
+  fireEvent.press(screen.getByText(`Listing ${entry}`));
+  await act(async () => { fireEvent.press(screen.getByText(`Complete listing ${entry}`)); });
+  expect(await screen.findByText(`Signed in listing: ${destination}`)).toBeTruthy();
+  expect(mockSignIn).toHaveBeenCalledWith("session", "account");
 });
 
 it("shows the app-wide read-only balance without toggling its subscription with the menu", () => {

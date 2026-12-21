@@ -22,6 +22,7 @@ import { FormTextInput, NavigationBackHeader, ThemedDialog } from "../../compone
 import { EdgeSwipeBack } from "../../components/primitives/EdgeSwipeBack";
 import { InlineHtml } from "../../components/InlineHtml";
 import { ListingLocation } from "../../components/ListingLocation";
+import { ListingAuthPrompt } from "../../components/ListingAuthPrompt";
 import { ListingCampaignBadge } from "../../components/ListingCampaignBadge";
 import { TokenAmount } from "../../components/TokenAmount";
 import { claimNeedById, fetchNeedById, type NeedDetailItem } from "../../services/graphql/needs";
@@ -108,6 +109,7 @@ export function NeedDetailScreen({
   const [openedCampaignId, setOpenedCampaignId] = useState<string | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [claimDialogVisible, setClaimDialogVisible] = useState(false);
+  const [authPromptVisible, setAuthPromptVisible] = useState(false);
   const [claimMessage, setClaimMessage] = useState("");
   const [claimSubmitting, setClaimSubmitting] = useState(false);
   const [claimErrorMessage, setClaimErrorMessage] = useState<string | null>(null);
@@ -146,6 +148,11 @@ export function NeedDetailScreen({
   };
 
   const handleSubmitClaim = (): void => {
+    if (!currentAccountId) {
+      setClaimDialogVisible(false);
+      setAuthPromptVisible(true);
+      return;
+    }
     setClaimSubmitting(true);
     setClaimErrorMessage(null);
 
@@ -208,7 +215,7 @@ export function NeedDetailScreen({
   ].filter((value): value is string => value !== null);
 
   return (
-    <EdgeSwipeBack onBack={onBack} enabled={!claimDialogVisible && !focusedImageUrl}>
+    <EdgeSwipeBack onBack={onBack} enabled={!authPromptVisible && !claimDialogVisible && !focusedImageUrl}>
     <View style={styles.root} testID="need-detail-screen">
       {onBack ? (
         <View style={styles.backHeader}>
@@ -253,19 +260,29 @@ export function NeedDetailScreen({
             >
               <Text variant="bodyMedium" style={styles.creatorNameText}>{resolvedNeed.creatorDisplayName}</Text>
             </Pressable>
-            {!isViewerOwner && currentAccountId && onOpenNeedChat ? (
+            {!isViewerOwner && (!currentAccountId || onOpenNeedChat) ? (
               <IconButton
                 icon={() => <ChatIcon width={26} height={26} />}
                 size={22}
-                onPress={() => onOpenNeedChat(resolvedNeed)}
+                onPress={() => {
+                  if (!currentAccountId) {
+                    setAuthPromptVisible(true);
+                    return;
+                  }
+                  onOpenNeedChat?.(resolvedNeed);
+                }}
                 accessibilityLabel={t("chatLabel", { defaultValue: "Chat" })}
               />
             ) : null}
-            {!isViewerOwner && currentAccountId ? (
+            {!isViewerOwner ? (
               <Button
                 mode="contained"
                 style={styles.claimButton}
                 onPress={() => {
+                  if (!currentAccountId) {
+                    setAuthPromptVisible(true);
+                    return;
+                  }
                   setClaimMessage(existingClaim?.message ?? "");
                   setClaimErrorMessage(null);
                   setClaimDialogVisible(true);
@@ -360,6 +377,8 @@ export function NeedDetailScreen({
           {focusedImageUrl ? <Image source={{ uri: focusedImageUrl }} style={styles.focusedImage} resizeMode="contain" /> : null}
         </View>
       </Modal>
+
+      <ListingAuthPrompt visible={authPromptVisible} destination={{ kind: "need", id: needId }} onDismiss={() => setAuthPromptVisible(false)} />
 
       <ThemedDialog
         visible={claimDialogVisible}

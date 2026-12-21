@@ -9,6 +9,7 @@ import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 
 import { NeedDetailScreen } from "../../src/screens/needs/NeedDetailScreen";
+import { ListingAuthContext } from "../../src/components/ListingAuthPrompt";
 import { NeedClaimStatus, NeedIntensity } from "../../src/services/graphql/generated";
 import type { NeedDetailItem } from "../../src/services/graphql/needs";
 import { fetchListingCampaign } from "../../src/services/graphql/listingCampaign";
@@ -29,6 +30,7 @@ jest.mock("../../src/components/TokenAmount", () => ({
 }));
 
 jest.mock("../../src/assets/img/CHAT.svg", () => () => null);
+jest.mock("../../src/assets/img/CROSS.svg", () => () => null);
 jest.mock("../../src/assets/img/campaign.svg", () => () => null);
 jest.mock("../../src/services/graphql/listingCampaign", () => ({ fetchListingCampaign: jest.fn() }));
 jest.mock("../../src/screens/campaigns/CampaignPublicInfoScreen", () => ({
@@ -206,11 +208,32 @@ describe("NeedDetailScreen", () => {
     expect(screen.queryByRole("button", { name: "Propose help" })).toBeNull();
   });
 
-  it("hides the help action from signed-out visitors", () => {
+  it.each(["Chat", "Propose help"])("gates guest %s with login and registration without issuing requests", (action) => {
+    const requestAuth = jest.fn();
+    const onOpenNeedChat = jest.fn();
     const screen = render(
-      <SafeAreaProvider><PaperProvider><NeedDetailScreen needId={need.id} need={need} /></PaperProvider></SafeAreaProvider>
+      <ListingAuthContext.Provider value={requestAuth}>
+        <SafeAreaProvider><PaperProvider><NeedDetailScreen needId={need.id} need={need} onOpenNeedChat={onOpenNeedChat} /></PaperProvider></SafeAreaProvider>
+      </ListingAuthContext.Provider>
     );
-    expect(screen.queryByRole("button", { name: "Propose help" })).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: action }));
+    expect(screen.getByTestId("listing-auth-prompt")).toBeTruthy();
+    expect(screen.queryByTestId("need-claim-dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
+    expect(getByGestureTestId("edge-swipe-back").config.enabled).toBe(false);
+    fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("listing-auth-prompt")).toBeNull();
+    expect(requestAuth).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole("button", { name: action }));
+    fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(requestAuth).toHaveBeenLastCalledWith("login", { kind: "need", id: need.id });
+    expect(screen.queryByTestId("listing-auth-prompt")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: action }));
+    fireEvent.press(screen.getByRole("button", { name: "Create account" }));
+    expect(requestAuth).toHaveBeenLastCalledWith("register", { kind: "need", id: need.id });
+    expect(mockClaimNeedById).not.toHaveBeenCalled();
+    expect(onOpenNeedChat).not.toHaveBeenCalled();
   });
 
   it("shows the localized French help button", () => {

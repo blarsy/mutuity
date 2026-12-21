@@ -13,6 +13,7 @@ import { useCurrentAccount } from "../services/auth/useCurrentAccount";
 import { AppCard, PrimaryButton, ScreenContainer } from "../components/primitives";
 import { EdgeSwipeBack } from "../components/primitives/EdgeSwipeBack";
 import { AccountAvatar } from "../components/AccountAvatar";
+import { ListingAuthContext } from "../components/ListingAuthPrompt";
 import { TokenBalanceInfo } from "../components/contribution/TokenBalanceInfo";
 import { authenticateWithPassword, registerWithPassword, requestPasswordReset } from "../services/graphql/auth";
 import { openSocialAuthStart, parseSocialCallbackPayloadFromUrl } from "../services/socialAuth/callback";
@@ -1193,6 +1194,10 @@ function RootNavigator(): React.JSX.Element {
 
   const currentHeaderTitle = headerTitleByRoute[activeRouteName];
   return (
+    <ListingAuthContext.Provider value={(screen, destination) => {
+      setPendingExplorePublicDestination(destination);
+      requestAuth(screen, "Explore");
+    }}>
     <SafeAreaProvider>
       <StatusBar backgroundColor={designTokens.colors.primary} barStyle="light-content" />
       <SafeAreaView
@@ -1489,6 +1494,7 @@ function RootNavigator(): React.JSX.Element {
         )}
       </SafeAreaView>
     </SafeAreaProvider>
+    </ListingAuthContext.Provider>
   );
 }
 

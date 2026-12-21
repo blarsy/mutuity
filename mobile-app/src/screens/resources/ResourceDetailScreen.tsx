@@ -25,6 +25,7 @@ import { TokenAmount } from "../../components/TokenAmount";
 import { TokenBalanceInfo } from "../../components/contribution/TokenBalanceInfo";
 import { InlineHtml } from "../../components/InlineHtml";
 import { ListingLocation } from "../../components/ListingLocation";
+import { ListingAuthPrompt } from "../../components/ListingAuthPrompt";
 import { ListingCampaignBadge } from "../../components/ListingCampaignBadge";
 import { submitResourceBid } from "../../services/graphql/bids";
 import { useTokenBalance } from "../../services/realtime/useTokenBalance";
@@ -171,6 +172,7 @@ export function ResourceDetailScreen({
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [swipedToEnd, setSwipedToEnd] = useState(false);
   const [bidDialogVisible, setBidDialogVisible] = useState(false);
+  const [authPromptVisible, setAuthPromptVisible] = useState(false);
   const [bidAmountValue, setBidAmountValue] = useState("");
   const [bidValidHoursValue, setBidValidHoursValue] = useState("12");
   const [bidMessageValue, setBidMessageValue] = useState("");
@@ -226,6 +228,10 @@ export function ResourceDetailScreen({
   const absoluteMaxImgSize = windowDimension.width >= 1024 ? 500 : windowDimension.width >= 768 ? 400 : 300;
   const imageSize = Math.min(absoluteMaxImgSize, Math.min(viewportWidth, viewportHeight));
   const openBidDialog = (): void => {
+    if (!currentAccountId) {
+      setAuthPromptVisible(true);
+      return;
+    }
     if (!resolvedResource) {
       return;
     }
@@ -386,7 +392,7 @@ export function ResourceDetailScreen({
   }
 
   return (
-    <EdgeSwipeBack onBack={onBack} enabled={!bidDialogVisible && !focusedImageUrl}>
+    <EdgeSwipeBack onBack={onBack} enabled={!authPromptVisible && !bidDialogVisible && !focusedImageUrl}>
     <View style={styles.root}>
       {onBack ? (
         <View style={styles.backHeader}>
@@ -473,15 +479,21 @@ export function ResourceDetailScreen({
               <Text variant="bodyMedium" style={styles.creatorNameText}>{resolvedResource.creatorDisplayName}</Text>
             </Pressable>
           </View>
-          {!isViewerOwner && onOpenResourceChat ? (
+          {!isViewerOwner && (!currentAccountId || onOpenResourceChat) ? (
             <IconButton
               icon={() => <ChatIcon width={26} height={26} />}
               size={22}
-              onPress={() => onOpenResourceChat(resolvedResource)}
+              onPress={() => {
+                if (!currentAccountId) {
+                  setAuthPromptVisible(true);
+                  return;
+                }
+                onOpenResourceChat?.(resolvedResource);
+              }}
               accessibilityLabel={t("chatLabel", { defaultValue: "Chat" })}
             />
           ) : null}
-          {!isViewerOwner && currentAccountId && resolvedResource.canBeExchanged ? (
+          {!isViewerOwner && resolvedResource.canBeExchanged ? (
             <Button mode="contained" onPress={openBidDialog}>
               {t("makeOfferLabel", { defaultValue: "Make an offer" })}
             </Button>
@@ -616,6 +628,8 @@ export function ResourceDetailScreen({
           ))}
         </View>
       ) : null}
+
+      <ListingAuthPrompt visible={authPromptVisible} destination={{ kind: "resource", id: resourceId }} onDismiss={() => setAuthPromptVisible(false)} />
 
       <ThemedDialog
         visible={bidDialogVisible}

@@ -45,6 +45,7 @@ export function ThemedDialog({
 
   const dialogProps = onDismiss ? { onDismiss } : {};
   const testIdProps = testID ? { testID } : {};
+  const hasCloseButton = Boolean(closeLabel && onDismiss);
 
   return (
     <Portal>
@@ -55,8 +56,9 @@ export function ThemedDialog({
         {...dialogProps}
         {...testIdProps}
       >
-        <View style={[styles.titleRow, closeLabel && styles.titleRowWithClose]}>
-          <Text variant="titleLarge" style={styles.titleText} numberOfLines={1}>
+        <View style={[styles.titleRow, hasCloseButton && styles.titleRowWithClose]}>
+          {hasCloseButton ? <View style={styles.closeButtonSpacer} /> : null}
+          <Text variant="titleLarge" style={[styles.titleText, hasCloseButton && styles.titleTextWithClose]} numberOfLines={hasCloseButton ? undefined : 1}>
             {title ?? ""}
           </Text>
           {closeLabel && onDismiss ? (
@@ -101,16 +103,26 @@ const styles = StyleSheet.create({
     textAlign: "center"
   },
   titleRowWithClose: {
+    flexDirection: "row",
+    alignItems: "flex-start",
     minHeight: 48,
-    paddingHorizontal: 48,
+    paddingHorizontal: 0,
     paddingTop: 0
   },
+  titleTextWithClose: {
+    flex: 1,
+    minWidth: 0,
+    width: "auto",
+    paddingVertical: 8
+  },
+  closeButtonSpacer: {
+    width: 48,
+    flexShrink: 0
+  },
   closeButton: {
-    position: "absolute",
-    top: 0,
-    right: 0,
     width: 48,
     height: 48,
+    flexShrink: 0,
     alignItems: "center",
     justifyContent: "center"
   },
