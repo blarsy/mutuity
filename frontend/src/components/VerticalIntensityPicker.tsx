@@ -116,180 +116,181 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
   };
 
   return (
-    <Stack spacing={1.5} sx={{ width: "100%" }}>
-      {(!readOnly || amount !== "") && <TextField
-        fullWidth
-        label={props.amountLabel ?? t("intensity.amountLabel")}
-        type={readOnly ? "text" : "number"}
-        size="small"
-        value={amount}
-        {...(!props.readOnly ? { onChange: (event: React.ChangeEvent<HTMLInputElement>) => handleAmountChange(event.target.value), onBlur: props.onBlur, error: props.error } : {})}
-        helperText={readOnly
-          ? amount !== "" && (amount < 1 || amount > 20000) ? t(amount < 1 ? "intensity.belowScale" : "intensity.aboveScale") : undefined
-          : props.error && props.helperText ? props.helperText : undefined}
-        inputProps={readOnly ? { readOnly: true } : { min: minimum, max: maximum, step: 1 }}
-        sx={{ "& .MuiInputBase-input": { fontSize: "1.35rem", fontWeight: 700 } }}
-      />}
-      {!readOnly && <Typography color="text.secondary" variant="body2">
-        {t("intensity.pickerInstructions")}
-      </Typography>}
-      <Stack role="group" aria-label={t(readOnly ? "intensity.scaleLabel" : "intensity.pickerLabel")} sx={{ width: "100%" }}>
-        {STAGES.map(({ zone, color, icons }, index) => {
-          const selected = value === zone;
-          const indicatorPosition = selected ? position : null;
-          const topWidth = 20 + index * 20;
-          const bottomWidth = topWidth + 20;
-          const [zoneMinimum, zoneMaximum] = TOKEN_RANGES[zone];
-          const markerWidthPercent = indicatorPosition === null ? 0 : topWidth + (bottomWidth - topWidth) * indicatorPosition;
+    <Stack>
+      <Stack spacing={1.5} sx={{ width: "100%", alignItems: "center" }} direction="row">
+        {(!readOnly || amount !== "") && <TextField
+          label={props.amountLabel ?? t("intensity.amountLabel")}
+          type={readOnly ? "text" : "number"}
+          size="small"
+          value={amount}
+          {...(!props.readOnly ? { onChange: (event: React.ChangeEvent<HTMLInputElement>) => handleAmountChange(event.target.value), onBlur: props.onBlur, error: props.error } : {})}
+          helperText={readOnly
+            ? amount !== "" && (amount < 1 || amount > 20000) ? t(amount < 1 ? "intensity.belowScale" : "intensity.aboveScale") : undefined
+            : props.error && props.helperText ? props.helperText : undefined}
+          inputProps={readOnly ? { readOnly: true } : { min: minimum, max: maximum, step: 1 }}
+          sx={{ flexBasis: "15rem", "& .MuiInputBase-input": { fontSize: "1.35rem", fontWeight: 700 } }}
+        />}
+        <Stack role="group" aria-label={t(readOnly ? "intensity.scaleLabel" : "intensity.pickerLabel")} sx={{ width: "100%" }}>
+          {STAGES.map(({ zone, color, icons }, index) => {
+            const selected = value === zone;
+            const indicatorPosition = selected ? position : null;
+            const topWidth = 20 + index * 20;
+            const bottomWidth = topWidth + 20;
+            const [zoneMinimum, zoneMaximum] = TOKEN_RANGES[zone];
+            const markerWidthPercent = indicatorPosition === null ? 0 : topWidth + (bottomWidth - topWidth) * indicatorPosition;
 
-          return (
-            <Stack
-              key={zone}
-              data-testid={`intensity-stage-${zone}`}
-              direction="row"
-              alignItems="stretch"
-              sx={{
-                borderRadius: 1,
-                bgcolor: selected ? "action.selected" : "transparent",
-                minHeight: 80,
-                transition: "background-color 120ms ease"
-              }}
-            >
-              <Box sx={{ alignItems: "flex-start", display: "flex", flex: "0 0 45px", justifyContent: "flex-end", pb: 0.5, pr: 0.75, pt: 0.5 }}>
-                <Typography data-testid="intensity-minimum" color="text.secondary" sx={{ fontWeight: 700, textAlign: "right", pr: 0.75 }} variant="caption">
-                  {zoneMinimum}
-                </Typography>
-              </Box>
-              <Box sx={{ alignSelf: "stretch", display: "flex", flex: "0 0 76px", left: -5, minWidth: 0, position: "relative" }}>
-                <Box
-                  component={readOnly ? "div" : ButtonBase}
-                  {...(readOnly ? { "aria-hidden": true } : {
-                    "aria-label": t("intensity.scaleClickLabel", { level: t(`intensity.${zone}`), min: zoneMinimum, max: zoneMaximum }),
-                    "aria-pressed": selected,
-                    onClick: (event: React.MouseEvent<HTMLButtonElement>) => handleSelect(zone, event)
-                  })}
-                  sx={{
-                    alignSelf: "stretch",
-                    cursor: readOnly ? "default" : "pointer",
-                    flex: 1,
-                    filter: `drop-shadow(1px 0 0 ${theme.palette.text.primary}) drop-shadow(-1px 0 0 ${theme.palette.text.primary}) drop-shadow(0 1px 0 ${theme.palette.text.primary}) drop-shadow(0 -1px 0 ${theme.palette.text.primary})`,
-                    justifyContent: "flex-start",
-                    px: 1,
-                    position: "relative",
-                    "&:hover": { bgcolor: "transparent" },
-                    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 }
-                  }}
-                >
-                    <Box sx={{ height: "100%", position: "relative", width: "100%" }}>
-                    <Box sx={{
-                      backgroundColor: color,
-                      clipPath: `polygon(0 0, ${topWidth}% 0, ${bottomWidth}% 100%, 0 100%)`,
-                      height: "100%",
-                      width: "100%"
-                    }} />
-                    {indicatorPosition !== null && (
-                      <Box
-                        data-testid="intensity-click-indicator"
-                        data-position-percent={indicatorPosition * 100}
-                        data-indicator-color={POSITION_INDICATOR_COLOR}
-                        sx={{
-                          height: 20,
-                          left: 0,
-                          position: "absolute",
-                          top: `${indicatorPosition * 100}%`,
-                          transform: "translateY(-50%)",
-                          width: `${markerWidthPercent}%`
-                        }}
-                      >
+            return (
+              <Stack
+                key={zone}
+                data-testid={`intensity-stage-${zone}`}
+                direction="row"
+                alignItems="stretch"
+                sx={{
+                  borderRadius: 1,
+                  bgcolor: selected ? "action.selected" : "transparent",
+                  minHeight: 80,
+                  transition: "background-color 120ms ease"
+                }}
+              >
+                <Box sx={{ alignItems: "flex-start", display: "flex", flex: "0 0 45px", justifyContent: "flex-end", pb: 0.5, pr: 0.75, pt: 0.5 }}>
+                  <Typography data-testid="intensity-minimum" color="text.secondary" sx={{ fontWeight: 700, textAlign: "right", pr: 0.75 }} variant="caption">
+                    {zoneMinimum}
+                  </Typography>
+                </Box>
+                <Box sx={{ alignSelf: "stretch", display: "flex", flex: "0 0 76px", left: -5, minWidth: 0, position: "relative" }}>
+                  <Box
+                    component={readOnly ? "div" : ButtonBase}
+                    {...(readOnly ? { "aria-hidden": true } : {
+                      "aria-label": t("intensity.scaleClickLabel", { level: t(`intensity.${zone}`), min: zoneMinimum, max: zoneMaximum }),
+                      "aria-pressed": selected,
+                      onClick: (event: React.MouseEvent<HTMLButtonElement>) => handleSelect(zone, event)
+                    })}
+                    sx={{
+                      alignSelf: "stretch",
+                      cursor: readOnly ? "default" : "pointer",
+                      flex: 1,
+                      filter: `drop-shadow(1px 0 0 ${theme.palette.text.primary}) drop-shadow(-1px 0 0 ${theme.palette.text.primary}) drop-shadow(0 1px 0 ${theme.palette.text.primary}) drop-shadow(0 -1px 0 ${theme.palette.text.primary})`,
+                      justifyContent: "flex-start",
+                      px: 1,
+                      position: "relative",
+                      "&:hover": { bgcolor: "transparent" },
+                      "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 }
+                    }}
+                  >
+                      <Box sx={{ height: "100%", position: "relative", width: "100%" }}>
+                      <Box sx={{
+                        backgroundColor: color,
+                        clipPath: `polygon(0 0, ${topWidth}% 0, ${bottomWidth}% 100%, 0 100%)`,
+                        height: "100%",
+                        width: "100%"
+                      }} />
+                      {indicatorPosition !== null && (
                         <Box
-                          aria-hidden="true"
-                          data-testid="intensity-click-line-halo"
-                          sx={{
-                            backgroundColor: "#fff",
-                            height: 8,
-                            left: 8,
-                            position: "absolute",
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            width: "calc(100% - 8px)"
-                          }}
-                        />
-                        <Box
-                          aria-hidden="true"
-                          sx={{
-                            backgroundColor: POSITION_INDICATOR_COLOR,
-                            height: 4,
-                            left: 8,
-                            position: "absolute",
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            width: "calc(100% - 8px)"
-                          }}
-                        />
-                        <Box
-                          aria-hidden="true"
-                          data-testid="intensity-click-arrowhead-halo"
-                          sx={{
-                            backgroundColor: "#fff",
-                            clipPath: "polygon(0 0, 100% 50%, 0 100%)",
-                            height: 20,
-                            left: -5,
-                            position: "absolute",
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            width: 18
-                          }}
-                        />
-                        <Box
-                          aria-hidden="true"
-                          data-testid="intensity-click-arrowhead"
+                          data-testid="intensity-click-indicator"
+                          data-position-percent={indicatorPosition * 100}
                           data-indicator-color={POSITION_INDICATOR_COLOR}
                           sx={{
-                            backgroundColor: POSITION_INDICATOR_COLOR,
-                            clipPath: "polygon(0 0, 100% 50%, 0 100%)",
-                            height: 12,
-                            left: -4,
+                            height: 20,
+                            left: 0,
                             position: "absolute",
-                            top: "50%",
+                            top: `${indicatorPosition * 100}%`,
                             transform: "translateY(-50%)",
-                            width: 12
+                            width: `${markerWidthPercent}%`
                           }}
-                        />
-                      </Box>
-                    )}
+                        >
+                          <Box
+                            aria-hidden="true"
+                            data-testid="intensity-click-line-halo"
+                            sx={{
+                              backgroundColor: "#fff",
+                              height: 8,
+                              left: 8,
+                              position: "absolute",
+                              top: "50%",
+                              transform: "translateY(-50%)",
+                              width: "calc(100% - 8px)"
+                            }}
+                          />
+                          <Box
+                            aria-hidden="true"
+                            sx={{
+                              backgroundColor: POSITION_INDICATOR_COLOR,
+                              height: 4,
+                              left: 8,
+                              position: "absolute",
+                              top: "50%",
+                              transform: "translateY(-50%)",
+                              width: "calc(100% - 8px)"
+                            }}
+                          />
+                          <Box
+                            aria-hidden="true"
+                            data-testid="intensity-click-arrowhead-halo"
+                            sx={{
+                              backgroundColor: "#fff",
+                              clipPath: "polygon(0 0, 100% 50%, 0 100%)",
+                              height: 20,
+                              left: -5,
+                              position: "absolute",
+                              top: "50%",
+                              transform: "translateY(-50%)",
+                              width: 18
+                            }}
+                          />
+                          <Box
+                            aria-hidden="true"
+                            data-testid="intensity-click-arrowhead"
+                            data-indicator-color={POSITION_INDICATOR_COLOR}
+                            sx={{
+                              backgroundColor: POSITION_INDICATOR_COLOR,
+                              clipPath: "polygon(0 0, 100% 50%, 0 100%)",
+                              height: 12,
+                              left: -4,
+                              position: "absolute",
+                              top: "50%",
+                              transform: "translateY(-50%)",
+                              width: 12
+                            }}
+                          />
+                        </Box>
+                      )}
+                    </Box>
                   </Box>
                 </Box>
-              </Box>
-              <Stack sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1 }} spacing={0.5}>
-                <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "baseline" }} spacing={{ xs: 0, sm: 1 }}>
-                  <Typography component="span" sx={{ flexShrink: 0, fontWeight: selected ? 700 : 500, whiteSpace: "nowrap" }}>
-                    {t(`intensity.${zone}`)}
-                  </Typography>
-                  <Typography component="span" variant="caption" color="text.secondary">
-                    {t(`intensity.examples.${zone}`)}
-                  </Typography>
-                </Stack>
-                <Stack direction="row" alignItems="center" spacing={{ xs: 1.5, sm: 2.5 }} sx={{ color: "text.primary", width: "100%" }}>
-                  <Stack aria-hidden="true" direction="row" spacing={{ xs: 1.5, sm: 2.5 }}>
-                    {icons.map((icon, iconIndex) => {
-                      if (typeof icon === "string") {
-                        return <IntensityAssetIcon key={iconIndex} src={icon} />;
-                      }
-                      const Icon = icon;
-                      return <Icon key={iconIndex} fontSize="small" />;
-                    })}
-                  </Stack>
-                  <Stack direction="row" alignItems="center" spacing={0.5} sx={{ ml: "auto", whiteSpace: "nowrap" }}>
-                    <IntensityAssetIcon src="/intensities/clock.svg" />
-                    <Typography component="span" variant="caption" color="text.secondary">
-                      {t(`intensity.duration.${zone}`)}
+                <Stack sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1 }} spacing={0.5}>
+                  <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "baseline" }} spacing={{ xs: 0, sm: 1 }}>
+                    <Typography component="span" sx={{ flexShrink: 0, fontWeight: selected ? 700 : 500, whiteSpace: "nowrap" }}>
+                      {t(`intensity.${zone}`)}
                     </Typography>
+                    <Typography component="span" variant="caption" color="text.secondary">
+                      {t(`intensity.examples.${zone}`)}
+                    </Typography>
+                  </Stack>
+                  <Stack direction="row" alignItems="center" spacing={{ xs: 1.5, sm: 2.5 }} sx={{ color: "text.primary", width: "100%" }}>
+                    <Stack aria-hidden="true" direction="row" spacing={{ xs: 1.5, sm: 2.5 }}>
+                      {icons.map((icon, iconIndex) => {
+                        if (typeof icon === "string") {
+                          return <IntensityAssetIcon key={iconIndex} src={icon} />;
+                        }
+                        const Icon = icon;
+                        return <Icon key={iconIndex} fontSize="small" />;
+                      })}
+                    </Stack>
+                    <Stack direction="row" alignItems="center" spacing={0.5} sx={{ ml: "auto", whiteSpace: "nowrap" }}>
+                      <IntensityAssetIcon src="/intensities/clock.svg" />
+                      <Typography component="span" variant="caption" color="text.secondary">
+                        {t(`intensity.duration.${zone}`)}
+                      </Typography>
+                    </Stack>
                   </Stack>
                 </Stack>
               </Stack>
-            </Stack>
-          );
-        })}
+            );
+          })}
+          {!readOnly && <Typography color="text.secondary" variant="body2">
+            {t("intensity.pickerInstructions")}
+          </Typography>}
+        </Stack>
       </Stack>
     </Stack>
   );

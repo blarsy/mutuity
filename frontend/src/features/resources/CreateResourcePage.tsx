@@ -321,150 +321,146 @@ export default function CreateResourcePage() {
                   helperText={touched.title ? errors.title : ""}
                   required
                 />
-                <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
-                  <Stack direction="column" gap={2} style={{ flexBasis: "50%" }}>
-                    <Typography sx={{ mb: 0.75 }} variant="subtitle1">
-                      {t("form.exchangeValueTitle")}
+                <Stack direction="column" gap={2}>
+                  <Typography sx={{ mb: 0.75 }} variant="subtitle1">
+                    {t("form.exchangeValueTitle")}
+                  </Typography>
+                  <VerticalIntensityPicker
+                    value={values.intensity}
+                    amount={values.defaultTokenAmount}
+                    amountLabel={t("form.defaultTokenLabel")}
+                    onChange={(zone) => {
+                      void setFieldValue("intensity", zone);
+                    }}
+                    onAmountChange={amount => {
+                      void setFieldValue("defaultTokenAmount", amount);
+                    }}
+                    onBlur={() => {
+                      void setFieldTouched("intensity", true, true);
+                      void setFieldTouched("defaultTokenAmount", true, true);
+                    }}
+                    error={Boolean(
+                      (touched.intensity && errors.intensity) ||
+                      (touched.defaultTokenAmount && errors.defaultTokenAmount)
+                    )}
+                    helperText={
+                      (touched.intensity && errors.intensity)
+                        ? String(errors.intensity)
+                        : (touched.defaultTokenAmount && errors.defaultTokenAmount)
+                        ? String(errors.defaultTokenAmount)
+                        : undefined
+                    }
+                  />
+
+                  <Box>
+                    <Typography gutterBottom variant="subtitle1">
+                      {t("form.categoriesTitle")}
                     </Typography>
-                    <VerticalIntensityPicker
-                      value={values.intensity}
-                      amount={values.defaultTokenAmount}
-                      amountLabel={t("form.defaultTokenLabel")}
-                      onChange={(zone) => {
-                        void setFieldValue("intensity", zone);
-                      }}
-                      onAmountChange={amount => {
-                        void setFieldValue("defaultTokenAmount", amount);
-                      }}
-                      onBlur={() => {
-                        void setFieldTouched("intensity", true, true);
-                        void setFieldTouched("defaultTokenAmount", true, true);
-                      }}
-                      error={Boolean(
-                        (touched.intensity && errors.intensity) ||
-                        (touched.defaultTokenAmount && errors.defaultTokenAmount)
-                      )}
-                      helperText={
-                        (touched.intensity && errors.intensity)
-                          ? String(errors.intensity)
-                          : (touched.defaultTokenAmount && errors.defaultTokenAmount)
-                          ? String(errors.defaultTokenAmount)
-                          : undefined
-                      }
-                    />
-
-                    <Box>
-                      <Typography gutterBottom variant="subtitle1">
-                        {t("form.categoriesTitle")}
-                      </Typography>
-                      {loadingCategories ? (
-                        <Alert severity="info">{t("form.loadingCategories")}</Alert>
-                      ) : (
-                        <CategoriesPicker
-                          options={categoryOptions}
-                          selected={values.categoryCodes}
-                          localizedLabel={(opt) => i18n.language === "fr" ? opt.labelFr : opt.label}
-                          onChange={(codes) => {
-                            void setFieldValue("categoryCodes", codes);
-                          }}
-                        />
-                      )}
-                    </Box>
-
-                    {campaignLocked ? <Typography gutterBottom variant="subtitle1">
-                      {t("form.campaignLabel")}
-                    </Typography> : null}
-                    {relation?.status === "REJECTED" && values.campaignId === currentCampaignId && currentCampaignId
-                        && Date.parse(relation.campaignByCampaignId?.startAt ?? "") <= now ? (
-                          <Button type="button" variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={isSubmitting || loading}
-                          onClick={async () => {
-                            resubmitRequested.current = true;
-                            try { await submitForm(); } finally { resubmitRequested.current = false; }
-                          }}>
-                          {t("listingLifecycle.resubmit", { ns: "campaigns" })}
-                        </Button>
-                      ) : null}
-                    {!campaignLocked ?  
-                      <CampaignPicker
-                        name="campaignId"
-                        compact
-                        label={t("form.campaignLabel", { defaultValue: "Campaign (optional)" })}
-                        options={campaignOptions}
-                        selected={values.campaignId ? [values.campaignId] : []}
-                        onChange={ids => { void setFieldValue("campaignId", ids[0] ?? ""); }}
-                        allowEmpty={!hasCurrentCampaign}
-                        disabled={loadingCampaigns || campaignLocked || isSubmitting}
-                        helperText={loadingCampaigns
-                          ? t("form.loadingCampaigns", { defaultValue: "Loading campaigns..." })
-                          : t("form.campaignHelper", { defaultValue: "Optionally join this resource to one campaign." })}
-                          />: null}
-                      <CampaignListingFeedback relation={relation} locked={campaignLocked} />
-
-                    <Box>
-                      <Typography sx={{ mb: 0.75 }} variant="subtitle1">
-                        {t("form.expirationTitle")}
-                      </Typography>
-                      <DateTimePickerField
-                        name="expiresAt"
-                        label={t("form.expiresAtLabel")}
-                        value={values.expiresAt}
-                        onChange={value => { void setFieldValue("expiresAt", value); }}
-                        onBlur={handleBlur}
-                        error={Boolean(touched.expiresAt && errors.expiresAt)}
-                        helperText={
-                          touched.expiresAt && errors.expiresAt
-                            ? errors.expiresAt
-                            : t("form.expiresAtHelper")
-                        }
-                        InputLabelProps={{ shrink: true }}
+                    {loadingCategories ? (
+                      <Alert severity="info">{t("form.loadingCategories")}</Alert>
+                    ) : (
+                      <CategoriesPicker
+                        options={categoryOptions}
+                        selected={values.categoryCodes}
+                        localizedLabel={(opt) => i18n.language === "fr" ? opt.labelFr : opt.label}
+                        onChange={(codes) => {
+                          void setFieldValue("categoryCodes", codes);
+                        }}
                       />
-                    </Box>
-                  </Stack>
+                    )}
+                  </Box>
 
-                  <Stack gap={2} sx={{ flexBasis: "50%" }}>
+                  {campaignLocked ? <Typography gutterBottom variant="subtitle1">
+                    {t("form.campaignLabel")}
+                  </Typography> : null}
+                  {relation?.status === "REJECTED" && values.campaignId === currentCampaignId && currentCampaignId
+                      && Date.parse(relation.campaignByCampaignId?.startAt ?? "") <= now ? (
+                        <Button type="button" variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={isSubmitting || loading}
+                        onClick={async () => {
+                          resubmitRequested.current = true;
+                          try { await submitForm(); } finally { resubmitRequested.current = false; }
+                        }}>
+                        {t("listingLifecycle.resubmit", { ns: "campaigns" })}
+                      </Button>
+                    ) : null}
+                  {!campaignLocked ?
+                    <CampaignPicker
+                      name="campaignId"
+                      compact
+                      label={t("form.campaignLabel", { defaultValue: "Campaign (optional)" })}
+                      options={campaignOptions}
+                      selected={values.campaignId ? [values.campaignId] : []}
+                      onChange={ids => { void setFieldValue("campaignId", ids[0] ?? ""); }}
+                      allowEmpty={!hasCurrentCampaign}
+                      disabled={loadingCampaigns || campaignLocked || isSubmitting}
+                      helperText={loadingCampaigns
+                        ? t("form.loadingCampaigns", { defaultValue: "Loading campaigns..." })
+                        : t("form.campaignHelper", { defaultValue: "Optionally join this resource to one campaign." })}
+                        />: null}
+                    <CampaignListingFeedback relation={relation} locked={campaignLocked} />
+
+                  <Box>
                     <Typography sx={{ mb: 0.75 }} variant="subtitle1">
-                      {t("form.locationTitle")}
+                      {t("form.expirationTitle")}
                     </Typography>
-                    <LocationPicker
-                      value={{
-                        address: values.location,
-                        latitude: values.latitude,
-                        longitude: values.longitude
-                      }}
-                      onChange={(loc) => {
-                        void setFieldValue("location", loc.address);
-                        void setFieldValue("latitude", loc.latitude);
-                        void setFieldValue("longitude", loc.longitude);
-                      }}
-                      onClear={() => {
-                        void setValues(current => ({ ...current, location: "", latitude: "", longitude: "" }));
-                      }}
-                      onBlur={() => {
-                        void setFieldTouched("location", true, true);
-                        void setFieldTouched("latitude", true, true);
-                        void setFieldTouched("longitude", true, true);
-                      }}
-                      addressLabel={t("form.locationLabel")}
-                      addressError={Boolean(touched.location && errors.location)}
-                      addressHelperText={
-                        touched.location && errors.location
-                          ? errors.location
-                          : undefined
+                    <DateTimePickerField
+                      name="expiresAt"
+                      label={t("form.expiresAtLabel")}
+                      value={values.expiresAt}
+                      onChange={value => { void setFieldValue("expiresAt", value); }}
+                      onBlur={handleBlur}
+                      error={Boolean(touched.expiresAt && errors.expiresAt)}
+                      helperText={
+                        touched.expiresAt && errors.expiresAt
+                          ? errors.expiresAt
+                          : t("form.expiresAtHelper")
                       }
-                      coordinatesError={Boolean(
-                        (touched.latitude && errors.latitude) ||
-                        (touched.longitude && errors.longitude)
-                      )}
-                      coordinatesHelperText={
-                        (touched.latitude && errors.latitude)
-                          ? errors.latitude
-                          : (touched.longitude && errors.longitude)
-                          ? errors.longitude
-                          : undefined
-                      }
+                      InputLabelProps={{ shrink: true }}
                     />
-                  </Stack>
+                  </Box>
+                  <Typography sx={{ mb: 0.75 }} variant="subtitle1">
+                    {t("form.locationTitle")}
+                  </Typography>
+                  <LocationPicker
+                    value={{
+                      address: values.location,
+                      latitude: values.latitude,
+                      longitude: values.longitude
+                    }}
+                    onChange={(loc) => {
+                      void setFieldValue("location", loc.address);
+                      void setFieldValue("latitude", loc.latitude);
+                      void setFieldValue("longitude", loc.longitude);
+                    }}
+                    onClear={() => {
+                      void setValues(current => ({ ...current, location: "", latitude: "", longitude: "" }));
+                    }}
+                    onBlur={() => {
+                      void setFieldTouched("location", true, true);
+                      void setFieldTouched("latitude", true, true);
+                      void setFieldTouched("longitude", true, true);
+                    }}
+                    addressLabel={t("form.locationLabel")}
+                    addressError={Boolean(touched.location && errors.location)}
+                    addressHelperText={
+                      touched.location && errors.location
+                        ? errors.location
+                        : undefined
+                    }
+                    coordinatesError={Boolean(
+                      (touched.latitude && errors.latitude) ||
+                      (touched.longitude && errors.longitude)
+                    )}
+                    coordinatesHelperText={
+                      (touched.latitude && errors.latitude)
+                        ? errors.latitude
+                        : (touched.longitude && errors.longitude)
+                        ? errors.longitude
+                        : undefined
+                    }
+                  />
                 </Stack>
+
 
                 <RichTextEditor
                   error={Boolean(touched.description && errors.description)}

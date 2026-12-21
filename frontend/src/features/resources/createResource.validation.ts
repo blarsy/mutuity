@@ -43,28 +43,6 @@ export const createResourceInitialValues: CreateResourceValues = {
   expiresAt: ""
 };
 
-export function isTokenAmountWithinIntensityRange(
-  intensity: ResourceIntensity,
-  tokenAmount: number | null | undefined
-) {
-  if (tokenAmount == null) {
-    return true;
-  }
-
-  switch (intensity) {
-    case "leg_up":
-      return tokenAmount >= 1 && tokenAmount <= 99;
-    case "sharing":
-      return tokenAmount >= 100 && tokenAmount <= 999;
-    case "commitment":
-      return tokenAmount >= 1000 && tokenAmount <= 4999;
-    case "rare_contribution":
-      return tokenAmount >= 5000 && tokenAmount <= 20000;
-    default:
-      return false;
-  }
-}
-
 export function getTokenRangeLabel(intensity: ResourceIntensity) {
   switch (intensity) {
     case "leg_up":
@@ -153,31 +131,6 @@ export const createResourceValidationSchema = Yup.object({
     return this.createError({
       path: "isService",
       message: "Select product, service, or both"
-    });
-  })
-  .test("token-range", function (value) {
-    if (!value) {
-      return true;
-    }
-
-    const tokenAmount =
-      typeof value.defaultTokenAmount === "number"
-        ? value.defaultTokenAmount
-        : value.defaultTokenAmount == null
-          ? null
-          : Number(value.defaultTokenAmount);
-
-    if (tokenAmount == null || Number.isNaN(tokenAmount)) {
-      return true;
-    }
-
-    if (isTokenAmountWithinIntensityRange(value.intensity, tokenAmount)) {
-      return true;
-    }
-
-    return this.createError({
-      path: "defaultTokenAmount",
-      message: "Suggested token amount does not match the selected intensity"
     });
   })
   .test("future-expiration", function (value) {

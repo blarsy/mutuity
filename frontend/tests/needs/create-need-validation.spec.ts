@@ -1,5 +1,5 @@
 import { createNeedEditorValidationSchema, createNeedInitialValues, createNeedValidationSchema } from "../../src/features/needs/createNeed.validation";
-import { createResourceInitialValues, createResourceValidationSchema, isTokenAmountWithinIntensityRange } from "../../src/features/resources/createResource.validation";
+import { createResourceInitialValues, createResourceValidationSchema } from "../../src/features/resources/createResource.validation";
 
 describe("create form location defaults", () => {
   it("leaves new need and resource locations empty until a profile location is supplied", () => {
@@ -28,13 +28,13 @@ describe("leg-up need token validation", () => {
     intensity: "LEG_UP"
   };
 
-  it.each([1, 5, 9, 10, 99])("accepts %i tokens", async tokenAmount => {
+  it.each([1, 5, 9, 10, 99, 100])("accepts %i tokens", async tokenAmount => {
     await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", {
       ...values, proposedTopesAmount: tokenAmount
     })).resolves.toBe(tokenAmount);
   });
 
-  it.each([-1, 0, 100])("rejects %i tokens", async tokenAmount => {
+  it.each([-1, 0])("rejects %i tokens", async tokenAmount => {
     await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", {
       ...values, proposedTopesAmount: tokenAmount
     })).rejects.toThrow();
@@ -42,12 +42,25 @@ describe("leg-up need token validation", () => {
 });
 
 describe("Level 4 Topes upper bound", () => {
-  it("keeps need and resource Level 4 capped at 20,000 Topes", async () => {
+  it("keeps need and resource amounts capped at 20,000 Topes without checking intensity ranges", async () => {
     const levelFour = { ...createNeedInitialValues, title: "Need", intensity: "RARE_CONTRIBUTION" as const };
     await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", { ...levelFour, proposedTopesAmount: 20000 })).resolves.toBe(20000);
     await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", { ...levelFour, proposedTopesAmount: 20001 })).rejects.toThrow();
-    expect(isTokenAmountWithinIntensityRange("rare_contribution", 20000)).toBe(true);
-    expect(isTokenAmountWithinIntensityRange("rare_contribution", 20001)).toBe(false);
+
+    await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", {
+      ...createNeedInitialValues, intensity: "LEG_UP", proposedTopesAmount: 100
+    })).resolves.toBe(100);
+
+    await expect(createResourceValidationSchema.validate({
+      ...createResourceInitialValues,
+      title: "Resource",
+      campaignId: undefined,
+      intensity: "leg_up",
+      defaultTokenAmount: 100
+    })).resolves.toMatchObject({ defaultTokenAmount: 100 });
+    await expect(createResourceValidationSchema.validateAt("defaultTokenAmount", {
+      ...createResourceInitialValues, defaultTokenAmount: 20001
+    })).rejects.toThrow();
   });
 });
 

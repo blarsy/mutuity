@@ -273,11 +273,6 @@ export default function EditNeedPage() {
         <Typography component="h1" gutterBottom variant="h4">
           {t("form.title")}
         </Typography>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
-          {isEditMode
-            ? t("form.editSubtitle")
-            : t("form.createSubtitle")}
-        </Typography>
 
         {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
         {campaignOptionsErrorMessage ? <Alert severity="error">{campaignOptionsErrorMessage}</Alert> : null}
@@ -317,108 +312,104 @@ export default function EditNeedPage() {
                   required
                 />
 
-                <Stack direction={{ xs: "column", sm: "row" }} gap={2}>
-                  <Stack gap={2} style={{ flexBasis: "50%" }}>
+                <Stack gap={2}>
+                  <Typography sx={{ mb: 0.75 }} variant="subtitle1">
+                    {t("form.exchangeValueTitle")}
+                  </Typography>
+                  <VerticalIntensityPicker
+                    value={values.intensity.toLowerCase() as IntensityZone}
+                    amount={values.proposedTopesAmount}
+                    amountLabel={t("form.proposedTopesLabel")}
+                    onChange={(zone) => {
+                      void setFieldValue("intensity", zone.toUpperCase());
+                    }}
+                    onAmountChange={amount => {
+                      void setFieldValue("proposedTopesAmount", amount);
+                    }}
+                    onBlur={() => {
+                      void setFieldTouched("intensity", true, true);
+                      void setFieldTouched("proposedTopesAmount", true, true);
+                    }}
+                    error={Boolean(
+                      (touched.intensity && errors.intensity) ||
+                      (touched.proposedTopesAmount && errors.proposedTopesAmount)
+                    )}
+                    helperText={
+                      (touched.intensity && errors.intensity)
+                        ? String(errors.intensity)
+                        : (touched.proposedTopesAmount && errors.proposedTopesAmount)
+                        ? String(errors.proposedTopesAmount)
+                        : undefined
+                    }
+                  />
+
+                  <CampaignPicker
+                    name="campaignId"
+                    compact
+                    label={t("form.campaignLabel")}
+                    options={activeCampaignOptions}
+                    selected={values.campaignId ? [values.campaignId] : []}
+                    onChange={ids => { void setFieldValue("campaignId", ids[0] ?? ""); }}
+                    allowEmpty={!hasCurrentCampaign}
+                    disabled={campaignOptionsLoading || campaignLocked || isSubmitting}
+                    helperText={campaignOptionsLoading ? t("form.loadingCampaigns") : t("form.campaignHelper")}
+                  />
+
+                  <CampaignListingFeedback relation={relation} locked={campaignLocked} />
+                  {relation?.status === "REJECTED" && values.campaignId === currentCampaignId && currentCampaignId
+                    && Date.parse(relation.campaignByCampaignId?.startAt ?? "") <= now ? (
+                    <Button type="button" variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={isSubmitting || loading || updateLoading}
+                      onClick={async () => {
+                        resubmitRequested.current = true;
+                        try { await submitForm(); } finally { resubmitRequested.current = false; }
+                      }}>
+                      {t("listingLifecycle.resubmit", { ns: "campaigns" })}
+                    </Button>
+                  ) : null}
+
+                  <Box>
                     <Typography sx={{ mb: 0.75 }} variant="subtitle1">
-                      {t("form.exchangeValueTitle")}
+                      {t("form.expirationTitle")}
                     </Typography>
-                    <VerticalIntensityPicker
-                      value={values.intensity.toLowerCase() as IntensityZone}
-                      amount={values.proposedTopesAmount}
-                      amountLabel={t("form.proposedTopesLabel")}
-                      onChange={(zone) => {
-                        void setFieldValue("intensity", zone.toUpperCase());
-                      }}
-                      onAmountChange={amount => {
-                        void setFieldValue("proposedTopesAmount", amount);
-                      }}
-                      onBlur={() => {
-                        void setFieldTouched("intensity", true, true);
-                        void setFieldTouched("proposedTopesAmount", true, true);
-                      }}
-                      error={Boolean(
-                        (touched.intensity && errors.intensity) ||
-                        (touched.proposedTopesAmount && errors.proposedTopesAmount)
-                      )}
-                      helperText={
-                        (touched.intensity && errors.intensity)
-                          ? String(errors.intensity)
-                          : (touched.proposedTopesAmount && errors.proposedTopesAmount)
-                          ? String(errors.proposedTopesAmount)
-                          : undefined
-                      }
+                    <DateTimePickerField
+                      name="expiresAt"
+                      label={t("form.expiresAtLabel")}
+                      value={values.expiresAt}
+                      onChange={value => { void setFieldValue("expiresAt", value); }}
+                      onBlur={handleBlur}
+                      error={Boolean(touched.expiresAt && errors.expiresAt)}
+                      helperText={touched.expiresAt ? errors.expiresAt : ""}
+                      InputLabelProps={{ shrink: true }}
                     />
-
-                    <CampaignPicker
-                      name="campaignId"
-                      compact
-                      label={t("form.campaignLabel")}
-                      options={activeCampaignOptions}
-                      selected={values.campaignId ? [values.campaignId] : []}
-                      onChange={ids => { void setFieldValue("campaignId", ids[0] ?? ""); }}
-                      allowEmpty={!hasCurrentCampaign}
-                      disabled={campaignOptionsLoading || campaignLocked || isSubmitting}
-                      helperText={campaignOptionsLoading ? t("form.loadingCampaigns") : t("form.campaignHelper")}
-                    />
-
-                    <CampaignListingFeedback relation={relation} locked={campaignLocked} />
-                    {relation?.status === "REJECTED" && values.campaignId === currentCampaignId && currentCampaignId
-                      && Date.parse(relation.campaignByCampaignId?.startAt ?? "") <= now ? (
-                      <Button type="button" variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={isSubmitting || loading || updateLoading}
-                        onClick={async () => {
-                          resubmitRequested.current = true;
-                          try { await submitForm(); } finally { resubmitRequested.current = false; }
-                        }}>
-                        {t("listingLifecycle.resubmit", { ns: "campaigns" })}
-                      </Button>
-                    ) : null}
-
-                    <Box>
-                      <Typography sx={{ mb: 0.75 }} variant="subtitle1">
-                        {t("form.expirationTitle")}
-                      </Typography>
-                      <DateTimePickerField
-                        name="expiresAt"
-                        label={t("form.expiresAtLabel")}
-                        value={values.expiresAt}
-                        onChange={value => { void setFieldValue("expiresAt", value); }}
-                        onBlur={handleBlur}
-                        error={Boolean(touched.expiresAt && errors.expiresAt)}
-                        helperText={touched.expiresAt ? errors.expiresAt : ""}
-                        InputLabelProps={{ shrink: true }}
-                      />
-                    </Box>
-                  </Stack>
-                  <Stack gap={2} sx={{ flexBasis: "50%" }}>
-                    <Typography sx={{ mb: 0.75 }} variant="subtitle1">
-                      {t("form.locationTitle")}
-                    </Typography>
-                    <LocationPicker
-                      value={{
-                        address: values.location,
-                        latitude: values.latitude,
-                        longitude: values.longitude
-                      }}
-                      onChange={(loc) => {
-                        void setFieldValue("location", loc.address);
-                        void setFieldValue("latitude", loc.latitude);
-                        void setFieldValue("longitude", loc.longitude);
-                      }}
-                      onClear={() => {
-                        void setValues(previous => ({ ...previous, location: "", latitude: "", longitude: "" }));
-                      }}
-                      onBlur={() => {
-                        void setFieldTouched("location", true, true);
-                        void setFieldTouched("latitude", true, true);
-                        void setFieldTouched("longitude", true, true);
-                      }}
-                      addressLabel={t("form.locationLabel")}
-                      addressError={Boolean(touched.location && errors.location)}
-                      addressHelperText={touched.location && errors.location ? errors.location : undefined}
-                      coordinatesError={Boolean((touched.latitude && errors.latitude) || (touched.longitude && errors.longitude))}
-                      coordinatesHelperText={(touched.latitude && errors.latitude) || (touched.longitude && errors.longitude) || undefined}
-                    />
-                  </Stack>
+                  </Box>
+                  <Typography sx={{ mb: 0.75 }} variant="subtitle1">
+                    {t("form.locationTitle")}
+                  </Typography>
+                  <LocationPicker
+                    value={{
+                      address: values.location,
+                      latitude: values.latitude,
+                      longitude: values.longitude
+                    }}
+                    onChange={(loc) => {
+                      void setFieldValue("location", loc.address);
+                      void setFieldValue("latitude", loc.latitude);
+                      void setFieldValue("longitude", loc.longitude);
+                    }}
+                    onClear={() => {
+                      void setValues(previous => ({ ...previous, location: "", latitude: "", longitude: "" }));
+                    }}
+                    onBlur={() => {
+                      void setFieldTouched("location", true, true);
+                      void setFieldTouched("latitude", true, true);
+                      void setFieldTouched("longitude", true, true);
+                    }}
+                    addressLabel={t("form.locationLabel")}
+                    addressError={Boolean(touched.location && errors.location)}
+                    addressHelperText={touched.location && errors.location ? errors.location : undefined}
+                    coordinatesError={Boolean((touched.latitude && errors.latitude) || (touched.longitude && errors.longitude))}
+                    coordinatesHelperText={(touched.latitude && errors.latitude) || (touched.longitude && errors.longitude) || undefined}
+                  />
                 </Stack>
 
                 <RichTextEditor

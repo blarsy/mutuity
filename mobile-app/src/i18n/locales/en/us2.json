@@ -104,7 +104,6 @@
   "needTitleLabel": "Title",
   "needTokenAmount": "{{amount}} Topes",
   "needTokenAmountLabel": "Tope amount",
-  "needTokenAmountRangeError": "Tope amount is outside the allowed range for this intensity.",
   "needToolingRequiredLabel": "Tooling required",
   "needsLoadError": "We could not load needs.",
   "noCampaignLabel": "No campaign",

@@ -300,7 +300,7 @@ export function LocationPicker({
               borderRadius: 1,
               aspectRatio: "1 / 1",
               overflow: "hidden",
-              width: "100%"
+              width: "20rem"
             }}
           >
             <PickerMap

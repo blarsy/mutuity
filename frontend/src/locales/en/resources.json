@@ -69,7 +69,7 @@
     "canBeDelivered": "Can be delivered",
     "browseResources": "Browse resources",
     "browseNeeds": "Browse needs",
-    "subtitle": "Share an object or service nearby. The optional Tope amount is only a negotiable starting point.",
+    "subtitle": "Share an object or service. The optional Tope amount is only a negotiable starting point.",
     "publishedSuccess": "Resource \"{{title}}\" has been {{action}}.",
     "publishedActionCreated": "published",
     "publishedActionUpdated": "updated",
@@ -214,7 +214,7 @@
     "SHARING": "Level 2",
     "COMMITMENT": "Level 3",
     "RARE_CONTRIBUTION": "Level 4",
-    "pickerInstructions": "Click the colored scale to set an approximate amount. Adjust the number above for precision.",
+    "pickerInstructions": "Click the colored scale to set an approximate amount. Adjust the number on the left for precision.",
     "examples": {
       "leg_up": "Coffee cup · Socks · Kitchen utensil",
       "sharing": "Beer · T-shirt · Mug",

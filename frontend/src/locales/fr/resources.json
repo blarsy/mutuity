@@ -69,7 +69,7 @@
     "canBeDelivered": "Peut être livré",
     "browseResources": "Voir les ressources",
     "browseNeeds": "Voir les besoins",
-    "subtitle": "Partagez un objet ou un service à proximité. Le montant de Topes optionnel n’est qu’un point de départ négociable.",
+    "subtitle": "Partagez un objet ou un service. Le montant de Topes optionnel n’est qu’un point de départ négociable.",
     "publishedSuccess": "La ressource « {{title}} » a été {{action}}.",
     "publishedActionCreated": "publiée",
     "publishedActionUpdated": "mise à jour",
@@ -210,7 +210,7 @@
     "SHARING": "Niveau 2",
     "COMMITMENT": "Niveau 3",
     "RARE_CONTRIBUTION": "Niveau 4",
-    "pickerInstructions": "Cliquez sur l'échelle colorée pour choisir un montant approximatif. Ajustez le nombre ci-dessus pour plus de précision.",
+    "pickerInstructions": "Cliquez sur l'échelle colorée pour choisir un montant approximatif. Ajustez le nombre à gauche pour plus de précision.",
     "examples": {
       "leg_up": "Tasse de café · Chaussettes · Ustensile de cuisine",
       "sharing": "Bière · T-shirt · Mug",

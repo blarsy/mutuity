@@ -156,10 +156,6 @@ export function EditNeedScreen({
     return Number.isFinite(parsed) ? parsed : null;
   }, [requiredPeopleCountText]);
 
-  const isTokenAmountInRange = useMemo(() => {
-    return tokenAmount === "" || (Number.isFinite(parsedTokenAmount) && parsedTokenAmount >= 1 && parsedTokenAmount <= 20000);
-  }, [tokenAmount, parsedTokenAmount]);
-
   const validationError = useMemo(() => {
     if (title.trim().length === 0) {
       return t("fieldRequired", { ns: "common", defaultValue: "This field is required." });
@@ -190,18 +186,10 @@ export function EditNeedScreen({
       });
     }
 
-    if (!isTokenAmountInRange) {
-      return t("needTokenAmountRangeError", {
-        ns: "us2",
-        defaultValue: "Tope amount is outside the allowed range for this intensity."
-      });
-    }
-
     return null;
   }, [
     competenceRequired,
     initialNeed?.id,
-    isTokenAmountInRange,
     location?.label,
     multiplePeopleRequired,
     parsedRequiredPeopleCount,
@@ -344,8 +332,6 @@ export function EditNeedScreen({
             amount={tokenAmount}
             onAmountChange={setTokenAmount}
             disabled={saving}
-            error={hasAttemptedSubmit && !isTokenAmountInRange}
-            helperText={t("needTokenAmountRangeError", { ns: "us2", defaultValue: "Tope amount is outside the allowed range for this intensity." })}
           />
           <TokenBalanceInfo
             balance={tokenBalance !== undefined ? tokenBalance : balanceState.balance}

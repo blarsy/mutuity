@@ -16,7 +16,7 @@
     "rejectedAt": "Refusé le : {{date}}",
     "acceptedAt": "Accepté le : {{date}}",
     "feedbackLabel": "Motif du refus",
-    "saveDoesNotResubmit": "Enregistrer les modifications ne soumet pas à nouveau cette annonce. Utilisez Soumettre à nouveau pour demander une nouvelle validation dans cette campagne.",
+    "saveDoesNotResubmit": "Choisissez cette campagne ou une autre pour la rejoindre.",
     "acceptedLocked": "Une annonce acceptée reste rattachée à cette campagne jusqu’à sa fin.",
     "pendingLocked": "Vous pourrez changer de campagne après 24 heures d’attente. Vous ne pouvez pas quitter une campagne sans en choisir une autre.",
     "resubmit": "Soumettre à nouveau",

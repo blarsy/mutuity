@@ -44,22 +44,6 @@ export const createNeedInitialValues: CreateNeedValues = {
   expiresAt: ""
 };
 
-function isWithinTopesRange(intensity: NeedIntensityValue, value: number) {
-  if (intensity === "LEG_UP") {
-    return value >= 1 && value <= 99;
-  }
-
-  if (intensity === "SHARING") {
-    return value >= 100 && value <= 999;
-  }
-
-  if (intensity === "COMMITMENT") {
-    return value >= 1000 && value <= 4999;
-  }
-
-  return value >= 5000 && value <= 20000;
-}
-
 export const createNeedValidationSchema = Yup.object({
   title: Yup.string().trim().required("Title is required"),
   description: Yup.string().max(8000).optional(),
@@ -79,18 +63,6 @@ export const createNeedValidationSchema = Yup.object({
     .integer("Topes amount must be an integer")
     .positive("Topes amount must be greater than zero")
     .max(20000, "Topes amount must be 20000 or less")
-    .test(
-      "topes-range-by-intensity",
-      "Topes amount is outside the allowed range for this intensity",
-      function validateRange(value) {
-        if (value == null) {
-          return true;
-        }
-
-        const intensity = this.parent.intensity as NeedIntensityValue;
-        return isWithinTopesRange(intensity, value);
-      }
-    )
     .optional(),
   objectRequired: Yup.boolean().required(),
   competenceRequired: Yup.boolean().required(),
