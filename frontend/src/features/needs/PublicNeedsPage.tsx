@@ -28,7 +28,6 @@ import { LocationPicker, type LocationValue } from "../../components/LocationPic
 import { PageContainer } from "../../components/PageContainer";
 import { getUserFacingGraphQLErrorMessage } from "../../services/graphql/errorMessages";
 import { ACCOUNT_PROFILE_QUERY } from "../profile/profile.queries";
-import { getDisplayIntensityLabel } from "../shared/displayIntensity";
 import { isCampaignActive } from "../campaigns/PublicCampaignsPage";
 import { CampaignPicker } from "../campaigns/CampaignPicker";
 import { buildNeedSearchVariables, cycleTriStateFilter, describeTriStateFilter, type NeedSearchQueryVariables } from "./needFilters";
@@ -103,7 +102,7 @@ function formatDate(value: string | null, fallback: string, locale: string) {
 }
 
 function buildNeedTags(need: NeedNode, t: (key: string, options?: Record<string, unknown>) => string) {
-  const tags = [getDisplayIntensityLabel(need.intensity as Parameters<typeof getDisplayIntensityLabel>[0], t)];
+  const tags = [];
 
   if (need.objectRequired) {
     tags.push(t("needTags.objectRequired"));

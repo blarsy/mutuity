@@ -58,7 +58,7 @@ describe("ListingHeader", () => {
     expect(html).toContain("Expires:");
   });
 
-  it("renders fallback labels when no image and no expiry", () => {
+  it("renders an icon without visible text when no image is available", () => {
     const html = renderToStaticMarkup(
       createElement(ListingHeader, {
         creatorName: "Bob",
@@ -70,8 +70,23 @@ describe("ListingHeader", () => {
       })
     );
 
-    expect(html).toContain("No image");
+    expect(html).toContain('data-testid="ImageOutlinedIcon"');
+    expect(html).toContain('aria-label="No image"');
+    expect(html).not.toContain(">No image<");
     expect(html).toContain("No expiry set");
+  });
+
+  it("renders the thumbnail instead of the placeholder when an image is available", () => {
+    const html = renderToStaticMarkup(createElement(ListingHeader, {
+      creatorName: "Bob",
+      listingTitle: "Need title",
+      expiresLabel: "Expires",
+      noDateLabel: "No expiry set",
+      thumbnailUrl: "https://example.com/need.jpg"
+    }));
+
+    expect(html).toContain('src="https://example.com/need.jpg"');
+    expect(html).not.toContain('data-testid="ImageOutlinedIcon"');
   });
 
   it.each([

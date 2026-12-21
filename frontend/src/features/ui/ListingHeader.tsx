@@ -1,3 +1,4 @@
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import NotificationImportantIcon from "@mui/icons-material/NotificationImportant";
 import { Box, ButtonBase, Chip, Stack, Typography } from "@mui/material";
 import type { MouseEvent, ReactNode } from "react";
@@ -119,9 +120,7 @@ export function ListingHeader({
                 sx={{ display: "block", height: "100%", objectFit: "cover", width: "100%" }}
               />
             ) : (
-              <Typography color="text.secondary" sx={{ px: 0.5, textAlign: "center" }} variant="caption">
-                {noImageLabel ?? "No image"}
-              </Typography>
+              <ImageOutlinedIcon aria-hidden={false} aria-label={noImageLabel ?? "No image"} fontSize="small" role="img" />
             )}
           </ButtonBase>
           {showCreatorAvatar ? (

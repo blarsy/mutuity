@@ -83,7 +83,7 @@ function filterVariant(value: TriStateFilter) {
 }
 
 function buildResourceTags(resource: PublicResourceCard, t: (key: string) => string) {
-  const tags = [getDisplayIntensityLabel(resource.intensity, t)];
+  const tags = [];
 
   if (resource.isProduct) {
     tags.push(t("tags.product"));

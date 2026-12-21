@@ -54,8 +54,8 @@ describe("need card content", () => {
     const html = renderToStaticMarkup(createElement(NeedCard, {
       title: "Need", creatorName: "Creator", showImageGallery: false
     }));
-    // The small header thumbnail retains its own empty-image label.
-    expect((html.match(/>No image</g) ?? []).length).toBe(1);
+    expect(html).toContain('data-testid="ImageOutlinedIcon"');
+    expect(html).not.toContain(">No image<");
     expect(html).not.toContain("padding-top:100%");
   });
 });
