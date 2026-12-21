@@ -225,6 +225,7 @@ function AuthScreenShell({
         onSubmit={async (value, context) => {
           await onCompleteRegister(value, context);
         }}
+        onSocialSignIn={onSocialSignIn}
         onSwitchToSignIn={onSwitchToSignIn}
         onDismiss={onDismiss}
       />

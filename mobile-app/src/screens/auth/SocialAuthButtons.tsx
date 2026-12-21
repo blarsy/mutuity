@@ -11,19 +11,22 @@ export type SocialProvider = "google" | "apple";
 export interface SocialAuthButtonsProps {
   onPress?: ((provider: SocialProvider) => void | Promise<void>) | undefined;
   loadingProvider?: SocialProvider | null;
+  showLabel?: boolean;
 }
 
 const socialProviders: ReadonlyArray<SocialProvider> = ["apple", "google"];
 
-export function SocialAuthButtons({ onPress, loadingProvider = null }: SocialAuthButtonsProps): React.JSX.Element {
+export function SocialAuthButtons({ onPress, loadingProvider = null, showLabel = true }: SocialAuthButtonsProps): React.JSX.Element {
   const { t } = useTranslation("us1");
   const hasAtLeastOneProvider = typeof onPress === "function";
 
   return (
     <View style={styles.root}>
-      <Text variant="bodyMedium" style={styles.label}>
-        {t("socialAuthOrContinueWith", { defaultValue: "Or continue with" })}
-      </Text>
+      {showLabel ? (
+        <Text variant="bodyMedium" style={styles.label}>
+          {t("socialAuthOrContinueWith", { defaultValue: "Or continue with" })}
+        </Text>
+      ) : null}
 
       {socialProviders.map((provider) => {
         const isLoading = loadingProvider === provider;

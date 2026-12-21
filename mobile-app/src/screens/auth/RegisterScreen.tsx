@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { logUserActionError } from "../../services/monitoring/logger";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 import { AppButton as Button } from "../../components/primitives/AppButton";
 import { useTranslation } from "react-i18next";
 
 import { AuthDialog, FormTextInput } from "../../components/primitives";
 import { designTokens } from "../../theme/tokens";
+import { SocialAuthButtons, type SocialProvider } from "./SocialAuthButtons";
 
 const authInputTheme = { colors: { onSurfaceVariant: "rgba(255, 255, 255, 0.78)" } };
 
@@ -14,17 +15,19 @@ export interface RegisterScreenProps {
   onSubmit: (value: { fullName: string; email: string; password: string; confirmPassword: string }, context?: { provider?: "google" | "apple" | undefined; providerSubject?: string | undefined; providerEmail?: string | undefined; providerEmailVerified?: boolean | undefined; pendingRegistrationToken?: string | undefined }) => Promise<void> | void;
   initialValues?: { fullName?: string | undefined; email?: string | undefined };
   socialContext?: { provider?: "google" | "apple" | undefined; providerSubject?: string | undefined; providerEmail?: string | undefined; providerEmailVerified?: boolean | undefined; pendingRegistrationToken?: string | undefined } | undefined;
+  onSocialSignIn?: ((provider: SocialProvider) => Promise<void> | void) | undefined;
   onSwitchToSignIn?: () => void;
   onDismiss: () => void;
 }
 
-export function RegisterScreen({ onSubmit, initialValues, socialContext, onSwitchToSignIn, onDismiss }: RegisterScreenProps): React.JSX.Element {
+export function RegisterScreen({ onSubmit, initialValues, socialContext, onSocialSignIn, onSwitchToSignIn, onDismiss }: RegisterScreenProps): React.JSX.Element {
   const { t } = useTranslation(["common", "us1"]);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [socialProviderLoading, setSocialProviderLoading] = useState<SocialProvider | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const socialRegistration = Boolean(socialContext?.provider && socialContext.providerSubject);
 
@@ -33,7 +36,7 @@ export function RegisterScreen({ onSubmit, initialValues, socialContext, onSwitc
   const validPassword = socialRegistration
     ? (!password && !confirmPassword) || (password.length >= 8 && password === confirmPassword)
     : password.length >= 8 && password === confirmPassword;
-  const canSubmit = fullName.trim().length > 0 && validEmail && validPassword && !submitting;
+  const canSubmit = fullName.trim().length > 0 && validEmail && validPassword && !submitting && socialProviderLoading === null;
 
   useEffect(() => {
     setFullName(initialValues?.fullName ?? "");
@@ -47,6 +50,32 @@ export function RegisterScreen({ onSubmit, initialValues, socialContext, onSwitc
       accessibilityLabel={t("registerTitle", { ns: "us1" })}
       onDismiss={onDismiss}
     >
+        {!socialRegistration ? (
+          <>
+            <SocialAuthButtons
+              showLabel={false}
+              loadingProvider={socialProviderLoading}
+              onPress={onSocialSignIn ? async (provider) => {
+                setSubmitError(null);
+                setSocialProviderLoading(provider);
+                try {
+                  await onSocialSignIn(provider);
+                } catch {
+                  setSubmitError(t("socialAuthErrorMessage", { ns: "us1" }));
+                } finally {
+                  setSocialProviderLoading(null);
+                }
+              } : undefined}
+            />
+            <View style={styles.emailDivider} testID="auth-register-email-divider">
+              <View style={styles.dividerLine} />
+              <Text variant="bodySmall" style={styles.dividerLabel}>
+                {t("socialAuthOrCreateWithEmail", { ns: "us1" })}
+              </Text>
+              <View style={styles.dividerLine} />
+            </View>
+          </>
+        ) : null}
         <FormTextInput
           label={t("fullNameLabel", { ns: "us1" })}
           accessibilityLabel={t("fullNameLabel", { ns: "us1" })}
@@ -166,6 +195,21 @@ const styles = StyleSheet.create({
   },
   mainButtonContent: {
     minHeight: 46
+  },
+  emailDivider: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: designTokens.spacing.sm,
+    marginTop: designTokens.spacing.sm
+  },
+  dividerLine: {
+    backgroundColor: "rgba(255, 255, 255, 0.45)",
+    flex: 1,
+    height: StyleSheet.hairlineWidth
+  },
+  dividerLabel: {
+    color: "#ffffff",
+    opacity: 0.85
   },
   errorText: {
     color: "#ffd2cc",

@@ -63,6 +63,7 @@
   "socialAuthContinueWithApple": "Continue with Apple",
   "socialAuthContinueWithGoogle": "Continue with Google",
   "socialAuthOrContinueWith": "Or continue with",
+  "socialAuthOrCreateWithEmail": "Or create an account with email",
   "socialAuthUnavailableMessage": "Social sign-in is not available on mobile yet.",
   "socialUnavailable": "Social sign-in is not available on mobile yet.",
   "topesGuide": {
