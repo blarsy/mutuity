@@ -51,7 +51,7 @@ it.each([
     expect(indicator?.getAttribute("data-position-percent")).toBe(position);
     expect(document.querySelectorAll("[data-testid='intensity-click-indicator']")).toHaveLength(1);
     expect(document.querySelectorAll('[role="group"] button')).toHaveLength(0);
-    expect(document.body.textContent).toContain("intensity.selectedLevel");
+    expect(document.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("intensity.scaleLabel");
     expect(document.body.textContent).not.toContain("intensity.pickerInstructions");
   } finally { view.close(); }
 });

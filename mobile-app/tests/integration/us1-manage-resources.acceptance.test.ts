@@ -65,7 +65,7 @@ jest.mock("@react-native-community/netinfo", () => ({
 }));
 
 describe("US1 manage resources acceptance", () => {
-  it("edit resource title/price/images and persist", async () => {
+  it("opens the resource editor with title, amount, images and save controls", async () => {
     const screen = render(React.createElement(App));
 
     await waitFor(() => {
@@ -77,7 +77,11 @@ describe("US1 manage resources acceptance", () => {
     fireEvent.press(screen.getAllByRole("button", { name: "Add Resource" })[0]);
 
     expect(screen.queryByLabelText("Edit resource title")).toBeTruthy();
-    expect(screen.queryByLabelText("Edit resource price")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Suggested Tope amount" }));
+    fireEvent.changeText(screen.getByTestId("intensity-amount"), "550");
+    fireEvent.press(screen.getByRole("button", { name: "Apply" }));
+    expect(screen.queryByTestId("intensity-amount-dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Suggested Tope amount" })).toHaveAccessibilityValue({ text: "550 Topes" });
     expect(screen.queryByLabelText("Edit resource images")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save resource" })).toBeTruthy();
   });
