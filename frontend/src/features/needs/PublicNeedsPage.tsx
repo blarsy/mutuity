@@ -47,6 +47,7 @@ import { centeredResponsiveListingCardGridSx } from "../ui/listingCardGrid";
 import { DEFAULT_NEED_SEARCH_FILTERS, type NeedSearchFilters, type NeedSearchLocation, type TriStateFilter } from "./types";
 import type { PublicNeedsQuery } from "../../graphql/generated";
 import { formatSiteDateTime } from "../shared/publicDateTime";
+import { useListingCreatorAvatars } from "../shared/useListingCreatorAvatars";
 
 type NeedNode = {
   id: string;
@@ -265,6 +266,7 @@ export default function PublicNeedsPage({ modeToggle }: { modeToggle?: ReactNode
     );
   }, [campaignFilterData?.allCampaigns?.nodes]);
   const needs = data?.searchNeeds?.nodes ?? [];
+  const creatorAvatars = useListingCreatorAvatars(needs.map(need => need.creatorAccountId));
   const sentClaims = claimOverviewData?.sentNeedClaims?.nodes ?? [];
   const receivedClaims = claimOverviewData?.receivedNeedClaims?.nodes ?? [];
   const myClaimsByNeedId = new Map(
@@ -517,6 +519,7 @@ export default function PublicNeedsPage({ modeToggle }: { modeToggle?: ReactNode
                   </>
                 }
                 creatorName={need.creatorDisplayName ?? ""}
+                creatorImageUrl={creatorAvatars.get(need.creatorAccountId ?? "")}
                 description={need.description}
                 expiresAt={need.expiresAt}
                 tokenAmount={need.proposedTopesAmount}

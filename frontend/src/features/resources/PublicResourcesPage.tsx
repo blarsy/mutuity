@@ -63,6 +63,7 @@ import type {
   ResourceCategoryOptionsQuery
 } from "../../graphql/generated";
 import { formatSiteDateTime } from "../shared/publicDateTime";
+import { useListingCreatorAvatars } from "../shared/useListingCreatorAvatars";
 
 type ToggleFilterKey = Exclude<
   keyof ResourceSearchFilters,
@@ -240,6 +241,7 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
     );
   }, [campaignFilterData?.allCampaigns?.nodes]);
   const resources = data?.searchResources?.nodes ?? [];
+  const creatorAvatars = useListingCreatorAvatars(resources.map(resource => resource.creatorAccountId));
   const isFrench = i18n.language.toLowerCase().startsWith("fr");
   const localizedCategoryByLabel = useMemo(() => {
     const map = new Map<string, string>();
@@ -531,6 +533,7 @@ export default function PublicResourcesPage({ modeToggle }: { modeToggle?: React
                     </>
                   }
                   creatorName={resource.creatorDisplayName ?? ""}
+                  creatorImageUrl={creatorAvatars.get(resource.creatorAccountId ?? "")}
                   description={resource.description}
                   expiresAt={resource.expiresAt}
                   tokenAmount={resource.defaultTokenAmount}
