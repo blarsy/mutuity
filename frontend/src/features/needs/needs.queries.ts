@@ -287,7 +287,7 @@ export const PUBLIC_NEEDS_QUERY = gql`
 export const MY_NEEDS_CONNECTION_QUERY = gql`
   query MyNeedsConnection($creatorAccountId: UUID!, $first: Int!, $after: Cursor) {
     allNeeds(
-      condition: { creatorAccountId: $creatorAccountId, isActive: true }
+      condition: { creatorAccountId: $creatorAccountId }
       orderBy: ID_DESC
       first: $first
       after: $after
@@ -295,6 +295,7 @@ export const MY_NEEDS_CONNECTION_QUERY = gql`
       nodes {
         id
         creatorAccountId
+        isActive
         title
         description
         location

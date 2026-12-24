@@ -244,9 +244,12 @@ describe("notification realtime foundation", () => {
     expect(grants.map(row => row.rolname).sort()).toEqual(["admin", "identified_account"]);
   });
 
-  it("migration definitions match canonical sources and reapplication is safe", async () => {
-    for (const file of ["notification/realtime.sql", "notification/create_account_notification.sql",
-      ...sources.map(source => `notification/mark_${source}_read.sql`), "notification/mark_all_notifications_read.sql"]) {
+  it("historical realtime definitions match unchanged canonical sources and ordered reapplication is safe", async () => {
+    // Migration 188 supersedes unread counts and all notification read functions.
+    // Compare 161 only with the parts it still owns, not newer definitions.
+    const realtime = readFileSync(path.join(root, "functions/notification/realtime.sql"), "utf8");
+    expect(migration).toContain(realtime.split("create or replace function app_public.count_unread_notifications()")[0].trim());
+    for (const file of ["notification/create_account_notification.sql"]) {
       expect(migration).toContain(readFileSync(path.join(root, "functions", file), "utf8").trim());
     }
     for (const file of ["claim/claim_need.sql", "resource/create_resource_bid.sql"]) {
@@ -256,6 +259,16 @@ describe("notification realtime foundation", () => {
     const sql = migration.replace(/^begin;\s*/, "").replace(/commit;\s*$/, "");
     await client.query(sql);
     await client.query(sql);
+    const latest = readFileSync(path.join(root, "migrations/188_listing_notification_snapshot_privacy.sql"), "utf8")
+      .replace(/^begin;\s*/i, "").replace(/\s*commit;\s*$/i, "");
+    await client.query(latest);
+    await client.query(latest);
+    const countDefinition = (await client.query("select pg_get_functiondef('app_public.count_unread_notifications()'::regprocedure) as definition")).rows[0].definition;
+    expect(countDefinition).toContain("app_private.need_claim_notification_visible");
+    expect(countDefinition).toContain("app_private.resource_bid_notification_visible");
+    expect(countDefinition).toContain("app_private.account_notification_visible");
+    const accountReadDefinition = (await client.query("select pg_get_functiondef('app_public.mark_account_notification_read(uuid)'::regprocedure) as definition")).rows[0].definition;
+    expect(accountReadDefinition).toContain("app_private.account_notification_visible");
     const row = await notification("account_notification");
     expect((await client.query("select id from app_public.account_notification where id = $1", [row])).rowCount).toBe(1);
   });

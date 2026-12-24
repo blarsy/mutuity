@@ -8,6 +8,8 @@ import type { MyProfileRecord } from "../../src/screens/profile/MyProfileScreen"
 import { NeedIntensity } from "../../src/services/graphql/generated";
 import { useCurrentAccount } from "../../src/services/auth/useCurrentAccount";
 import { AccountPublicProfileNavigator } from "../../src/navigation/AccountPublicProfileNavigator";
+import { fetchPublicProfileWithState } from "../../src/services/graphql/profile";
+import { fetchPublicAccountState } from "../../src/services/graphql/publicDeletionState";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 
@@ -40,7 +42,12 @@ jest.mock("react-i18next", () => ({
 }));
 
 jest.mock("../../src/services/graphql/profile", () => ({
-  fetchMyProfile: jest.fn()
+  fetchPublicProfileWithState: jest.fn()
+}));
+
+jest.mock("../../src/services/graphql/publicDeletionState", () => ({
+  fetchPublicAccountState: jest.fn(),
+  requirePublicAccountState: jest.requireActual("../../src/services/graphql/publicDeletionState").requirePublicAccountState
 }));
 
 const profile: MyProfileRecord = {
@@ -87,12 +94,101 @@ const profile: MyProfileRecord = {
 
 describe("AccountPublicProfileScreen", () => {
   beforeEach(() => {
+    (fetchPublicProfileWithState as jest.Mock).mockReset();
+    (fetchPublicAccountState as jest.Mock).mockReset();
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     (useCurrentAccount as jest.Mock).mockReturnValue({ authenticated: true, accountId: "sender-account" });
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it("checks deletion first and never fetches a deleted account's profile or listings", async () => {
+    (fetchPublicAccountState as jest.Mock).mockResolvedValue("DELETED");
+    const screen = render(<AccountPublicProfileScreen accountId={profile.accountId} />);
+    expect(await screen.findByText("This account has been deleted.")).toBeTruthy();
+    expect(fetchPublicAccountState).toHaveBeenCalledWith(profile.accountId);
+    expect(fetchPublicProfileWithState).not.toHaveBeenCalled();
+    expect(screen.queryByText(profile.displayName)).toBeNull();
+    expect(screen.queryByText("Bike repair support")).toBeNull();
+    expect(screen.queryByRole("button", { name: "giftForm.title" })).toBeNull();
+  });
+
+  it("loads a profile only after active state checks", async () => {
+    let resolveState!: (value: string | null) => void;
+    (fetchPublicAccountState as jest.Mock).mockReturnValue(new Promise((resolve) => { resolveState = resolve; }));
+    (fetchPublicProfileWithState as jest.Mock).mockResolvedValue({ state: "ACTIVE", profile });
+    const screen = render(<AccountPublicProfileScreen accountId={profile.accountId} />);
+    expect(fetchPublicProfileWithState).not.toHaveBeenCalled();
+    (fetchPublicAccountState as jest.Mock).mockResolvedValue("ACTIVE");
+    await act(async () => { resolveState("ACTIVE"); });
+    expect(await screen.findByText(profile.displayName)).toBeTruthy();
+    expect(fetchPublicProfileWithState).toHaveBeenCalledWith(profile.accountId);
+  });
+
+  it("preserves unavailable for a missing or unverified account with the actual null state", async () => {
+    (fetchPublicAccountState as jest.Mock).mockResolvedValue(null);
+    const screen = render(<AccountPublicProfileScreen accountId={profile.accountId} />);
+    expect(await screen.findByText("This profile is not available.")).toBeTruthy();
+    expect(fetchPublicProfileWithState).not.toHaveBeenCalled();
+  });
+
+  it("does not load profile data when the state lookup fails and can retry", async () => {
+    (fetchPublicAccountState as jest.Mock).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce("DELETED");
+    const screen = render(<AccountPublicProfileScreen accountId={profile.accountId} />);
+    expect(await screen.findByText("We could not load this profile.")).toBeTruthy();
+    expect(fetchPublicProfileWithState).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("Retry"));
+    expect(await screen.findByText("This account has been deleted.")).toBeTruthy();
+  });
+
+  it("ignores a previous account lookup after the account changes", async () => {
+    let resolveFirst!: (value: string | null) => void;
+    (fetchPublicAccountState as jest.Mock).mockImplementation((id: string) => id === "first"
+      ? new Promise((resolve) => { resolveFirst = resolve; }) : Promise.resolve("DELETED"));
+    const screen = render(<AccountPublicProfileScreen accountId="first" />);
+    screen.rerender(<AccountPublicProfileScreen accountId="second" />);
+    expect(await screen.findByText("This account has been deleted.")).toBeTruthy();
+    await act(async () => { resolveFirst(null); });
+    expect(fetchPublicProfileWithState).not.toHaveBeenCalled();
+  });
+
+  it("hides a previously loaded profile while checking the next account", async () => {
+    let resolveSecond!: (value: string | null) => void;
+    (fetchPublicAccountState as jest.Mock).mockImplementation((id: string) => id === profile.accountId
+      ? Promise.resolve("ACTIVE") : new Promise((resolve) => { resolveSecond = resolve; }));
+    (fetchPublicProfileWithState as jest.Mock).mockResolvedValue({ state: "ACTIVE", profile });
+    const screen = render(<AccountPublicProfileScreen accountId={profile.accountId} />);
+    expect(await screen.findByText(profile.displayName)).toBeTruthy();
+    screen.rerender(<AccountPublicProfileScreen accountId="second" />);
+    expect(screen.queryByText(profile.displayName)).toBeNull();
+    expect(screen.queryByText("Bike repair support")).toBeNull();
+    await act(async () => { resolveSecond("DELETED"); });
+    expect(await screen.findByText("This account has been deleted.")).toBeTruthy();
+    expect(fetchPublicProfileWithState).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps injected story profiles network-free", () => {
+    render(<AccountPublicProfileScreen accountId={profile.accountId} profile={profile} />);
+    expect(fetchPublicAccountState).not.toHaveBeenCalled();
+    expect(fetchPublicProfileWithState).not.toHaveBeenCalled();
+  });
+
+  it.each(["DELETED", null])("discards stale profile when the final state becomes %s", async (state) => {
+    (fetchPublicAccountState as jest.Mock).mockResolvedValueOnce("ACTIVE").mockResolvedValueOnce(state);
+    (fetchPublicProfileWithState as jest.Mock).mockResolvedValue({ state: "ACTIVE", profile });
+    const screen = render(<AccountPublicProfileScreen accountId={profile.accountId} />);
+    expect(await screen.findByText(state === "DELETED" ? "This account has been deleted." : "This profile is not available.")).toBeTruthy();
+    expect(screen.queryByText(profile.displayName)).toBeNull();
+  });
+
+  it("does not show a stale profile when the final state errors", async () => {
+    (fetchPublicAccountState as jest.Mock).mockResolvedValueOnce("ACTIVE").mockRejectedValueOnce(new Error("offline"));
+    (fetchPublicProfileWithState as jest.Mock).mockResolvedValue({ state: "ACTIVE", profile });
+    const screen = render(<AccountPublicProfileScreen accountId={profile.accountId} />);
+    expect(await screen.findByText("We could not load this profile.")).toBeTruthy();
+    expect(screen.queryByText(profile.displayName)).toBeNull();
   });
 
   it("shows the richer public profile information when it is available", () => {

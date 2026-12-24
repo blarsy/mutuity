@@ -128,6 +128,9 @@
   },
   "detail": {
     "unknownAccount": "Compte inconnu",
+    "loading": "Chargement des détails du besoin…",
+    "deleted": "Cette annonce a été supprimée",
+    "stateError": "Impossible de vérifier la disponibilité de cette annonce.",
     "creatorHint": "C'est votre besoin. Vous pouvez modifier ses détails et sa disponibilité.",
     "noImage": "Aucune image fournie",
     "noDescription": "Aucune description supplémentaire n'a été fournie.",

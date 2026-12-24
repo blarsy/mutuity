@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon, IconButton, Snackbar, Text } from "react-native-paper";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
@@ -8,7 +8,8 @@ import { useTranslation } from "react-i18next";
 import { AccountAvatar } from "../../components/AccountAvatar";
 import { GiftTokensButton } from "../../components/contribution/GiftTokensButton";
 import { NavigationBackHeader, PrimaryButton, ScreenContainer } from "../../components/primitives";
-import { fetchMyProfile } from "../../services/graphql/profile";
+import { fetchPublicProfileWithState } from "../../services/graphql/profile";
+import { fetchPublicAccountState, requirePublicAccountState } from "../../services/graphql/publicDeletionState";
 import { NeedIntensity } from "../../services/graphql/generated";
 import type { MyProfileRecord } from "./MyProfileScreen";
 import { appFontFamilies } from "../../theme/fonts";
@@ -49,9 +50,8 @@ export function AccountPublicProfileScreen({
   onOpenNeed
 }: AccountPublicProfileScreenProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
-  const [remoteProfile, setRemoteProfile] = useState<MyProfileRecord | null>(null);
-  const [remoteLoading, setRemoteLoading] = useState(true);
-  const [remoteErrorMessage, setRemoteErrorMessage] = useState<string | null>(null);
+  const [remote, setRemote] = useState<{ id: string; status: "loading" | "error" | "ready"; profile: MyProfileRecord | null; deleted: boolean } | null>(null);
+  const requestVersion = useRef(0);
   const [showMoreInfo, setShowMoreInfo] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -62,32 +62,56 @@ export function AccountPublicProfileScreen({
       return;
     }
 
-    setRemoteLoading(true);
-    setRemoteErrorMessage(null);
+    const version = ++requestVersion.current;
+    setRemote({ id: accountId, status: "loading", profile: null, deleted: false });
 
     try {
-      const nextProfile = await fetchMyProfile(accountId);
-      setRemoteProfile(nextProfile);
+      const state = requirePublicAccountState(await fetchPublicAccountState(accountId));
+      if (version !== requestVersion.current) return;
+      if (state === "DELETED") {
+        setRemote({ id: accountId, status: "ready", profile: null, deleted: true });
+        return;
+      }
+      if (state !== "ACTIVE") {
+        setRemote({ id: accountId, status: "ready", profile: null, deleted: false });
+        return;
+      }
+      const detail = await fetchPublicProfileWithState(accountId).catch(() => null);
+      if (version !== requestVersion.current) return;
+      const finalState = requirePublicAccountState(await fetchPublicAccountState(accountId));
+      if (version !== requestVersion.current) return;
+      if (finalState === "DELETED") {
+        setRemote({ id: accountId, status: "ready", profile: null, deleted: true });
+      } else if (finalState !== "ACTIVE") {
+        setRemote({ id: accountId, status: "ready", profile: null, deleted: false });
+      } else if (!detail) {
+        setRemote({ id: accountId, status: "error", profile: null, deleted: false });
+      } else {
+        setRemote({ id: accountId, status: "ready", profile: detail.state === "ACTIVE" && detail.profile?.accountId === accountId ? detail.profile : null, deleted: detail.state === "DELETED" });
+      }
     } catch {
-      setRemoteErrorMessage(t("profileLoadError", { defaultValue: "We could not load this profile." }));
-    } finally {
-      setRemoteLoading(false);
+      if (version === requestVersion.current) {
+        setRemote({ id: accountId, status: "error", profile: null, deleted: false });
+      }
     }
-  }, [accountId, hasInjectedProfile, t]);
+  }, [accountId, hasInjectedProfile]);
 
   useEffect(() => {
     void loadProfile();
+    return () => { requestVersion.current += 1; };
   }, [loadProfile]);
 
-  const resolvedProfile = profile ?? remoteProfile;
-  const resolvedLoading = loading || (!hasInjectedProfile && remoteLoading);
-  const resolvedErrorMessage = errorMessage ?? (!hasInjectedProfile ? remoteErrorMessage : null);
+  const currentRemote = remote?.id === accountId ? remote : null;
+  const resolvedProfile = hasInjectedProfile ? (profile?.accountId === accountId ? profile : null) : currentRemote?.profile ?? null;
+  const resolvedLoading = loading || (!hasInjectedProfile && (!currentRemote || currentRemote.status === "loading"));
+  const resolvedErrorMessage = errorMessage ?? (!hasInjectedProfile && currentRemote?.status === "error"
+    ? t("profileLoadError", { defaultValue: "We could not load this profile." }) : null);
   const profileLinks = resolvedProfile?.profileLinks ?? [];
   const resources = resolvedProfile?.resources ?? [];
   const needs = resolvedProfile?.needs ?? [];
   const location = resolvedProfile?.location;
 
-  const [geocodedLocation, setGeocodedLocation] = useState<{ latitude?: number; longitude?: number } | null>(null);
+  const [geocodedLocation, setGeocodedLocation] = useState<{ accountId: string; label: string; latitude: number; longitude: number } | null>(null);
 
   useEffect(() => {
     const label = location?.label?.trim();
@@ -102,7 +126,7 @@ export function AccountPublicProfileScreen({
         const geocoded = await ExpoLocation.geocodeAsync(label);
         const firstMatch = geocoded[0];
         if (isMounted && firstMatch?.latitude != null && firstMatch?.longitude != null) {
-          setGeocodedLocation({ latitude: firstMatch.latitude, longitude: firstMatch.longitude });
+          setGeocodedLocation({ accountId, label, latitude: firstMatch.latitude, longitude: firstMatch.longitude });
         }
       } catch {
         // Silent catch
@@ -112,10 +136,11 @@ export function AccountPublicProfileScreen({
     return () => {
       isMounted = false;
     };
-  }, [location?.label, location?.latitude, location?.longitude]);
+  }, [accountId, location?.label, location?.latitude, location?.longitude]);
 
-  const effectiveLat = location?.latitude ?? geocodedLocation?.latitude;
-  const effectiveLng = location?.longitude ?? geocodedLocation?.longitude;
+  const currentGeocode = geocodedLocation?.accountId === accountId && geocodedLocation.label === location?.label?.trim() ? geocodedLocation : null;
+  const effectiveLat = location?.latitude ?? currentGeocode?.latitude;
+  const effectiveLng = location?.longitude ?? currentGeocode?.longitude;
   const hasLocationMap = Boolean(effectiveLat != null && effectiveLng != null);
   const hasBio = Boolean(resolvedProfile?.bio.trim());
   const hasLocation = Boolean(location?.label?.trim());
@@ -192,7 +217,9 @@ export function AccountPublicProfileScreen({
       ) : !resolvedProfile ? (
         <View style={styles.stateBody}>
           <Text accessibilityRole="alert" variant="bodyMedium" style={styles.stateText}>
-            {t("profileNotAvailable", { defaultValue: "This profile is not available." })}
+            {!hasInjectedProfile && currentRemote?.deleted
+              ? t("accountDeletedLabel", { defaultValue: "This account has been deleted." })
+              : t("profileNotAvailable", { defaultValue: "This profile is not available." })}
           </Text>
         </View>
       ) : (

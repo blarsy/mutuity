@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { logUserActionError } from "../../services/monitoring/logger";
 import {
   ActivityIndicator,
@@ -12,7 +12,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent
 } from "react-native";
-import { Chip, IconButton, Snackbar, Text } from "react-native-paper";
+import { Banner, Chip, IconButton, Snackbar, Text } from "react-native-paper";
 
 import { AppButton as Button } from "../../components/primitives/AppButton";
 import { useTranslation } from "react-i18next";
@@ -26,6 +26,7 @@ import { ListingAuthPrompt } from "../../components/ListingAuthPrompt";
 import { ListingCampaignBadge } from "../../components/ListingCampaignBadge";
 import { TokenAmount } from "../../components/TokenAmount";
 import { claimNeedById, fetchNeedById, type NeedDetailItem } from "../../services/graphql/needs";
+import { fetchPublicListingState } from "../../services/graphql/publicDeletionState";
 import type { ListingCampaign } from "../../services/graphql/listingCampaign";
 import { NeedClaimStatus, NeedIntensity } from "../../services/graphql/generated";
 import { appFontFamilies } from "../../theme/fonts";
@@ -82,6 +83,10 @@ function formatDate(value: string | null, locale: string): string {
     : new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
 
+function hasNeedExpired(expiresAt: string | null | undefined): boolean {
+  return Boolean(expiresAt && new Date(expiresAt).getTime() <= Date.now());
+}
+
 function intensityTranslation(intensity: NeedIntensity): { key: string; defaultValue: string } {
   if (intensity === NeedIntensity.Commitment) return { key: "needIntensityCommitment", defaultValue: "Level 3" };
   if (intensity === NeedIntensity.LegUp) return { key: "needIntensityLegUp", defaultValue: "Level 1" };
@@ -89,7 +94,11 @@ function intensityTranslation(intensity: NeedIntensity): { key: string; defaultV
   return { key: "needIntensitySharing", defaultValue: "Level 2" };
 }
 
-export function NeedDetailScreen({
+export function NeedDetailScreen(props: NeedDetailScreenProps): React.JSX.Element {
+  return <NeedDetailScreenContent key={JSON.stringify([props.needId, props.currentAccountId ?? null])} {...props} />;
+}
+
+function NeedDetailScreenContent({
   needId,
   need,
   loading = false,
@@ -102,9 +111,9 @@ export function NeedDetailScreen({
   onRetry
 }: NeedDetailScreenProps): React.JSX.Element {
   const { t, i18n } = useTranslation(["common", "us2"]);
-  const [remoteNeed, setRemoteNeed] = useState<NeedDetailItem | null>(null);
-  const [remoteLoading, setRemoteLoading] = useState(true);
-  const [remoteErrorMessage, setRemoteErrorMessage] = useState<string | null>(null);
+  const [remote, setRemote] = useState<{ status: "loading" | "error" | "ready"; need: NeedDetailItem | null; deleted: boolean } | null>(null);
+  const requestVersion = useRef(0);
+  const mounted = useRef(false);
   const [focusedImageUrl, setFocusedImageUrl] = useState<string | null>(null);
   const [openedCampaignId, setOpenedCampaignId] = useState<string | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -115,26 +124,36 @@ export function NeedDetailScreen({
   const [claimErrorMessage, setClaimErrorMessage] = useState<string | null>(null);
   const [claimSuccessVisible, setClaimSuccessVisible] = useState(false);
   const [submittedClaim, setSubmittedClaim] = useState<NeedDetailItem["ownClaim"]>(null);
+  const [, refreshExpiration] = useReducer((version: number) => version + 1, 0);
   const hasInjectedNeed = need !== undefined;
 
   const loadNeed = useCallback(async (): Promise<void> => {
     if (hasInjectedNeed) return;
-    setRemoteLoading(true);
-    setRemoteErrorMessage(null);
+    const version = ++requestVersion.current;
+    setRemote({ status: "loading", need: null, deleted: false });
     try {
-      setRemoteNeed(await fetchNeedById(needId, currentAccountId));
+      const result = await fetchNeedById(needId, currentAccountId);
+      if (version !== requestVersion.current) return;
+      const deleted = !result && await fetchPublicListingState("need", needId) === "DELETED";
+      if (version === requestVersion.current) setRemote({ status: "ready", need: result, deleted });
     } catch {
-      setRemoteErrorMessage(t("needLoadError", { ns: "us2", defaultValue: "We could not load this need." }));
-    } finally {
-      setRemoteLoading(false);
+      if (version === requestVersion.current) setRemote({ status: "error", need: null, deleted: false });
     }
-  }, [currentAccountId, hasInjectedNeed, needId, t]);
+  }, [currentAccountId, hasInjectedNeed, needId]);
 
-  useEffect(() => { void loadNeed(); }, [loadNeed]);
+  useEffect(() => {
+    mounted.current = true;
+    if (hasInjectedNeed) setRemote(null);
+    else void loadNeed();
+    return () => { mounted.current = false; requestVersion.current += 1; };
+  }, [hasInjectedNeed, loadNeed]);
 
-  const resolvedNeed = need ?? remoteNeed;
-  const resolvedLoading = loading || (!hasInjectedNeed && remoteLoading);
-  const resolvedErrorMessage = errorMessage ?? (!hasInjectedNeed ? remoteErrorMessage : null);
+  const resolvedNeed = hasInjectedNeed ? need : remote?.need ?? null;
+  const resolvedLoading = loading || (!hasInjectedNeed && (!remote || remote.status === "loading"));
+  const resolvedErrorMessage = errorMessage ?? (!hasInjectedNeed && remote?.status === "error"
+    ? t("needLoadError", { ns: "us2", defaultValue: "We could not load this need." }) : null);
+  const isExpired = hasNeedExpired(resolvedNeed?.expiresAt);
+  const isInactive = resolvedNeed?.isActive === false;
   const images = resolvedNeed?.imageUrls ?? [];
   const windowDimension = Dimensions.get("window");
   const viewportWidth = Math.max(0, windowDimension.width - 20);
@@ -148,6 +167,10 @@ export function NeedDetailScreen({
   };
 
   const handleSubmitClaim = (): void => {
+    if (!resolvedNeed || resolvedNeed.isActive === false || hasNeedExpired(resolvedNeed.expiresAt)) {
+      setClaimDialogVisible(false);
+      return;
+    }
     if (!currentAccountId) {
       setClaimDialogVisible(false);
       setAuthPromptVisible(true);
@@ -158,6 +181,7 @@ export function NeedDetailScreen({
 
     void claimNeedById(needId, claimMessage.trim() || null)
       .then((claim) => {
+        if (!mounted.current) return;
         if (!claim) {
           throw new Error("Need claim was not created");
         }
@@ -171,11 +195,12 @@ export function NeedDetailScreen({
         setClaimSuccessVisible(true);
       })
       .catch((error: unknown) => {
+        if (!mounted.current) return;
         logUserActionError("need-claim-failed", error);
         setClaimErrorMessage(t("claimNeedError", { ns: "us2", defaultValue: "We could not claim this need." }));
       })
       .finally(() => {
-        setClaimSubmitting(false);
+        if (mounted.current) setClaimSubmitting(false);
       });
   };
 
@@ -193,7 +218,9 @@ export function NeedDetailScreen({
           <Text accessibilityRole={resolvedErrorMessage || !resolvedNeed ? "alert" : undefined} style={styles.stateText}>
             {resolvedLoading
               ? t("loading", { defaultValue: "Loading..." })
-              : resolvedErrorMessage ?? t("needNotAvailableLabel", { ns: "us2", defaultValue: "This need is not available anymore." })}
+              : resolvedErrorMessage ?? (!hasInjectedNeed && remote?.deleted
+                ? t("listingDeletedLabel", { defaultValue: "This listing has been deleted." })
+                : t("needNotAvailableLabel", { ns: "us2", defaultValue: "This need is not available anymore." }))}
           </Text>
           {resolvedErrorMessage ? (
             <IconButton icon="refresh" accessibilityLabel={t("retry", { defaultValue: "Retry" })} onPress={onRetry ?? (() => void loadNeed())} />
@@ -225,6 +252,12 @@ export function NeedDetailScreen({
       <ScrollView testID="need-detail-scroll" contentContainerStyle={[styles.content, onBack && styles.contentBelowHeader]}>
       <View style={styles.bodyContent}>
         <Text accessibilityRole="header" variant="bodyMedium" style={styles.listingTitle}>{resolvedNeed.title}</Text>
+
+        {isExpired || isInactive ? (
+          <Banner visible>
+            {t("needEndedNotice", { ns: "us2", defaultValue: "This need is no longer active." })}
+          </Banner>
+        ) : null}
 
         {images.length > 0 ? (
           <View style={[styles.galleryFrame, { height: viewportHeight }]}>
@@ -278,7 +311,12 @@ export function NeedDetailScreen({
               <Button
                 mode="contained"
                 style={styles.claimButton}
+                disabled={isExpired || isInactive}
                 onPress={() => {
+                  if (resolvedNeed.isActive === false || hasNeedExpired(resolvedNeed.expiresAt)) {
+                    refreshExpiration();
+                    return;
+                  }
                   if (!currentAccountId) {
                     setAuthPromptVisible(true);
                     return;

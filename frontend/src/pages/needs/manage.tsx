@@ -30,6 +30,7 @@ import { formatSiteDateTime } from "../../features/shared/publicDateTime";
 type ManageNeedNode = {
   id: string;
   creatorAccountId: string;
+  isActive: boolean;
   title: string;
   description: string | null;
   location: string;
@@ -179,7 +180,7 @@ export default function ManageNeedsPage() {
     }
     setNeedPendingDelete(null);
     try {
-      await refetch();
+      await refetch({ first: Math.max(PAGE_SIZE, data?.allNeeds?.nodes.length ?? 0), after: undefined });
     } catch (error) {
       reportWriteError("listing-delete-failed", error);
       setDeleteActionError(getUserFacingGraphQLErrorMessage(error instanceof Error ? error : { message: "" }));
@@ -230,7 +231,7 @@ export default function ManageNeedsPage() {
               return (
                 <NeedCard
                   cardMaxWidth={400}
-                  actions={(
+                  actions={need.isActive ? (
                     <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
                       <Button
                         component={NextLink}
@@ -250,9 +251,10 @@ export default function ManageNeedsPage() {
                         {t("actions.delete", { ns: "common" })}
                       </Button>
                     </Stack>
-                  )}
+                  ) : undefined}
                   chips={
                     <>
+                      {!need.isActive ? <Chip label={t("detail.availability.VISIBLE_DELETED")} size="small" /> : null}
                       {buildNeedTags(need, t).slice(0, 2).map(tag => (
                         <Chip key={`${need.id}-${tag}`} label={tag} size="small" variant="outlined" />
                       ))}

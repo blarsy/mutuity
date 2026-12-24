@@ -36,7 +36,8 @@ describe("listing campaign badge", () => {
     resourceImages = [];
     mockUseQuery.mockReset().mockImplementation((query: { definitions: Array<{ name?: { value: string } }> }) => {
       switch (query.definitions[0].name?.value) {
-        case "ResourceDetail": return { data: { resourceById: { ...resource, imageUrls: resourceImages } }, refetch: jest.fn() };
+        case "PublicListingState": return { data: { publicListingState: "ACTIVE" } };
+        case "ResourceDetailWithState": return { data: { publicListingState: "ACTIVE", resourceById: { ...resource, imageUrls: resourceImages } }, refetch: jest.fn() };
         case "PublicNeedCampaignFilter": return { data: { allCampaigns: { nodes: campaigns }, publicCampaignNeedLinks: { nodes: linked ? [{ campaignId: "campaign", needId: mockNeedDetail.id }] : [] } } };
         case "PublicResourceCampaignFilter": return { data: { allCampaigns: { nodes: campaigns }, publicCampaignResourceLinks: { nodes: linked ? [{ campaignId: "campaign", resourceId: resource.id }] : [] } } };
         default: return { data: {}, refetch: jest.fn() };

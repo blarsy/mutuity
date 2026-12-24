@@ -145,6 +145,8 @@
   },
   "detail": {
     "loading": "Loading resource details…",
+    "deleted": "This listing has been deleted",
+    "stateError": "Unable to check this listing's availability.",
     "notAvailable": "This resource is no longer available.",
     "unknownAccount": "Unknown account",
     "backToResources": "Back to resources",

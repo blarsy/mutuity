@@ -43,6 +43,7 @@ set search_path = app_public, app_private, public
 as $$
 declare
   v_account_id uuid;
+  v_creator_account_id uuid;
   v_need app_public.need;
   v_claim app_public.need_claim;
   v_claimer_display_name text;
@@ -53,8 +54,9 @@ begin
     raise exception using message = 'Authentication required';
   end if;
 
-  select *
-  into v_need
+  -- Account deletion locks the creator first, then its listings. Claim
+  -- notifications also reference that account, so take the same order.
+  select creator_account_id into v_creator_account_id
   from app_public.need
   where id = claim_need.need_id;
 
@@ -62,7 +64,27 @@ begin
     raise exception using message = 'Need not found';
   end if;
 
-  if not v_need.is_active or (v_need.expires_at is not null and v_need.expires_at <= now()) then
+  perform 1 from app_public.account where id = v_creator_account_id for key share;
+
+  select *
+  into v_need
+  from app_public.need
+  where id = claim_need.need_id
+  for update;
+
+  if not found then
+    raise exception using message = 'Need not found';
+  end if;
+
+  -- Do not proceed under the wrong account lock if ownership changed while
+  -- waiting; the caller can retry against the new owner.
+  if v_need.creator_account_id <> v_creator_account_id then
+    raise exception using message = 'Need is no longer active';
+  end if;
+
+  -- The listing lock precedes claim locks in deactivation, deletion and expiry.
+  -- Check wall-clock time after acquiring it, not the transaction start time.
+  if not v_need.is_active or (v_need.expires_at is not null and v_need.expires_at <= clock_timestamp()) then
     raise exception using message = 'Need is no longer active';
   end if;
 

@@ -153,7 +153,7 @@ export const SEARCH_RESOURCES_QUERY = gql`
 export const MY_RESOURCES_QUERY = gql`
   query MyResources($creatorAccountId: UUID!, $first: Int, $after: Cursor) {
     allResources(
-      condition: { creatorAccountId: $creatorAccountId, isActive: true }
+      condition: { creatorAccountId: $creatorAccountId }
       orderBy: ID_DESC
       first: $first
       after: $after
@@ -259,10 +259,11 @@ export const SEARCH_NEEDS_QUERY = gql`
 
 export const MY_NEEDS_QUERY = gql`
   query MyNeeds($creatorAccountId: UUID!, $first: Int, $after: Cursor) {
-    allNeeds(condition: { creatorAccountId: $creatorAccountId }, first: $first, after: $after) {
+    allNeeds(condition: { creatorAccountId: $creatorAccountId }, orderBy: ID_DESC, first: $first, after: $after) {
       nodes {
         id
         creatorAccountId
+        isActive
         title
         description
         imageUrls
@@ -414,6 +415,7 @@ export const NEED_BY_ID_QUERY = gql`
       creatorAccountId
       createdAt
       expiresAt
+      isActive
       proposedTopesAmount
       intensity
       objectRequired
@@ -757,16 +759,16 @@ export const CREATE_CAMPAIGN_RESOURCE_MUTATION = gql`
 
 export const DELETE_RESOURCE_BY_ID_MUTATION = gql`
   mutation DeleteResourceById($id: UUID!) {
-    deleteResourceById(input: { id: $id }) {
-      deletedResourceId
+    updateResourceById(input: { id: $id, resourcePatch: { isActive: false } }) {
+      resource { id isActive }
     }
   }
 `;
 
 export const DELETE_NEED_BY_ID_MUTATION = gql`
   mutation DeleteNeedById($id: UUID!) {
-    deleteNeedById(input: { id: $id }) {
-      deletedNeedId
+    updateNeedById(input: { id: $id, needPatch: { isActive: false } }) {
+      need { id isActive }
     }
   }
 `;

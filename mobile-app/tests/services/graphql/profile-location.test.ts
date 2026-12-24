@@ -1,5 +1,5 @@
 import { apolloClient } from "../../../src/services/graphql/client";
-import { fetchMyProfile } from "../../../src/services/graphql/profile";
+import { fetchMyProfile, fetchPublicProfileWithState } from "../../../src/services/graphql/profile";
 
 jest.mock("../../../src/services/graphql/client", () => ({
   apolloClient: { query: jest.fn() }
@@ -31,5 +31,19 @@ describe("profile location normalization", () => {
       data: { accountById: { id: "account-1", location: null, latitude: "0", longitude: "2.35" } }
     });
     expect((await fetchMyProfile("account-1"))?.location).toEqual({ label: "0.00000, 2.35000", latitude: 0, longitude: 2.35 });
+  });
+
+  it("uses server-filtered public connections without changing the owner profile query", async () => {
+    jest.mocked(apolloClient.query).mockResolvedValue({
+      data: { publicAccountState: "ACTIVE", accountById: { id: "account-1" }, allNeeds: { nodes: [] }, allResources: { nodes: [] } }
+    });
+    await fetchPublicProfileWithState("account-1");
+    const publicQuery = jest.mocked(apolloClient.query).mock.calls[0]?.[0]?.query.loc?.source.body;
+    expect(publicQuery).toContain("allNeeds: activeProfileNeeds(pAccountId: $id, first: 10)");
+    expect(publicQuery).toContain("allResources: activeProfileResources(pAccountId: $id, first: 10)");
+    await fetchMyProfile("account-1");
+    const ownerQuery = jest.mocked(apolloClient.query).mock.calls[1]?.[0]?.query.loc?.source.body;
+    expect(ownerQuery).toContain("allNeeds(condition:");
+    expect(ownerQuery).not.toContain("activeProfileNeeds");
   });
 });

@@ -1,4 +1,6 @@
+import { gql } from "@apollo/client";
 import { apolloClient } from "./client";
+import { requirePublicState, type PublicState } from "./publicDeletionState";
 import { uploadListingImages } from "../images";
 import { selectCampaignListingRelation, type CampaignListingRelation } from "./campaignListing";
 import {
@@ -40,6 +42,7 @@ type Resource = Omit<GeneratedResource, "campaignResourcesByResourceId"> & {
 interface MyResourcesQueryResult {
   allResources: {
     nodes: Resource[];
+    pageInfo?: { hasNextPage: boolean; endCursor: string | null };
   } | null;
 }
 
@@ -58,7 +61,7 @@ interface UpdateResourceByIdMutationResult {
 }
 
 interface DeleteResourceByIdMutationResult {
-  deleteResourceById: Pick<Mutation, "deleteResourceById">["deleteResourceById"];
+  updateResourceById: { resource: { id: string; isActive: boolean } | null } | null;
 }
 
 interface DeleteResourceByIdMutationVariables {
@@ -446,7 +449,11 @@ export function normalizeSearchResource(
   };
 }
 
-function normalizeResourceDetail(resource: Resource): ResourceDetailItem | null {
+type ResourceDetailNode = Pick<Resource, "id" | "title" | "description" | "creatorAccountId" | "createdAt" | "expiresAt" | "isActive" | "isProduct" | "isService" | "canBeTakenAway" | "canBeDelivered" | "canBeExchanged" | "canBeGiven" | "location" | "latitude" | "longitude" | "defaultTokenAmount" | "categoryLabels" | "imageUrls"> & {
+  accountByCreatorAccountId: Pick<NonNullable<Resource["accountByCreatorAccountId"]>, "id" | "displayName" | "externalSubject" | "avatarUrl"> | null;
+};
+
+function normalizeResourceDetail(resource: ResourceDetailNode): ResourceDetailItem | null {
   if (!resource.id || !resource.title || !resource.creatorAccountId) {
     return null;
   }
@@ -499,6 +506,33 @@ export async function fetchResourceById(resourceId: string): Promise<ResourceDet
   return normalizeResourceDetail(resource as Resource);
 }
 
+const PUBLIC_RESOURCE_WITH_STATE_QUERY = gql`
+  query PublicResourceWithState($id: UUID!) {
+    publicListingState(pKind: "resource", pId: $id)
+    resourceById(id: $id) {
+      id title description creatorAccountId createdAt expiresAt isActive isProduct isService
+      canBeTakenAway canBeDelivered canBeExchanged canBeGiven location latitude longitude
+      defaultTokenAmount categoryLabels imageUrls
+      accountByCreatorAccountId { id displayName externalSubject avatarUrl }
+    }
+  }
+`;
+
+export async function fetchPublicResourceWithState(resourceId: string, currentAccountId: string | null): Promise<{ state: PublicState; resource: ResourceDetailItem | null }> {
+  const { data } = await apolloClient.query<{ publicListingState: string | null; resourceById: ResourceDetailNode | null }, { id: string }>({
+    query: PUBLIC_RESOURCE_WITH_STATE_QUERY,
+    variables: { id: resourceId },
+    fetchPolicy: "no-cache",
+    context: { queryDeduplication: false }
+  });
+  const state = requirePublicState(data?.publicListingState);
+  const resource = data?.resourceById;
+  const isOwner = Boolean(currentAccountId && resource?.creatorAccountId === currentAccountId);
+  const visible = (state === "ACTIVE" && resource?.isActive === true) ||
+    (state === "DELETED" && resource?.isActive === false && isOwner);
+  return { state, resource: visible && resource && String(resource.id) === resourceId ? normalizeResourceDetail(resource) : null };
+}
+
 /** Full owner editor model, independent of list pagination and active filters. */
 export async function fetchResourceForEdit(resourceId: string, creatorAccountId: string): Promise<MyResourceItem | null> {
   const { data } = await apolloClient.query<{ resourceById: Resource | null }, { id: string }>({
@@ -537,18 +571,24 @@ export async function fetchSearchResources(filters: SearchResourcesFilters): Pro
 }
 
 export async function fetchMyResources(filters: FetchMyResourcesFilters): Promise<MyResourceItem[]> {
-  const variables: MyResourcesQueryVariables = {
-    creatorAccountId: filters.creatorAccountId,
-    first: DEFAULT_PAGE_SIZE
-  };
+  const nodes: Resource[] = [];
+  let after: string | null = null;
+  const cursors = new Set<string>();
+  do {
+    const { data }: { data: MyResourcesQueryResult | undefined } = await apolloClient.query<MyResourcesQueryResult, MyResourcesQueryVariables>({
+      query: MY_RESOURCES_QUERY,
+      variables: { creatorAccountId: filters.creatorAccountId, first: DEFAULT_PAGE_SIZE, after },
+      fetchPolicy: "network-only"
+    });
+    nodes.push(...(data?.allResources?.nodes ?? []));
+    const page: { hasNextPage: boolean; endCursor: string | null } | undefined = data?.allResources?.pageInfo;
+    if (!page?.hasNextPage) break;
+    if (!page.endCursor || cursors.has(page.endCursor)) throw new Error("Invalid resources page cursor");
+    after = page.endCursor;
+    cursors.add(after);
+  } while (true);
 
-  const { data } = await apolloClient.query<MyResourcesQueryResult, MyResourcesQueryVariables>({
-    query: MY_RESOURCES_QUERY,
-    variables,
-    fetchPolicy: "network-only"
-  });
-
-  return (data?.allResources?.nodes ?? [])
+  return nodes
     .map((resource) => toMyResourceItem(resource))
     .filter((resource): resource is MyResourceItem => resource !== null);
 }
@@ -656,10 +696,10 @@ export async function deleteResourceById(resourceId: string): Promise<DeleteReso
     variables: { id: resourceId }
   });
 
-  const deletedResourceId = data?.deleteResourceById?.deletedResourceId;
+  const deletedResource = data?.updateResourceById?.resource;
 
   return {
-    ok: deletedResourceId !== null,
-    deletedResourceId: deletedResourceId ?? null
+    ok: Boolean(deletedResource && deletedResource.id === resourceId && deletedResource.isActive === false),
+    deletedResourceId: deletedResource?.id ?? null
   };
 }

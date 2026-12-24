@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { logUserActionError } from "../../services/monitoring/logger";
 import {
   ActivityIndicator,
@@ -29,7 +29,8 @@ import { ListingAuthPrompt } from "../../components/ListingAuthPrompt";
 import { ListingCampaignBadge } from "../../components/ListingCampaignBadge";
 import { submitResourceBid } from "../../services/graphql/bids";
 import { useTokenBalance } from "../../services/realtime/useTokenBalance";
-import { fetchResourceById, type ResourceDetailItem } from "../../services/graphql/resources";
+import { fetchPublicResourceWithState, type ResourceDetailItem } from "../../services/graphql/resources";
+import type { PublicState } from "../../services/graphql/publicDeletionState";
 import type { ListingCampaign } from "../../services/graphql/listingCampaign";
 import { appFontFamilies } from "../../theme/fonts";
 import { designTokens } from "../../theme/tokens";
@@ -150,7 +151,11 @@ function isExpired(value: string | null): boolean {
   return expiration.getTime() <= Date.now();
 }
 
-export function ResourceDetailScreen({
+export function ResourceDetailScreen(props: ResourceDetailScreenProps): React.JSX.Element {
+  return <ResourceDetailScreenContent key={JSON.stringify([props.resourceId, props.currentAccountId ?? null])} {...props} />;
+}
+
+function ResourceDetailScreenContent({
   resourceId,
   resource,
   loading = false,
@@ -164,9 +169,8 @@ export function ResourceDetailScreen({
   onRetry
 }: ResourceDetailScreenProps): React.JSX.Element {
   const { t, i18n } = useTranslation();
-  const [remoteResource, setRemoteResource] = useState<ResourceDetailItem | null>(null);
-  const [remoteLoading, setRemoteLoading] = useState(true);
-  const [remoteErrorMessage, setRemoteErrorMessage] = useState<string | null>(null);
+  const [remote, setRemote] = useState<{ id: string; viewer: string | null; status: "loading" | "error" | "ready"; resource: ResourceDetailItem | null; state: PublicState | null } | null>(null);
+  const requestVersion = useRef(0);
   const [focusedImageUrl, setFocusedImageUrl] = useState<string | null>(null);
   const [openedCampaignId, setOpenedCampaignId] = useState<string | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -190,29 +194,39 @@ export function ResourceDetailScreen({
       return;
     }
 
-    setRemoteLoading(true);
-    setRemoteErrorMessage(null);
+    const version = ++requestVersion.current;
+    setRemote({ id: resourceId, viewer: currentAccountId, status: "loading", resource: null, state: null });
 
     try {
-      const result = await fetchResourceById(resourceId);
-      setRemoteResource(result);
+      const result = await fetchPublicResourceWithState(resourceId, currentAccountId);
+      if (version !== requestVersion.current) return;
+      setRemote({ id: resourceId, viewer: currentAccountId, status: "ready", resource: result.resource, state: result.state });
     } catch {
-      setRemoteErrorMessage(t("resourceLoadError", { defaultValue: "We could not load this resource." }));
-    } finally {
-      setRemoteLoading(false);
+      if (version === requestVersion.current) {
+        setRemote({ id: resourceId, viewer: currentAccountId, status: "error", resource: null, state: null });
+      }
     }
-  }, [hasInjectedResource, resourceId, t]);
+  }, [currentAccountId, hasInjectedResource, resourceId]);
 
   useEffect(() => {
     void loadResource();
+    return () => { requestVersion.current += 1; };
   }, [loadResource]);
 
-  const resolvedResource = resource ?? remoteResource;
-  const resolvedLoading = loading || (!hasInjectedResource && remoteLoading);
-  const resolvedErrorMessage = errorMessage ?? (!hasInjectedResource ? remoteErrorMessage : null);
+  const currentRemote = remote?.id === resourceId && remote.viewer === currentAccountId ? remote : null;
+  const detail = hasInjectedResource ? resource : currentRemote?.resource;
+  const isDetailOwner = Boolean(currentAccountId && detail?.creatorAccountId === currentAccountId);
+  const visible = hasInjectedResource
+    ? detail?.isActive || isDetailOwner
+    : currentRemote?.state === "DELETED" ? isDetailOwner
+      : currentRemote?.state === "ACTIVE" && (isDetailOwner || (detail?.isActive && !isExpired(detail.expiresAt)));
+  const resolvedResource = detail?.id === resourceId && visible ? detail : null;
+  const resolvedLoading = loading || (!hasInjectedResource && (!currentRemote || currentRemote.status === "loading"));
+  const resolvedErrorMessage = errorMessage ?? (!hasInjectedResource && currentRemote?.status === "error"
+    ? t("resourceLoadError", { defaultValue: "We could not load this resource." }) : null);
   const expirationDateLabel = formatDate(resolvedResource?.expiresAt ?? null, i18n.language);
   const expirationRelativeLabel = formatRelative(resolvedResource?.expiresAt ?? null, t);
-  const isViewerOwner = resolvedResource?.creatorAccountId === currentAccountId;
+  const isViewerOwner = Boolean(currentAccountId && resolvedResource?.creatorAccountId === currentAccountId);
   const hasTokenAmount = typeof resolvedResource?.defaultTokenAmount === "number" && resolvedResource.defaultTokenAmount > 0;
   const images = resolvedResource?.imageUrls ?? [];
   const hasMultipleImages = images.length > 1;
@@ -254,7 +268,8 @@ export function ResourceDetailScreen({
   };
 
   const handleSubmitBid = (): void => {
-    if (!resolvedResource) {
+    if (!resolvedResource || !resolvedResource.isActive || isExpired(resolvedResource.expiresAt)) {
+      setBidDialogVisible(false);
       return;
     }
 
@@ -383,7 +398,9 @@ export function ResourceDetailScreen({
         />
         <View style={styles.stateBody}>
           <Text accessibilityRole="alert" variant="bodyMedium" style={styles.stateText}>
-            {t("resourceNotAvailableLabel", { defaultValue: "This resource is not available anymore." })}
+            {!hasInjectedResource && currentRemote?.state === "DELETED"
+              ? t("listingDeletedLabel", { defaultValue: "This listing has been deleted." })
+              : t("resourceNotAvailableLabel", { defaultValue: "This resource is not available anymore." })}
           </Text>
         </View>
       </View>

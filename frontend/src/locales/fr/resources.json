@@ -141,6 +141,8 @@
   },
   "detail": {
     "loading": "Chargement des détails de la ressource…",
+    "deleted": "Cette annonce a été supprimée",
+    "stateError": "Impossible de vérifier la disponibilité de cette annonce.",
     "notAvailable": "Cette ressource n'est plus disponible.",
     "unknownAccount": "Compte inconnu",
     "backToResources": "Retour aux ressources",

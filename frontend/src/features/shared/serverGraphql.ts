@@ -37,6 +37,7 @@ export async function fetchServerGraphql<T>(
   query: string,
   variables: Record<string, unknown>,
   language?: string,
+  options?: { onPartialData?: (data: T) => T | null },
 ) {
   const response = await fetch(graphqlUrl, {
     method: "POST",
@@ -54,7 +55,8 @@ export async function fetchServerGraphql<T>(
   const payload = (await response.json()) as GraphqlResponse<T>;
 
   if (payload.errors?.length) {
-    return null;
+    // Callers may extract a safe sentinel, never arbitrary partial detail data.
+    return payload.data ? options?.onPartialData?.(payload.data) ?? null : null;
   }
 
   return payload.data ?? null;

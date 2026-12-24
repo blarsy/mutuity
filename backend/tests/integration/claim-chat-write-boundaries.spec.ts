@@ -40,7 +40,7 @@ describe.each(["identified_account", "admin"])("function-only claim/chat writes 
     const accounts: string[] = [];
     for (let i = 0; i < 3; i++) {
       accounts.push(await id(
-        `insert into app_public.account (external_subject, role_name) values ($1, $2) returning id`,
+        `insert into app_public.account (external_subject, role_name, activation_verified_at) values ($1, $2, now()) returning id`,
         [`write-boundary-${randomUUID()}@example.com`, role]
       ));
     }

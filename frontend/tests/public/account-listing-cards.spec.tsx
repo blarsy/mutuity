@@ -64,17 +64,21 @@ describe("public account listing cards", () => {
   });
 
   it("fetches need images, descriptions and expiry for server-rendered cards", async () => {
-    jest.mocked(fetchServerGraphql).mockResolvedValue({
+    jest.mocked(fetchServerGraphql).mockResolvedValueOnce({ publicAccountState: "ACTIVE" }).mockResolvedValueOnce({
+      publicAccountState: "ACTIVE",
       accountById: mockAccountDetail,
       allNeeds: { nodes: mockAccountNeeds },
       allResources: { nodes: mockAccountResources }
-    });
+    }).mockResolvedValueOnce({ publicAccountState: "ACTIVE" });
     const result = await getServerSideProps({
       params: { accountId: MOCK_ACCOUNT_ID },
       req: { headers: {} }
     } as unknown as GetServerSidePropsContext);
-    const query = jest.mocked(fetchServerGraphql).mock.calls[0][0];
-    const needSelection = query.slice(query.indexOf("allNeeds("), query.indexOf("allResources("));
+    const query = jest.mocked(fetchServerGraphql).mock.calls[1][0];
+    const needSelection = query.slice(query.indexOf("allNeeds: activeProfileNeeds("), query.indexOf("allResources: activeProfileResources("));
+    expect(needSelection).toContain("pAccountId: $accountId");
+    expect(needSelection).toContain("first: 5");
+    expect(query).toContain("allResources: activeProfileResources(");
     expect(needSelection).toContain("description");
     expect(needSelection).toContain("imageUrls");
     expect(needSelection).toContain("expiresAt");

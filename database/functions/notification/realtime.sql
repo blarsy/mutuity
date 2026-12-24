@@ -126,14 +126,17 @@ begin
     select count(*)::integer as unread_count
     from app_public.need_claim_notification
     where recipient_account_id = v_account_id and read_at is null
+      and app_private.need_claim_notification_visible(need_claim_id, recipient_account_id)
     union all
     select count(*)::integer as unread_count
     from app_public.resource_bid_notification
     where recipient_account_id = v_account_id and read_at is null
+      and app_private.resource_bid_notification_visible(resource_bid_id, recipient_account_id)
     union all
     select count(*)::integer as unread_count
     from app_public.account_notification
     where recipient_account_id = v_account_id and read_at is null
+      and app_private.account_notification_visible(event_type, payload, recipient_account_id)
   ) unread_notifications;
 
   return coalesce(v_count, 0);

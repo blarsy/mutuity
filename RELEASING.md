@@ -33,7 +33,117 @@ The mobile app has a server-authoritative **minimum version floor**:
 
 Because an already-shipped binary cannot be edited, **any** breaking change that
 depends on a newer app must raise the floor **in the same migration** that
-introduces the break.
+introduces the break, after compatible versions are available to users on both
+stores. The floor is a client-compatibility measure, not an authorization
+boundary: missing or unrecognized version/platform headers bypass the gate,
+and a policy lookup failure falls back to `0.0.0`. Each backend process caches
+the policy for up to 30 seconds. Plan for those gaps separately.
+
+## Hard stop: listing-deletion rollout (migration 187)
+
+**Do not deploy the current migration 187 to a shared environment with mobile
+clients until compatible mobile releases are available on both stores and can
+no longer issue the hard-delete mutations.** The current migration does not
+raise the mobile version floor, so it remains blocked even after store release
+until a reviewed migration plan also provides the atomic floor update. A floor
+alone is not a substitute for releasing the compatible apps and addressing
+clients that bypass the version gate.
+Isolated disposable testing is separate from deployment. No deployment or store
+availability is asserted here.
+
+The current [migration 187](database/migrations/187_listing_soft_delete_and_expiry.sql)
+is one transaction: it introduces `publicAccountState` and `publicListingState`,
+but also revokes table `DELETE` from `PUBLIC`, `anonymous`,
+`identified_account` and `admin` for needs and resources, and drops the resource
+delete policy. Older mobile builds using `deleteNeedById` or
+`deleteResourceById` may fail due to privileges or a changed GraphQL schema.
+The current mobile operations with those *operation names* instead call
+`updateNeedById` / `updateResourceById` with `isActive: false`; verify the
+actual shipped binaries rather than assuming a name proves compatibility. New
+mobile and web detail flows query the new state scalars, so they cannot safely be
+shipped against a backend that does not expose them. Migration 187 cannot be
+used as an additive-first deployment as written.
+
+**Recommendation: prepare and test a two-phase migration split; it is not
+implemented here.** Phase A must be genuinely backward compatible and expose
+the scalar contracts and all their necessary dependencies without revoking old
+hard deletes, dropping their policies, or inadvertently breaking existing
+clients. Audit the other changes in 187 and dependent later migrations rather
+than assuming they are additive. During this temporary coexistence period old
+clients can still physically delete rows and lose associated history; explicitly
+accept that risk, or stop and do not roll out until another safe design exists.
+Phase B later revokes hard deletes, applies the remaining lifecycle changes and
+sets both platform floors atomically. Preserve migration history: first audit
+which environments have applied 187 and coordinate an ordered, consistent
+release migration chain. Never rewrite a migration already applied anywhere,
+manually mark it applied, skip it, or assume a later-numbered migration can run
+before it. If 187 is already applied in an environment, reconcile that history
+with an explicit reviewed forward plan; do not pretend the split has occurred.
+
+Proposed order, only after the split and its compatibility tests are ready:
+
+1. **Phase A:** deploy the reviewed additive schema/backend and restart
+   PostGraphile. Confirm both state scalars work and test both old hard-delete
+   operations through the actual GraphQL endpoint under their real roles,
+   preserving their pre-phase permissions and behavior rather than granting
+   access that did not exist. Test old mobile, new mobile and web; verify
+   security/RLS and worker behavior. Do this independently in review and
+   production, with backups and a rollback plan.
+2. Build the compatible iOS and Android binaries, test the exact candidates on
+   review, obtain approval and verify Phase A is in production. Promote the
+   candidate route to production before making the binaries available, then
+   release them on **both** stores. Confirm the production-routed binaries can
+   sign in, display public details, and soft-delete both listing kinds. Wait for
+   distribution/adoption as planned; phased rollout alone does not remove old
+   binaries. Deploy the compatible website only after Phase A.
+3. **Phase B:** only when the compatible versions are actually obtainable on
+   both platforms, the support/update plan is ready, and remaining old or
+   unversioned clients are accounted for, deploy the reviewed revocation with
+   the corresponding iOS and Android floors in the same transaction. Coordinate
+   backend refresh and allow for the per-process floor cache; test both old and
+   new versions through the public endpoint. Old properly versioned clients
+   should receive `APP_UPDATE_REQUIRED`, and new clients must still work.
+   Missing/invalid headers, policy failures, already-running sessions and direct
+   DB access require explicit handling; revoked privileges remain the DB
+   enforcement, and incompatible callers may receive errors rather than an
+   update screen. Do not promise zero disruption.
+
+Rehearse recovery for each phase against a representative database. Rolling
+back application images does not undo migrations, restore physically deleted
+history, or guarantee an older app works with the new schema. Do not re-grant
+hard deletes as an improvised rollback; use a reviewed forward fix or a tested
+backup recovery plan, accounting for writes made since the backup.
+
+The standard deployment script runs **all pending migrations**, even for a
+frontend-only update. Do not run it on a checkout containing the unsplit 187
+against an affected shared environment, or rely on service selection to defer
+it. Phase A requires a deliberately prepared, reviewed release chain; later
+migrations must not silently pull in Phase B.
+
+### Worker permissions and verification
+
+Migration 187 also revokes `PUBLIC` and app-role execution of
+`app_private.expire_overdue_needs_and_claims()` and
+`app_private.decline_open_claims_on_need(uuid,text)`. The `expire_needs` worker
+directly calls the former using its `DATABASE_URL`; registration or a running
+container alone does not prove execution rights. Determine the actual worker
+login and effective role in each environment: the supplied production Compose
+configuration uses `POSTGRES_USER`, but deployments may override it. Before
+cutover, verify schema `USAGE` and effective function `EXECUTE` for that worker,
+including inherited privileges and ownership. If needed, provision only the
+necessary worker-specific access in a separately reviewed migration; do not
+restore `PUBLIC` or app-role access. The helper is called inside definer
+functions, so verify their owners' effective rights rather than granting the
+worker direct helper access by default.
+
+In a disposable representative database, exercise the scheduled need-expiry
+task as the actual worker role and verify checkpointing, claim status and
+notifications, including an idempotent retry. Also check the resource-bid
+notification worker's effective permissions and run its cancellation/refund
+path: resource soft deletion relies on that asynchronous task. Verify expected
+task logs, failures and backlog after each phase; do not trigger production
+data-changing jobs merely as permission probes. Keep worker-specific grants,
+job scheduling and monitoring in the release and rollback plans.
 
 ## Tope-là 0.13 → 1.0 production cutover
 
@@ -249,7 +359,9 @@ the long pole in any combined upgrade.
 ### 4. Combined upgrade (all three)
 
 Ordering resolves the chicken-and-egg between "new backend breaks old app" and
-the immutable store candidate:
+the immutable store candidate. **The migration 187 hard stop and two-phase plan
+above override this generic sequence.** In particular, do not apply the current
+unsplit 187 while preparing production for the candidate.
 
 1. **Build version `n+1` with `TARGET_ENV=review`**; keep the currently released
    version `n` routed to production.
@@ -263,17 +375,19 @@ the immutable store candidate:
    to update.
 4. **Deploy the website** (scenario 2) if it depends on the new backend/schema,
    preserving compatibility with currently released clients until cutover.
-5. Once store approval is granted, deploy the production backend + DB changes.
-   For a breaking change, raise the minimum-version floor in the same migration
-   as the break and confirm the candidate version passes that floor.
-6. Verify production, then **promote version `n+1`** with
+5. Deploy only the compatible production backend + DB changes needed by the
+   candidate; confirm both stores have approved it and verify production.
+6. **Promote version `n+1`** with
    `bash scripts/promote-review-candidate.sh`. This records `n+1` as production
    and disables its review route; the embedded review hostname now routes it to
    production. Version `n` stayed on production throughout.
-7. **Release the approved binary** using a staged/phased rollout and monitor.
-   After release, set `n+2` as the next review candidate when ready. Any rollback
-   must restore a known-good **production** backend; never send released users
-   to the isolated review database.
+7. **Release the approved binaries** on both stores and verify availability and
+   production behavior. A staged rollout does not itself protect old clients.
+   Once the breaking-change prerequisites are met, deploy the breaking migration
+   and corresponding platform floors together; account for cache and gate
+   limitations. After release, set `n+2` as the next review candidate when ready.
+   Any rollback must restore a known-good **production** backend compatible with
+   the current DB; never send released users to the isolated review database.
 
 Decide up front: **backward-compatible** (ship backend/web independently, let
 mobile users update lazily) vs **breaking** (the sequence above is mandatory and
@@ -523,17 +637,19 @@ by default and mail delivery is disabled by default.
    ```
    Confirm the released version routes to production and the candidate version
    routes to review for health, GraphQL, subscriptions, and OAuth.
-4. After store approval, deploy/migrate production changes and verify them
-   against production. For breaking changes, raise the production minimum-version
-   floor in the same migration as the break; do not raise it before approval
-   unless intentionally requiring all older production clients to update.
+4. After store approval, deploy and verify only production changes compatible
+   with the released clients. For migration 187, the hard stop and proposed
+   split above apply; the current file cannot serve as this additive phase.
 5. Promote the exact candidate binary without rebuilding it:
    ```bash
    bash scripts/promote-review-candidate.sh
    ```
    This updates `PRODUCTION_APP_VERSION` and disables the candidate route as
    one validated ingress update. Verify candidate health, GraphQL, WebSocket,
-   OAuth, and fresh production sign-in, then release with a staged rollout.
+   OAuth, and fresh production sign-in, then release on both stores. Once the
+   new binaries are obtainable and other prerequisites are satisfied, apply a
+   breaking migration and the matching platform floors together. A phased rollout
+   and store approval alone are not sufficient.
 6. Once no candidate requests need review, stop only its app services while
    retaining its named database volume for the next cycle:
    ```bash

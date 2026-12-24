@@ -20,6 +20,7 @@ begin
   set read_at = coalesce(read_at, now())
   where id = mark_resource_bid_notification_read.notification_id
     and recipient_account_id = v_account_id
+    and app_private.resource_bid_notification_visible(resource_bid_id, recipient_account_id)
   returning * into v_notification;
 
   if not found then

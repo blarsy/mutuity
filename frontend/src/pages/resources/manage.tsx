@@ -29,6 +29,7 @@ import { formatSiteDateTime } from "../../features/shared/publicDateTime";
 type ManageResourceNode = {
   id: string;
   creatorAccountId: string;
+  isActive: boolean;
   title: string;
   description: string | null;
   location: string;
@@ -169,7 +170,7 @@ export default function ManageResourcesPage() {
     }
     setResourcePendingDelete(null);
     try {
-      await refetch();
+      await refetch({ first: Math.max(PAGE_SIZE, data?.allResources.nodes.length ?? 0), after: undefined });
     } catch (error) {
       reportWriteError("listing-delete-failed", error);
       setDeleteActionError(getUserFacingGraphQLErrorMessage(error instanceof Error ? error : { message: "" }));
@@ -220,7 +221,7 @@ export default function ManageResourcesPage() {
               return (
                 <ResourceCard
                   cardMaxWidth={400}
-                  actions={(
+                  actions={resource.isActive ? (
                     <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
                       <Button
                         component={NextLink}
@@ -240,9 +241,10 @@ export default function ManageResourcesPage() {
                         {t("actions.delete", { ns: "common" })}
                       </Button>
                     </Stack>
-                  )}
+                  ) : undefined}
                   chips={
                     <>
+                      {!resource.isActive ? <Chip label={t("detail.deleted")} size="small" /> : null}
                       {resource.categoryLabels.slice(0, 2).map(label => (
                         <Chip key={`${resource.id}-${label}`} label={label} size="small" variant="outlined" />
                       ))}

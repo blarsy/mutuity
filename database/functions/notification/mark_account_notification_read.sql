@@ -20,6 +20,7 @@ begin
   set read_at = coalesce(read_at, now())
   where id = mark_account_notification_read.notification_id
     and recipient_account_id = v_account_id
+    and app_private.account_notification_visible(event_type, payload, recipient_account_id)
   returning * into v_notification;
 
   if not found then

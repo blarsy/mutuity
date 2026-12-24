@@ -347,7 +347,7 @@ export const RESOURCE_BIDS_OVERVIEW_QUERY = gql`
 export const MY_RESOURCES_CONNECTION_QUERY = gql`
   query MyResourcesConnection($creatorAccountId: UUID!, $first: Int!, $after: Cursor) {
     allResources(
-      condition: { creatorAccountId: $creatorAccountId, isActive: true }
+      condition: { creatorAccountId: $creatorAccountId }
       orderBy: ID_DESC
       first: $first
       after: $after
@@ -355,6 +355,7 @@ export const MY_RESOURCES_CONNECTION_QUERY = gql`
       nodes {
         id
         creatorAccountId
+        isActive
         title
         description
         location

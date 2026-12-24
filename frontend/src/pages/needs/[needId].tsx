@@ -2,6 +2,7 @@ import NextLink from "next/link";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import type { GetServerSideProps } from "next";
+import { gql } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
@@ -33,10 +34,12 @@ import {
 import { fetchServerGraphql, getLanguageFromHeaders } from "../../features/shared/serverGraphql";
 import { formatSiteDateTime } from "../../features/shared/publicDateTime";
 import { ListingCampaignBadge, useListingCampaign } from "../../features/campaigns/ListingCampaignBadge";
+import { PUBLIC_LISTING_STATE_QUERY, type PublicListingStateData } from "../../features/shared/publicState";
 
 const MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
 type PublicNeedDetailData = {
+  publicListingState: string | null;
   needById: {
     id: string;
     creatorAccountId: string;
@@ -70,10 +73,13 @@ type PublicNeedDetailData = {
 type NeedDetailsPageProps = {
   needId: string;
   initialNeed: PublicNeedDetailData["needById"];
+  deleted?: boolean;
+  ownerLookupOnly?: boolean;
 };
 
-const PUBLIC_NEED_DETAIL_SSR_QUERY = `
+const PUBLIC_NEED_DETAIL_SSR_QUERY = /* GraphQL */ `
   query PublicNeedDetailSSR($needId: UUID!) {
+    publicListingState(pKind: "need", pId: $needId)
     needById(id: $needId) {
       id
       creatorAccountId
@@ -105,18 +111,30 @@ const PUBLIC_NEED_DETAIL_SSR_QUERY = `
   }
 `;
 
+const AUTHENTICATED_NEED_DETAIL_DOCUMENT = gql(PUBLIC_NEED_DETAIL_SSR_QUERY);
+
 type ClaimConversationLookupData = {
   claimConversationByNeedIdAndCreatorAccountIdAndClaimerAccountId: {
     id: string;
   } | null;
 };
 
-export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPageProps) {
+export default function NeedDetailsPage({ needId, initialNeed, deleted = false, ownerLookupOnly = false }: NeedDetailsPageProps) {
   const router = useRouter();
-  const { session } = useAuth();
+  const { session, status } = useAuth();
   const { t, i18n } = useTranslation("needs");
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const need = initialNeed;
+  const needsOwnerLookup = deleted || ownerLookupOnly;
+  const ownerLookup = useQuery<PublicNeedDetailData>(AUTHENTICATED_NEED_DETAIL_DOCUMENT, {
+    skip: !needsOwnerLookup || status === "loading" || !session.authenticated || !session.account?.id,
+    variables: { needId },
+    fetchPolicy: "no-cache",
+    ssr: false
+  });
+  const ownerNeed = ownerLookup.data?.needById;
+  const need = needsOwnerLookup
+    ? (!ownerLookup.loading && !ownerLookup.error && session.authenticated && Boolean(session.account?.id) && ["ACTIVE", "DELETED"].includes(ownerLookup.data?.publicListingState ?? "") && ownerNeed?.id === needId && ownerNeed.creatorAccountId === session.account?.id ? ownerNeed : null)
+    : initialNeed;
   const campaign = useListingCampaign("need", need?.id ?? null);
   const availabilityState = resolveNeedAvailabilityState(need);
   const pageMeta = buildNeedPageMeta({
@@ -164,14 +182,29 @@ export default function NeedDetailsPage({ needId, initialNeed }: NeedDetailsPage
   const existingConversationId =
     conversationData?.claimConversationByNeedIdAndCreatorAccountIdAndClaimerAccountId?.id ?? null;
 
+  if (needsOwnerLookup && !need) {
+    const waiting = status === "loading" || (session.authenticated && Boolean(session.account?.id) && ownerLookup.loading);
+    const lookupFailed = ownerLookup.error || (ownerLookup.data && !["ACTIVE", "DELETED", "UNAVAILABLE"].includes(ownerLookup.data.publicListingState ?? ""));
+    return (
+      <PageContainer>
+        <Head><meta content="noindex, nofollow" name="robots" /></Head>
+        <Alert severity={lookupFailed ? "error" : waiting ? "info" : "warning"}>
+          {lookupFailed ? t("detail.stateError") : waiting ? t("detail.loading") : deleted && (!ownerLookup.data || ownerLookup.data.publicListingState === "DELETED") ? t("detail.deleted") : t("form.notFound")}
+        </Alert>
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer>
       <Head>
+        {needsOwnerLookup ? <meta content="noindex, nofollow" name="robots" /> : <>
         {plainText(need?.title) ? <title>{`${pageMeta.title} | Tope-là`}</title> : null}
         <meta content={pageMeta.description} name="description" />
         <meta content={pageMeta.title} property="og:title" />
         <meta content={pageMeta.description} property="og:description" />
         <link href={pageMeta.canonicalUrl} rel="canonical" />
+        </>}
       </Head>
       <Box sx={{ py: 6 }}>
         <Stack spacing={2.5}>
@@ -456,6 +489,7 @@ function NeedAvailabilityAlert({
 }
 
 export const getServerSideProps: GetServerSideProps<NeedDetailsPageProps> = async context => {
+  context.res?.setHeader("Cache-Control", "private, no-store");
   const rawNeedId = context.params?.needId;
 
   if (typeof rawNeedId !== "string") {
@@ -464,10 +498,39 @@ export const getServerSideProps: GetServerSideProps<NeedDetailsPageProps> = asyn
 
   const language = getLanguageFromHeaders(context.req.headers);
 
+  const state = await fetchServerGraphql<PublicListingStateData>(PUBLIC_LISTING_STATE_QUERY, {
+    kind: "need", id: rawNeedId
+  }, language).catch(() => null);
+  if (!state || !("publicListingState" in state)) {
+    return { notFound: true };
+  }
+  if (state.publicListingState === "DELETED") {
+    return { props: { needId: rawNeedId, initialNeed: null, deleted: true } };
+  }
+  if (state.publicListingState === "UNAVAILABLE") {
+    return { props: { needId: rawNeedId, initialNeed: null, ownerLookupOnly: true } };
+  }
+  if (state.publicListingState !== "ACTIVE") return { notFound: true };
+
   const data = await fetchServerGraphql<PublicNeedDetailData>(PUBLIC_NEED_DETAIL_SSR_QUERY, {
     needId: rawNeedId
-  }, language);
-  if (!data?.needById) {
+  }, language).catch(() => null);
+  if (data?.publicListingState === "DELETED") {
+    return { props: { needId: rawNeedId, initialNeed: null, deleted: true } };
+  }
+  const finalState = await fetchServerGraphql<PublicListingStateData>(PUBLIC_LISTING_STATE_QUERY, {
+    kind: "need", id: rawNeedId
+  }, language).catch(() => null);
+  if (finalState?.publicListingState === "DELETED") {
+    return { props: { needId: rawNeedId, initialNeed: null, deleted: true } };
+  }
+  if (finalState?.publicListingState === "UNAVAILABLE") {
+    return { props: { needId: rawNeedId, initialNeed: null, ownerLookupOnly: true } };
+  }
+  if (finalState?.publicListingState === "ACTIVE" && data?.publicListingState === "ACTIVE" && data.needById?.id === rawNeedId && !data.needById.isActive) {
+    return { props: { needId: rawNeedId, initialNeed: null, ownerLookupOnly: true } };
+  }
+  if (finalState?.publicListingState !== "ACTIVE" || data?.publicListingState !== "ACTIVE" || !data.needById || data.needById.id !== rawNeedId) {
     return { notFound: true };
   }
 

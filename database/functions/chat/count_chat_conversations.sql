@@ -26,6 +26,8 @@ begin
     select s.*
     from app_public.chat_conversation_summary s
     where s.participant_account_id = v_account_id
+      and app_private.account_not_deleted(s.other_account_id)
+      and app_private.chat_listing_visible(s.conversation_kind, s.context_id, v_account_id)
   )
   select count(*)::integer
   into v_count

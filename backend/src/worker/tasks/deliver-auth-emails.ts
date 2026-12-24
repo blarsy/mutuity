@@ -107,6 +107,9 @@ const GET_RENDERED_MAIL_SQL = "select * from app_private.get_rendered_mail_outbo
 const MARK_DIGEST_ITEMS_BROADCASTED_SQL =
   "select app_private.mark_delivery_digest_items_broadcasted($1::uuid[], $2::uuid);";
 
+const SUPPRESS_INVALID_DIGEST_MAIL_SQL =
+  "select app_private.suppress_invalid_discovery_digest_mail($1::uuid) as suppressed;";
+
 function getFromAddress() {
   return process.env.MAIL_FROM_ADDRESS ?? "Tope-là <noreply@topela.local>";
 }
@@ -290,6 +293,17 @@ export const deliverAuthEmailsTask: Task = async payload => {
           };
         } else {
           content = buildAuthEmailContent(email);
+        }
+
+        if (email.mail_kind === "notification_digest") {
+          const checked = await client.query<{ suppressed: boolean }>(SUPPRESS_INVALID_DIGEST_MAIL_SQL, [email.id]);
+          if (typeof checked.rows[0]?.suppressed !== "boolean") {
+            throw new Error("Digest discovery validation returned no result");
+          }
+          if (checked.rows[0].suppressed) {
+            skippedCount += 1;
+            continue;
+          }
         }
 
         if (!deliveryEnabled) {

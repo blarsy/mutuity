@@ -54,21 +54,14 @@ as $$
     a.display_name,
     a.external_subject,
     a.avatar_url,
-    c.email_verified_at,
+    a.activation_verified_at as email_verified_at,
     a.preferred_language
   from app_private.account_session s
   join app_public.account a on a.id = s.account_id
-  left join lateral (
-    select ac.email_verified_at
-    from app_private.account_credential ac
-    where ac.account_id = s.account_id
-      and ac.is_active = true
-    order by ac.created_at asc
-    limit 1
-  ) c on true
   where s.session_token_hash = p_session_token_hash
     and s.revoked_at is null
     and s.expires_at > now()
+    and a.external_subject not like 'deleted-%'
   limit 1
 $$;
 
@@ -89,22 +82,31 @@ create or replace function app_private.create_account_session(
   p_expires_at timestamptz
 )
 returns uuid
-language sql
+language plpgsql
 as $$
-  insert into app_private.account_session (
-    account_id,
-    role_name,
-    session_token_hash,
-    expires_at
-  )
-  select
-    a.id,
-    a.role_name,
-    p_session_token_hash,
-    p_expires_at
+declare
+  v_account app_public.account%rowtype;
+  v_session_id uuid;
+begin
+  -- Deletion holds FOR UPDATE through revocation. Read the subject and role
+  -- only after acquiring a conflicting lock and keep it through insertion.
+  select a.* into v_account
   from app_public.account a
   where a.id = p_account_id
-  returning id
+  for share;
+
+  if not found then
+    return null;
+  end if;
+  if v_account.external_subject like 'deleted-%' then
+    raise exception 'Account is unavailable';
+  end if;
+
+  insert into app_private.account_session (account_id, role_name, session_token_hash, expires_at)
+  values (v_account.id, v_account.role_name, p_session_token_hash, p_expires_at)
+  returning id into v_session_id;
+  return v_session_id;
+end;
 $$;
 
 create or replace function app_private.revoke_account_session(p_session_token_hash text)

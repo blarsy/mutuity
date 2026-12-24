@@ -47,6 +47,7 @@ set search_path = app_public, app_private, public
 as $$
 declare
   v_account_id uuid;
+  v_creator_account_id uuid;
   v_resource app_public.resource;
   v_existing_bid app_public.resource_bid;
   v_bid app_public.resource_bid;
@@ -69,7 +70,18 @@ begin
   if v_valid_hours < 12 or v_valid_hours > 48 then
     raise exception using message = 'Bid validity must be between 12 and 48 hours';
   end if;
-  v_valid_until := now() + (v_valid_hours || ' hours')::interval;
+
+  -- Deletion locks the account before its resources. Bid notifications also
+  -- reference the creator, so acquire that account lock before the resource.
+  select r.creator_account_id into v_creator_account_id
+  from app_public.resource r
+  where r.id = create_resource_bid.resource_id;
+
+  if not found then
+    raise exception using message = 'Resource not found';
+  end if;
+
+  perform 1 from app_public.account where id = v_creator_account_id for key share;
 
   select *
   into v_resource
@@ -81,6 +93,11 @@ begin
     raise exception using message = 'Resource not found';
   end if;
 
+  -- Ownership may have changed while waiting for either lock.
+  if v_resource.creator_account_id <> v_creator_account_id then
+    raise exception using message = 'Resource is no longer active';
+  end if;
+
   if v_resource.creator_account_id = v_account_id then
     raise exception using message = 'Resource creators cannot bid on their own resources';
   end if;
@@ -89,9 +106,11 @@ begin
     raise exception using message = 'Resource is no longer active';
   end if;
 
-  if v_resource.expires_at is not null and v_resource.expires_at <= now() then
+  if v_resource.expires_at is not null and v_resource.expires_at <= clock_timestamp() then
     raise exception using message = 'Resource has expired';
   end if;
+
+  v_valid_until := clock_timestamp() + (v_valid_hours || ' hours')::interval;
 
   select *
   into v_existing_bid

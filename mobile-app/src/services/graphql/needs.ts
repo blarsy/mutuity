@@ -1,6 +1,9 @@
+import { gql } from "@apollo/client";
+import { Kind, type DocumentNode, type OperationDefinitionNode } from "graphql";
 import { apolloClient } from "./client";
 import { uploadListingImages } from "../images";
 import { selectCampaignListingRelation, type CampaignListingRelation } from "./campaignListing";
+import { requirePublicState } from "./publicDeletionState";
 import {
   type CreateNeedInput,
   type Mutation,
@@ -71,6 +74,7 @@ export interface NeedItem {
   campaignIds?: string[];
   campaignRelation?: CampaignListingRelation | null;
   expiresAt?: string | null;
+  isActive?: boolean;
   createdAt: string | null;
   creatorAccountId: string | null;
   creatorDisplayName?: string | null;
@@ -154,6 +158,7 @@ export interface NeedClaimItem {
 interface MyNeedsQueryResult {
   allNeeds: {
     nodes: Need[];
+    pageInfo?: { hasNextPage: boolean; endCursor: string | null };
   } | null;
 }
 
@@ -172,7 +177,7 @@ interface UpdateNeedByIdMutationResult {
 }
 
 interface DeleteNeedByIdMutationResult {
-  deleteNeedById: Pick<Mutation, "deleteNeedById">["deleteNeedById"];
+  updateNeedById: { need: { id: string; isActive: boolean } | null } | null;
 }
 
 interface ClaimNeedMutationResult {
@@ -348,6 +353,7 @@ function normalizeNeed(
     campaignId: selectCampaignListingRelation(node.campaignNeedsByNeedId?.nodes ?? [])?.campaignId ?? null,
     campaignRelation: selectCampaignListingRelation(node.campaignNeedsByNeedId?.nodes ?? []),
     expiresAt: typeof node.expiresAt === "string" ? node.expiresAt : null,
+    ...(typeof node.isActive === "boolean" ? { isActive: node.isActive } : {}),
     createdAt: typeof node.createdAt === "string" ? node.createdAt : null,
     creatorAccountId: typeof node.creatorAccountId === "string" ? node.creatorAccountId : null,
     creatorDisplayName: node.accountByCreatorAccountId?.displayName ?? null,
@@ -473,15 +479,47 @@ export async function fetchSearchNeeds(filters: SearchNeedsFilters): Promise<Nee
   });
 }
 
+// Keep the state field statically visible to codegen, and reuse the editor's
+// detail selection without maintaining a second copy of its fields.
+const PUBLIC_NEED_STATE_QUERY = gql`
+  query PublicNeedState($id: UUID!) {
+    publicListingState(pKind: "need", pId: $id)
+  }
+`;
+
+const needDetailOperation = NEED_BY_ID_QUERY.definitions.find(
+  (definition): definition is OperationDefinitionNode => definition.kind === Kind.OPERATION_DEFINITION
+)!;
+const needStateOperation = PUBLIC_NEED_STATE_QUERY.definitions.find(
+  (definition): definition is OperationDefinitionNode => definition.kind === Kind.OPERATION_DEFINITION
+)!;
+const PUBLIC_NEED_WITH_STATE_QUERY: DocumentNode = {
+  ...NEED_BY_ID_QUERY,
+  definitions: NEED_BY_ID_QUERY.definitions.map((definition) => definition === needDetailOperation
+    ? {
+        ...needDetailOperation,
+        name: { kind: Kind.NAME, value: "PublicNeedWithState" },
+        selectionSet: {
+          ...needDetailOperation.selectionSet,
+          selections: [...needStateOperation.selectionSet.selections, ...needDetailOperation.selectionSet.selections]
+        }
+      }
+    : definition)
+};
+
 export async function fetchNeedById(needId: string, currentAccountId: string | null = null): Promise<NeedDetailItem | null> {
-  const { data } = await apolloClient.query<{ needById: Need | null }, { id: string }>({
-    query: NEED_BY_ID_QUERY,
+  const { data } = await apolloClient.query<{ publicListingState: string | null; needById: Need | null }, { id: string }>({
+    query: PUBLIC_NEED_WITH_STATE_QUERY,
     variables: { id: needId },
-    fetchPolicy: "network-only"
+    fetchPolicy: "no-cache",
+    context: { queryDeduplication: false }
   });
 
+  const state = requirePublicState(data?.publicListingState);
   const need = data?.needById;
-  if (!need) {
+  if (!need || need.id !== needId || state === "UNAVAILABLE" ||
+      (state === "ACTIVE" && need.isActive !== true) ||
+      (state === "DELETED" && (need.isActive !== false || !currentAccountId || need.creatorAccountId !== currentAccountId))) {
     return null;
   }
 
@@ -524,18 +562,24 @@ export async function fetchNeedForEdit(needId: string, creatorAccountId: string)
 }
 
 export async function fetchMyNeeds(creatorAccountId: string): Promise<NeedItem[]> {
-  const variables: MyNeedsQueryVariables = {
-    creatorAccountId,
-    first: DEFAULT_PAGE_SIZE
-  };
+  const nodes: Need[] = [];
+  let after: string | null = null;
+  const cursors = new Set<string>();
+  do {
+    const { data }: { data: MyNeedsQueryResult | undefined } = await apolloClient.query<MyNeedsQueryResult, MyNeedsQueryVariables>({
+      query: MY_NEEDS_QUERY,
+      variables: { creatorAccountId, first: DEFAULT_PAGE_SIZE, after },
+      fetchPolicy: "network-only"
+    });
+    nodes.push(...(data?.allNeeds?.nodes ?? []));
+    const page: { hasNextPage: boolean; endCursor: string | null } | undefined = data?.allNeeds?.pageInfo;
+    if (!page?.hasNextPage) break;
+    if (!page.endCursor || cursors.has(page.endCursor)) throw new Error("Invalid needs page cursor");
+    after = page.endCursor;
+    cursors.add(after);
+  } while (true);
 
-  const { data } = await apolloClient.query<MyNeedsQueryResult, MyNeedsQueryVariables>({
-    query: MY_NEEDS_QUERY,
-    variables,
-    fetchPolicy: "network-only"
-  });
-
-  return (data?.allNeeds?.nodes ?? [])
+  return nodes
     .map((need) => normalizeNeed(need, creatorAccountId))
     .filter((need): need is NeedItem => need !== null)
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
@@ -657,11 +701,11 @@ export async function deleteNeedById(needId: string): Promise<DeleteNeedResult> 
     variables: { id: needId }
   });
 
-  const deletedNeedId = data?.deleteNeedById?.deletedNeedId;
+  const deletedNeed = data?.updateNeedById?.need;
 
   return {
-    ok: deletedNeedId !== null,
-    deletedNeedId: deletedNeedId ?? null
+    ok: Boolean(deletedNeed && deletedNeed.id === needId && deletedNeed.isActive === false),
+    deletedNeedId: deletedNeed?.id ?? null
   };
 }
 

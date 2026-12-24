@@ -21,6 +21,7 @@ export interface MyResourcesScreenProps {
   refreshToken?: number;
   onAddResource: () => void;
   onEditResource: (resource: MyResourceItem) => void;
+  onOpenResource?: (id: string) => void;
   injectedResources?: MyResourceItem[];
   injectedLoading?: boolean;
   injectedErrorMessage?: string | null;
@@ -32,6 +33,7 @@ export function MyResourcesScreen({
   refreshToken = 0,
   onAddResource,
   onEditResource,
+  onOpenResource,
   injectedResources,
   injectedLoading,
   injectedErrorMessage,
@@ -58,7 +60,7 @@ export function MyResourcesScreen({
 
     try {
       const result = await fetchMyResources({ creatorAccountId });
-      setResources(result.filter((resource) => resource.isActive));
+      setResources(result);
     } catch {
       setErrorMessage(t("myResourcesLoadError", { defaultValue: "We could not load your resources." }));
     } finally {
@@ -98,7 +100,7 @@ export function MyResourcesScreen({
         throw new Error("Delete failed");
       }
 
-      setResources((previous) => previous.filter((resource) => resource.id !== pendingDeleteResource.id));
+      setResources((previous) => previous.map((resource) => resource.id === pendingDeleteResource.id ? { ...resource, isActive: false } : resource));
       setPendingDeleteResource(null);
     } catch (error) {
       logUserActionError("resource-delete-failed", error);
@@ -174,17 +176,17 @@ export function MyResourcesScreen({
             <Pressable
               key={resource.id}
               accessibilityRole="button"
-              accessibilityLabel={t("editResourceAccessibilityLabel", {
+              accessibilityLabel={!resource.isActive ? `${resource.title}. ${t("listingDeletedLabel", { defaultValue: "This listing has been deleted." })}` : t("editResourceAccessibilityLabel", {
                 defaultValue: "Edit {{title}}",
                 title: resource.title
               })}
-              onPress={() => onEditResource(resource)}
+              onPress={() => !resource.isActive ? onOpenResource?.(resource.id) : onEditResource(resource)}
               style={({ pressed }) => [styles.resourceCard, pressed && styles.resourceCardPressed]}
               testID={`my-resource-card-${resource.id}`}
             >
               <View style={styles.cardTopRow}>
                 <View style={styles.cardSpacer} />
-                <IconButton
+                {resource.isActive ? <IconButton
                   icon="delete-outline"
                   size={28}
                   style={styles.cardDeleteButton}
@@ -194,7 +196,7 @@ export function MyResourcesScreen({
                   }}
                   accessibilityLabel={t("deleteResourceLabel", { defaultValue: "Delete Resource" })}
                   disabled={deleting}
-                />
+                /> : null}
               </View>
 
               {resource.imageUrls[0] ? (
@@ -210,6 +212,7 @@ export function MyResourcesScreen({
               <Text variant="titleMedium" numberOfLines={2} style={styles.cardTitle}>
                 {resource.title}
               </Text>
+              {!resource.isActive ? <Text>{t("listingDeletedLabel", { defaultValue: "This listing has been deleted." })}</Text> : null}
             </Pressable>
           ))}
         </ScrollView>

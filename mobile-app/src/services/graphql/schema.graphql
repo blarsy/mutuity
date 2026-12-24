@@ -9778,6 +9778,40 @@ type Query implements Node {
     nodeId: ID!
   ): AccountNotification
   accountNotificationById(id: UUID!): AccountNotification
+  """Reads and enables pagination through a set of `Need`."""
+  activeProfileNeeds(
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+    """Only read the first `n` values of the set."""
+    first: Int
+    """Only read the last `n` values of the set."""
+    last: Int
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+    pAccountId: UUID
+  ): NeedsConnection
+  """Reads and enables pagination through a set of `Resource`."""
+  activeProfileResources(
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+    """Only read the first `n` values of the set."""
+    first: Int
+    """Only read the last `n` values of the set."""
+    last: Int
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+    pAccountId: UUID
+  ): ResourcesConnection
   adminListAccounts(
     """Read all values in the set after (below) this cursor."""
     after: Cursor
@@ -11005,6 +11039,7 @@ type Query implements Node {
     nodeId: ID!
   ): OperationalLog
   operationalLogById(id: UUID!): OperationalLog
+  publicAccountState(pId: UUID): String
   """Accepted need links for approved campaigns active at the current time."""
   publicCampaignNeedLinks(
     """Read all values in the set after (below) this cursor."""
@@ -11039,6 +11074,7 @@ type Query implements Node {
     """
     offset: Int
   ): PublicCampaignResourceLinksConnection
+  publicListingState(pId: UUID, pKind: String): String
   """
   Exposes the root query type nested one level down. This is helpful for Relay 1
   which can only query top level fields if they are in a particular form.

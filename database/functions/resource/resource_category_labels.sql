@@ -2,7 +2,7 @@ create or replace function app_public.resource_category_labels(resource app_publ
 returns text[]
 language sql
 stable
-security definer
+security invoker
 set search_path = app_public, app_private, public
 as $$
   select coalesce(array_agg(rc.label order by rc.sort_order, rc.code), '{}'::text[])
@@ -14,4 +14,4 @@ as $$
 $$;
 
 grant execute on function app_public.resource_category_labels(app_public.resource)
-  to anonymous, identified_account, manager, admin;
+  to anonymous, identified_account, admin;

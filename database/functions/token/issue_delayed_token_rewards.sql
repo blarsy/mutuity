@@ -1,5 +1,3 @@
-drop function if exists app_private.issue_delayed_token_rewards(timestamptz);
-
 create or replace function app_private.issue_delayed_token_rewards(
   p_now timestamptz default now()
 )
@@ -106,6 +104,7 @@ begin
     where n.created_at <= v_now - interval '24 hours'
       and n.created_at < v_effective_at
       and n.is_active = true
+      and (n.expires_at is null or n.expires_at > v_now)
       and not exists (
         select 1
         from app_public.token_movement tm

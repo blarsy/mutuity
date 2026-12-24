@@ -22,19 +22,19 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/AuthProvider";
 import { RESOURCE_CONVERSATION_LOOKUP_QUERY } from "../chat/chat.queries";
-import { getUserFacingGraphQLErrorMessage } from "../../services/graphql/errorMessages";
 import { RichTextContent } from "../../components/richText/RichTextContent";
 import { IntensityDisplay } from "../../components/IntensityPicker";
 import { AvatarIconButton } from "../ui/AvatarIconButton";
 import { StartConversationButton } from "../chat/StartConversationDialog";
 import { ResourceBidDialog } from "./ResourceBidDialog";
-import { RESOURCE_BIDS_FOR_RESOURCE_QUERY, RESOURCE_CATEGORY_OPTIONS_QUERY, RESOURCE_DETAIL_QUERY } from "./resources.queries";
+import { RESOURCE_BIDS_FOR_RESOURCE_QUERY, RESOURCE_CATEGORY_OPTIONS_QUERY } from "./resources.queries";
 import type { ResourceBidStatus, ResourceBidSummary, ResourceIntensity } from "./types";
 import type { ResourceCategoryOption } from "./types";
 import type { ResourceDetailQuery, ResourceBidsForResourceQuery, ResourceCategoryOptionsQuery, ResourceConversationLookupQuery } from "../../graphql/generated";
 import { PageContainer } from "../../components/PageContainer";
 import { formatSiteDateTime } from "../shared/publicDateTime";
 import { ListingCampaignBadge, useListingCampaign } from "../campaigns/ListingCampaignBadge";
+import { PUBLIC_LISTING_STATE_DOCUMENT, RESOURCE_DETAIL_WITH_STATE_DOCUMENT, type PublicListingStateData } from "../shared/publicState";
 
 const MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
@@ -55,14 +55,37 @@ function formatBidStatus(status: ResourceBidStatus, t: (key: string, options?: R
 }
 
 export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
+  const { session, status } = useAuth();
+  return <ResourceDetailContent key={JSON.stringify([resourceId, status, session.authenticated, session.account?.id ?? null])} resourceId={resourceId} />;
+}
+
+function ResourceDetailContent({ resourceId }: ResourceDetailPageProps) {
   const router = useRouter();
   const { session, status } = useAuth();
   const { t, i18n } = useTranslation("resources");
   const currentAccountId = session.account?.id ?? null;
-  const { data, loading, error, refetch } = useQuery<ResourceDetailQuery>(RESOURCE_DETAIL_QUERY, {
-    variables: { resourceId }
+  const stateQuery = useQuery<PublicListingStateData>(PUBLIC_LISTING_STATE_DOCUMENT, {
+    variables: { kind: "resource", id: resourceId },
+    skip: status === "loading",
+    fetchPolicy: "no-cache"
   });
-  const resource = data?.resourceById?.id === resourceId ? data.resourceById : null;
+  const stateReady = !stateQuery.loading && !stateQuery.error && ["ACTIVE", "DELETED", "UNAVAILABLE"].includes(stateQuery.data?.publicListingState ?? "");
+  const initiallyDeleted = stateReady && stateQuery.data?.publicListingState === "DELETED";
+  const requiresOwner = stateReady && stateQuery.data?.publicListingState !== "ACTIVE";
+  const canCheckOwner = status !== "loading" && session.authenticated && Boolean(currentAccountId);
+  const { data, loading, error, refetch } = useQuery<ResourceDetailQuery & PublicListingStateData>(RESOURCE_DETAIL_WITH_STATE_DOCUMENT, {
+    skip: !stateReady || (requiresOwner && !canCheckOwner),
+    variables: { resourceId },
+    fetchPolicy: "no-cache"
+  });
+  const deleted = data ? data.publicListingState === "DELETED" : initiallyDeleted;
+  const detailStateValid = !data || ["ACTIVE", "DELETED", "UNAVAILABLE"].includes(data.publicListingState ?? "");
+  const detail = data?.resourceById?.id === resourceId ? data.resourceById : null;
+  const isDetailOwner = session.authenticated && Boolean(currentAccountId) && detail?.creatorAccountId === currentAccountId;
+  const resource = stateReady && !loading && !error && detailStateValid
+    && ((data?.publicListingState === "ACTIVE" && (isDetailOwner || (detail?.isActive && (!detail.expiresAt || new Date(detail.expiresAt).getTime() > Date.now()))))
+      || (data?.publicListingState === "DELETED" && isDetailOwner))
+    && (!requiresOwner || isDetailOwner) ? detail : null;
   const campaign = useListingCampaign("resource", resource?.id ?? null);
   const isCreatorEarly = resource?.creatorAccountId === currentAccountId;
   const { data: bidsData, refetch: refetchBids } = useQuery<ResourceBidsForResourceQuery>(RESOURCE_BIDS_FOR_RESOURCE_QUERY, {
@@ -71,7 +94,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
     skip: !resource || !session.authenticated || !currentAccountId,
     variables: { resourceId }
   });
-  const { data: categoryData } = useQuery<ResourceCategoryOptionsQuery>(RESOURCE_CATEGORY_OPTIONS_QUERY);
+  const { data: categoryData } = useQuery<ResourceCategoryOptionsQuery>(RESOURCE_CATEGORY_OPTIONS_QUERY, { skip: !resource });
   const { data: conversationData, loading: conversationLoading } = useQuery<ResourceConversationLookupQuery>(RESOURCE_CONVERSATION_LOOKUP_QUERY, {
     skip: !resource || !currentAccountId || !resource.creatorAccountId || resource.creatorAccountId === currentAccountId,
     variables: {
@@ -97,7 +120,6 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const imageUrls = resource?.imageUrls ?? [];
   const currentImageUrl = imageUrls[currentImageIndex] ?? null;
-  const errorMessage = getUserFacingGraphQLErrorMessage(error);
   const isFrench = i18n.language.toLowerCase().startsWith("fr");
   const localizedCategoryByLabel = useMemo(() => {
     const map = new Map<string, string>();
@@ -131,12 +153,20 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
     setCurrentImageIndex(0);
   }, [resource?.id]);
 
-  if (loading) {
+  if (status !== "loading" && (stateQuery.error || (!stateQuery.loading && !stateReady) || !detailStateValid)) {
+    return <Alert severity="error">{t("detail.stateError")}</Alert>;
+  }
+
+  if (status === "loading" || stateQuery.loading || loading) {
     return <Alert severity="info">{t("detail.loading")}</Alert>;
   }
 
-  if (errorMessage) {
-    return <Alert severity="error">{errorMessage}</Alert>;
+  if (error) {
+    return <Alert severity="error">{t("detail.stateError")}</Alert>;
+  }
+
+  if (deleted && !resource) {
+    return <><Head><meta content="noindex, nofollow" name="robots" /></Head><Alert severity="warning">{t("detail.deleted")}</Alert></>;
   }
 
   if (!resource) {
@@ -145,7 +175,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
 
   return (
     <PageContainer>
-      {resource.title?.trim() ? (
+      {requiresOwner || deleted ? <Head><meta content="noindex, nofollow" name="robots" /></Head> : resource.title?.trim() ? (
         <Head><title>{`${resource.title.trim()} | Tope-là`}</title></Head>
       ) : null}
       <Box sx={{ py: 6 }}>
@@ -204,11 +234,7 @@ export function ResourceDetailPage({ resourceId }: ResourceDetailPageProps) {
 
         </Stack>
 
-        {status === "loading" ? (
-          <Alert severity="info" sx={{ mb: 2 }}>
-            {t("authGuard.checking", { ns: "common" })}
-          </Alert>
-        ) : session.authenticated && isCreator ? (
+        {session.authenticated && isCreator ? (
           <Alert severity={isCreator ? "success" : "info"} sx={{ mb: 2 }}>
             <Stack
               alignItems={{ xs: "flex-start", sm: "center" }}

@@ -24,6 +24,8 @@ function mockSpoke(title: string, props: any) {
   return React.createElement(View, null,
     React.createElement(MyHubScreenHeader, { title, onBackToHub: props.onBackToHub }),
     props.onAddResource ? React.createElement(Button, { title: "Add resource", onPress: props.onAddResource }) : null,
+    props.onOpenResource ? React.createElement(Button, { title: "Open deleted resource", onPress: () => props.onOpenResource("resource-1") }) : null,
+    props.onOpenNeed ? React.createElement(Button, { title: "Open deleted need", onPress: () => props.onOpenNeed("need-1") }) : null,
     props.onGoToOpportunity ? React.createElement(Button, { title: "Resource opportunity", onPress: () => props.onGoToOpportunity("resourceFirstImage") }) : null);
 }
 
@@ -100,6 +102,14 @@ jest.mock("../../src/screens/resources/MyResourcesScreen", () => ({
 jest.mock("../../src/screens/needs/MyNeedsScreen", () => ({
   MyNeedsScreen: (props: any) => mockSpoke("Needs screen", props)
 }));
+jest.mock("../../src/screens/needs/NeedDetailScreen", () => ({ NeedDetailScreen: ({ needId, onBack }: any) => {
+  const React = require("react"); const { Button } = require("react-native");
+  return React.createElement(Button, { title: `Need detail ${needId}`, onPress: onBack });
+} }));
+jest.mock("../../src/screens/resources/ResourceDetailScreen", () => ({ ResourceDetailScreen: ({ resourceId, onBack }: any) => {
+  const React = require("react"); const { Button } = require("react-native");
+  return React.createElement(Button, { title: `Resource detail ${resourceId}`, onPress: onBack });
+} }));
 jest.mock("../../src/screens/bids/ReceivedBidsScreen", () => ({
   ReceivedBidsScreen: (props: any) => mockSpoke("Received bids screen", props)
 }));
@@ -159,6 +169,18 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockGuest = false;
   jest.mocked(useTokenBalance).mockReturnValue({ balance: 3115, loading: false, error: null, refresh: jest.fn() });
+});
+
+it.each([
+  ["myNeeds", "Open deleted need", "Need detail need-1", "Needs screen"],
+  ["myResources", "Open deleted resource", "Resource detail resource-1", "Resources screen"]
+])("opens deleted listing detail from %s and returns to the list", (section, open, detail, list) => {
+  const screen = render(<MyHubScreen authenticated onRequestAuth={jest.fn()} />);
+  fireEvent.press(screen.getByTestId(`my-hub-section-${section}`));
+  fireEvent.press(screen.getByText(open));
+  expect(screen.getByText(detail)).toBeTruthy();
+  fireEvent.press(screen.getByText(detail));
+  expect(screen.getByText(list)).toBeTruthy();
 });
 
 it.each([
@@ -249,9 +271,9 @@ it("preserves logout", async () => {
 });
 
 describe("notification owner-editor navigation", () => {
-  it.each(["need", "resource"] as const)("loads an older/inactive %s editor by ID, outside the owner list's first page", async kind => {
+  it.each(["need", "resource"] as const)("loads an older active %s editor by ID, outside the owner list's first page", async kind => {
     const fetchListing = (kind === "need" ? fetchNeedForEdit : fetchResourceForEdit) as jest.Mock;
-    const model = { id: "listing-123", creatorAccountId: mockAccountId, createdAt: "2020-01-01", isActive: false,
+    const model = { id: "listing-123", creatorAccountId: mockAccountId, createdAt: "2020-01-01", isActive: true,
       categoryCodes: [3, 8], campaignId: "campaign-1", campaignRelation: { status: "REJECTED", rejectionNote: "Clarify" } };
     fetchListing.mockResolvedValue(model);
     const consume = jest.fn();
@@ -261,6 +283,18 @@ describe("notification owner-editor navigation", () => {
     await waitFor(() => expect(screen.getByText(`Edit ${kind} screen`)).toBeTruthy());
     expect(fetchListing).toHaveBeenCalledWith("listing-123", mockAccountId);
     expect(mockEditorModel).toHaveBeenLastCalledWith(model);
+    expect(consume).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["need", "resource"] as const)("opens a deleted %s from a notification in read-only detail", async kind => {
+    const fetchListing = (kind === "need" ? fetchNeedForEdit : fetchResourceForEdit) as jest.Mock;
+    fetchListing.mockResolvedValue({ id: "listing-123", creatorAccountId: mockAccountId, isActive: false });
+    const consume = jest.fn();
+    const screen = render(<MyHubScreen authenticated onRequestAuth={jest.fn()} pendingSection={{
+      section: kind === "need" ? "myNeeds" : "myResources", editListing: { kind, id: "listing-123" }
+    }} onConsumePendingSection={consume} />);
+    await waitFor(() => expect(screen.getByText(`${kind === "need" ? "Need" : "Resource"} detail listing-123`)).toBeTruthy());
+    expect(screen.queryByText(`Edit ${kind} screen`)).toBeNull();
     expect(consume).toHaveBeenCalledTimes(1);
   });
 

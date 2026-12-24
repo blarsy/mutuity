@@ -14,6 +14,7 @@ import { formatSiteDateTime } from "../../src/features/shared/publicDateTime";
 let mockAuthenticated = true;
 let mockLanguage = "en";
 let mockRelations: CampaignListingRelation[] = [];
+let mockListingExpiry: string | null = null;
 const mockResourceRefetch = jest.fn();
 const mockNeedRefetch = jest.fn();
 const mockMutations: Record<string, jest.Mock> = {};
@@ -83,6 +84,7 @@ beforeEach(() => {
   mockAuthenticated = true;
   mockLanguage = "en";
   mockRelations = [];
+  mockListingExpiry = null;
   mockResourceRefetch.mockReset().mockResolvedValue({});
   mockNeedRefetch.mockReset().mockResolvedValue({});
   for (const name of ["RequestResourceJoinToCampaign", "ReopenResourceJoinToCampaign", "RequestNeedJoinToCampaign", "ReopenNeedJoinToCampaign"]) {
@@ -100,7 +102,7 @@ beforeEach(() => {
     if (!isResource && !query.loc?.source.body.includes("query MyActiveNeedsForCampaign")) throw new Error("Unexpected query");
     const listing = {
       id: isResource ? "resource" : "need", creatorAccountId: "viewer", title: isResource ? "My resource" : "My need",
-      description: "Listing description", location: "Brussels", expiresAt: null, imageUrls: [],
+      description: "Listing description", location: "Brussels", expiresAt: mockListingExpiry, imageUrls: [],
       accountByCreatorAccountId: { id: "viewer", displayName: "Contributor", externalSubject: "viewer" },
       categoryLabels: [], defaultTokenAmount: 25, proposedTopesAmount: 50, intensity: "SHARING",
       campaignResourcesByResourceId: { nodes: mockRelations }, campaignNeedsByNeedId: { nodes: mockRelations }
@@ -153,6 +155,16 @@ describe("campaign participation state", () => {
 });
 
 describe("campaign detail participation", () => {
+  it("does not offer expired listings even if stale picker data is returned", async () => {
+    mockListingExpiry = new Date(now - 1).toISOString();
+    await renderCampaign();
+    const modal = await openDialog();
+    expect(modal.textContent).not.toContain("My resource");
+    expect(modal.textContent).not.toContain("My need");
+    expect(mockMutations.RequestNeedJoinToCampaign).not.toHaveBeenCalled();
+    expect(mockMutations.RequestResourceJoinToCampaign).not.toHaveBeenCalled();
+  });
+
   it("centers a responsive square campaign image and omits it when absent", async () => {
     await renderCampaign({ imageUrl: "https://example.com/campaign.jpg" });
     const image = container.querySelector<HTMLImageElement>('img[alt="Campaign title"]');
@@ -236,6 +248,7 @@ describe("campaign detail participation", () => {
     for (const operation of ["MyActiveResourcesForCampaign", "MyActiveNeedsForCampaign"]) {
       const call = jest.mocked(useQuery).mock.calls.find(([query]) => query.loc?.source.body.includes(`query ${operation}`));
       expect(call?.[0].loc?.source.body).toMatch(/\bactedAt\b/);
+      expect(call?.[0].loc?.source.body).toContain(operation.includes("Resources") ? "activeProfileResources" : "activeProfileNeeds");
     }
     await click(button("public.resourceJoin.joinSingle", modal));
     expect(mockMutations.RequestResourceJoinToCampaign).toHaveBeenCalledWith({ variables: { campaignId: "campaign", resourceId: "resource" } });

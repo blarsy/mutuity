@@ -13,8 +13,7 @@ import { useEffect, useState } from "react";
 import {
   buildAccountPageMeta,
   plainText,
-  resolveAccountAvailabilityState,
-  type PublicAvailabilityState
+  resolveAccountAvailabilityState
 } from "../../features/shared/publicPageSeo";
 import { fetchServerGraphql, getLanguageFromHeaders } from "../../features/shared/serverGraphql";
 import { ResourceCard } from "../../features/ui/ResourceCard";
@@ -22,6 +21,7 @@ import { NeedCard } from "../../features/ui/NeedCard";
 import { listingCardGridSx } from "../../features/ui/listingCardGrid";
 import { GiftTokensButton } from "../../features/contribution/GiftTokensButton";
 import { PageContainer } from "../../components/PageContainer";
+import { PUBLIC_ACCOUNT_STATE_QUERY, type PublicAccountStateData } from "../../features/shared/publicState";
 
 const MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
@@ -59,6 +59,7 @@ type AccountNeed = {
 };
 
 type PublicAccountDetailData = {
+  publicAccountState: string | null;
   accountById: {
     id: string;
     displayName: string | null;
@@ -83,10 +84,12 @@ type AccountDetailsPageProps = {
   initialAccount: PublicAccountDetailData["accountById"];
   initialNeeds: AccountNeed[];
   initialResources: AccountResource[];
+  deleted?: boolean;
 };
 
-const PUBLIC_ACCOUNT_DETAIL_SSR_QUERY = `
+const PUBLIC_ACCOUNT_DETAIL_SSR_QUERY = /* GraphQL */ `
   query PublicAccountDetailSSR($accountId: UUID!) {
+    publicAccountState(pId: $accountId)
     accountById(id: $accountId) {
       id
       displayName
@@ -98,10 +101,9 @@ const PUBLIC_ACCOUNT_DETAIL_SSR_QUERY = `
       avatarUrl
       profileLinks
     }
-    allNeeds(
-      condition: { creatorAccountId: $accountId, isActive: true }
+    allNeeds: activeProfileNeeds(
+      pAccountId: $accountId
       first: 5
-      orderBy: ID_DESC
     ) {
       nodes {
         id
@@ -111,10 +113,9 @@ const PUBLIC_ACCOUNT_DETAIL_SSR_QUERY = `
         expiresAt
       }
     }
-    allResources(
-      condition: { creatorAccountId: $accountId, isActive: true }
+    allResources: activeProfileResources(
+      pAccountId: $accountId
       first: 5
-      orderBy: ID_DESC
     ) {
       nodes {
         id
@@ -149,7 +150,8 @@ export default function AccountDetailsPage({
   accountId,
   initialAccount,
   initialNeeds,
-  initialResources
+  initialResources,
+  deleted = false
 }: AccountDetailsPageProps) {
   const router = useRouter();
   const { t } = useTranslation("common");
@@ -159,7 +161,6 @@ export default function AccountDetailsPage({
     setMounted(true);
   }, []);
 
-  const availabilityState = resolveAccountAvailabilityState(initialAccount);
   const pageMeta = buildAccountPageMeta({
     accountId,
     displayName: initialAccount?.displayName,
@@ -186,6 +187,19 @@ export default function AccountDetailsPage({
     Number.isFinite(latitude) &&
     Number.isFinite(longitude);
 
+  if (deleted || resolveAccountAvailabilityState(initialAccount) === "VISIBLE_DELETED") {
+    return (
+      <PageContainer>
+        <Head><meta content="noindex, nofollow" name="robots" /></Head>
+        <Alert severity="warning">{t("publicAccount.deleted")}</Alert>
+      </PageContainer>
+    );
+  }
+
+  if (!initialAccount) {
+    return <PageContainer><Alert severity="warning">{t("publicAccount.unavailable")}</Alert></PageContainer>;
+  }
+
   return (
     <PageContainer>
       <Head>
@@ -198,8 +212,6 @@ export default function AccountDetailsPage({
       <Box sx={{ py: 6 }}>
         <Stack spacing={2.5}>
           <Typography component="h1" variant="h4">{displayName}</Typography>
-          <AccountAvailabilityAlert state={availabilityState} />
-
           {!hasProfile || !account ? (
             <Alert severity="warning">{t("publicAccount.unavailable")}</Alert>
           ) : (
@@ -333,15 +345,8 @@ export default function AccountDetailsPage({
   );
 }
 
-function AccountAvailabilityAlert({ state }: { state: PublicAvailabilityState }) {
-  if (state === "VISIBLE_DELETED") {
-    return <Alert severity="warning">This account has been deleted and anonymized.</Alert>;
-  }
-
-  return null;
-}
-
 export const getServerSideProps: GetServerSideProps<AccountDetailsPageProps> = async context => {
+  context.res?.setHeader("Cache-Control", "private, no-store");
   const rawAccountId = context.params?.accountId;
 
   if (typeof rawAccountId !== "string") {
@@ -364,18 +369,37 @@ export const getServerSideProps: GetServerSideProps<AccountDetailsPageProps> = a
 
   const language = getLanguageFromHeaders(context.req.headers);
 
+  const emptyProps = { accountId: rawAccountId, initialAccount: null, initialNeeds: [], initialResources: [] };
+  const state = await fetchServerGraphql<PublicAccountStateData>(PUBLIC_ACCOUNT_STATE_QUERY, {
+    id: rawAccountId
+  }, language).catch(() => null);
+  if (!state || !("publicAccountState" in state)) {
+    return { props: emptyProps };
+  }
+  if (state.publicAccountState === "DELETED") {
+    return { props: { ...emptyProps, deleted: true } };
+  }
+  if (state.publicAccountState !== "ACTIVE") {
+    return { props: emptyProps };
+  }
+
   const data = await fetchServerGraphql<PublicAccountDetailData>(PUBLIC_ACCOUNT_DETAIL_SSR_QUERY, {
     accountId: rawAccountId
-  }, language);
-  if (!data) {
-    return {
-      props: {
-        accountId: rawAccountId,
-        initialAccount: null,
-        initialNeeds: [],
-        initialResources: []
-      }
-    };
+  }, language).catch(() => null);
+  if (data?.publicAccountState === "DELETED") {
+    return { props: { ...emptyProps, deleted: true } };
+  }
+
+  // Account deletion may occur between fields in the detail operation, even
+  // when its response is partial or the account has already become hidden.
+  const finalState = await fetchServerGraphql<PublicAccountStateData>(PUBLIC_ACCOUNT_STATE_QUERY, {
+    id: rawAccountId
+  }, language).catch(() => null);
+  if (finalState?.publicAccountState === "DELETED") {
+    return { props: { ...emptyProps, deleted: true } };
+  }
+  if (finalState?.publicAccountState !== "ACTIVE" || data?.publicAccountState !== "ACTIVE" || !data.accountById || data.accountById.id !== rawAccountId || resolveAccountAvailabilityState(data.accountById) !== "VISIBLE_ACTIVE") {
+    return { props: emptyProps };
   }
 
   return {

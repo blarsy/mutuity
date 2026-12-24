@@ -1,4 +1,6 @@
+import { gql } from "@apollo/client";
 import { apolloClient } from "./client";
+import { requirePublicAccountState, type PublicState } from "./publicDeletionState";
 import { uploadListingImages } from "../images";
 import {
   type AccountPatch,
@@ -221,6 +223,37 @@ export async function fetchMyProfile(accountId: string): Promise<MyProfileRecord
   }
 
   return toProfileRecord(account, data?.allResources?.nodes ?? [], data?.allNeeds?.nodes ?? []);
+}
+
+const PUBLIC_PROFILE_WITH_STATE_QUERY = gql`
+  query PublicProfileWithState($id: UUID!) {
+    publicAccountState(pId: $id)
+    accountById(id: $id) {
+      id displayName avatarUrl bio location latitude longitude preferredLanguage profileLinks
+    }
+    allResources: activeProfileResources(pAccountId: $id, first: 10) {
+      nodes { id title description imageUrls createdAt canBeExchanged canBeGiven }
+    }
+    allNeeds: activeProfileNeeds(pAccountId: $id, first: 10) {
+      nodes { id title description imageUrls createdAt proposedTopesAmount intensity }
+    }
+  }
+`;
+
+export async function fetchPublicProfileWithState(accountId: string): Promise<{ state: PublicState; profile: MyProfileRecord | null }> {
+  const { data } = await apolloClient.query<AccountProfileQueryResult & { publicAccountState: string | null }, QueryAccountByIdArgs>({
+    query: PUBLIC_PROFILE_WITH_STATE_QUERY,
+    variables: { id: accountId },
+    fetchPolicy: "no-cache",
+    context: { queryDeduplication: false }
+  });
+  const state = requirePublicAccountState(data?.publicAccountState);
+  const account = data?.accountById;
+  return {
+    state,
+    profile: state === "ACTIVE" && account && String(account.id) === accountId
+      ? toProfileRecord(account, data?.allResources?.nodes ?? [], data?.allNeeds?.nodes ?? []) : null
+  };
 }
 
 export async function updateMyProfile(

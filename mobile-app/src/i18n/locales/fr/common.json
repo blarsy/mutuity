@@ -1,4 +1,6 @@
 {
+  "listingDeletedLabel": "Cette annonce a été supprimée.",
+  "accountDeletedLabel": "Ce compte a été supprimé.",
   "resourceExchangeValueTitle": "Valeur d’échange suggérée",
   "resourceTokenAmountRangeError": "Saisissez un montant entre 0 et 20 000 Topes.",
   "addressLabel": "Adresse",

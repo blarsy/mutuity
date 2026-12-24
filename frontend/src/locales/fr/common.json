@@ -53,6 +53,7 @@
   },
   "publicAccount": {
     "fallbackName": "Compte",
+    "deleted": "Ce compte a été supprimé",
     "unavailable": "Ce compte n'est pas publiquement accessible.",
     "activeNeeds": "Besoins actifs",
     "activeResources": "Ressources actives",

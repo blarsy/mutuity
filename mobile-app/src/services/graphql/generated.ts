@@ -9142,6 +9142,10 @@ export type Query = Node & {
   /** Reads a single `AccountNotification` using its globally unique `ID`. */
   accountNotification: Maybe<AccountNotification>;
   accountNotificationById: Maybe<AccountNotification>;
+  /** Reads and enables pagination through a set of `Need`. */
+  activeProfileNeeds: Maybe<NeedsConnection>;
+  /** Reads and enables pagination through a set of `Resource`. */
+  activeProfileResources: Maybe<ResourcesConnection>;
   adminListAccounts: Maybe<AdminListAccountsConnection>;
   adminListBids: Maybe<AdminListBidsConnection>;
   adminListCampaigns: Maybe<AdminListCampaignsConnection>;
@@ -9300,10 +9304,12 @@ export type Query = Node & {
   /** Reads a single `OperationalLog` using its globally unique `ID`. */
   operationalLog: Maybe<OperationalLog>;
   operationalLogById: Maybe<OperationalLog>;
+  publicAccountState: Maybe<Scalars['String']['output']>;
   /** Accepted need links for approved campaigns active at the current time. */
   publicCampaignNeedLinks: Maybe<PublicCampaignNeedLinksConnection>;
   /** Accepted resource links for approved campaigns active at the current time. */
   publicCampaignResourceLinks: Maybe<PublicCampaignResourceLinksConnection>;
+  publicListingState: Maybe<Scalars['String']['output']>;
   /**
    * Exposes the root query type nested one level down. This is helpful for Relay 1
    * which can only query top level fields if they are in a particular form.
@@ -9393,6 +9399,28 @@ export type QueryAccountNotificationArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryAccountNotificationByIdArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryActiveProfileNeedsArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pAccountId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryActiveProfileResourcesArgs = {
+  after?: InputMaybe<Scalars['Cursor']['input']>;
+  before?: InputMaybe<Scalars['Cursor']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pAccountId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 
@@ -10287,6 +10315,12 @@ export type QueryOperationalLogByIdArgs = {
 
 
 /** The root query type which gives access points into the data universe. */
+export type QueryPublicAccountStateArgs = {
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
 export type QueryPublicCampaignNeedLinksArgs = {
   after?: InputMaybe<Scalars['Cursor']['input']>;
   before?: InputMaybe<Scalars['Cursor']['input']>;
@@ -10303,6 +10337,13 @@ export type QueryPublicCampaignResourceLinksArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryPublicListingStateArgs = {
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+  pKind?: InputMaybe<Scalars['String']['input']>;
 };
 
 

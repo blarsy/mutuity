@@ -34,7 +34,9 @@ jest.mock("@apollo/client/react", () => ({
   useQuery: (document: DocumentNode) => {
     const operation = document.definitions.find(definition => definition.kind === "OperationDefinition");
     const name = operation?.kind === "OperationDefinition" ? operation.name?.value : undefined;
-    return ["ResourceDetail", "GetGrantForClaim", "CampaignModerationDetails"].includes(name ?? "")
+    if (name === "PublicListingState") return { data: { publicListingState: "ACTIVE" } };
+    if (name === "ResourceDetailWithState") return { refetch: jest.fn(), ...mockResult, data: { ...(mockResult.data as object), publicListingState: "ACTIVE" } };
+    return ["GetGrantForClaim", "CampaignModerationDetails"].includes(name ?? "")
       ? { refetch: jest.fn(), ...mockResult } : { data: {}, refetch: jest.fn() };
   },
   useMutation: () => [mockClaimGrant, { loading: false }]

@@ -21,6 +21,7 @@ export interface MyNeedsScreenProps {
   refreshToken?: number;
   onAddNeed: () => void;
   onEditNeed: (need: NeedItem) => void;
+  onOpenNeed?: (id: string) => void;
   injectedNeeds?: NeedItem[];
   injectedLoading?: boolean;
   injectedErrorMessage?: string | null;
@@ -32,6 +33,7 @@ export function MyNeedsScreen({
   refreshToken = 0,
   onAddNeed,
   onEditNeed,
+  onOpenNeed,
   injectedNeeds,
   injectedLoading,
   injectedErrorMessage,
@@ -99,7 +101,7 @@ export function MyNeedsScreen({
         throw new Error("Delete failed");
       }
 
-      setNeeds((previous) => previous.filter((need) => need.id !== pendingDeleteNeed.id));
+      setNeeds((previous) => previous.map((need) => need.id === pendingDeleteNeed.id ? { ...need, isActive: false } : need));
       setPendingDeleteNeed(null);
     } catch (error) {
       logUserActionError("need-delete-failed", error);
@@ -156,18 +158,18 @@ export function MyNeedsScreen({
             <Pressable
               key={need.id}
               accessibilityRole="button"
-              accessibilityLabel={t("editNeedAccessibilityLabel", {
+              accessibilityLabel={need.isActive === false ? `${need.title}. ${t("listingDeletedLabel", { ns: "common", defaultValue: "This listing has been deleted." })}` : t("editNeedAccessibilityLabel", {
                 ns: "us2",
                 defaultValue: "Edit {{title}}",
                 title: need.title
               })}
-              onPress={() => onEditNeed(need)}
+              onPress={() => need.isActive === false ? onOpenNeed?.(need.id) : onEditNeed(need)}
               style={({ pressed }) => [styles.needCard, pressed && styles.needCardPressed]}
               testID={`my-need-card-${need.id}`}
             >
               <View style={styles.cardTopRow}>
                 <View style={styles.cardSpacer} />
-                <IconButton
+                {need.isActive !== false ? <IconButton
                   icon="delete-outline"
                   size={28}
                   style={styles.cardDeleteButton}
@@ -177,7 +179,7 @@ export function MyNeedsScreen({
                   }}
                   accessibilityLabel={t("deleteNeedLabel", { ns: "us2", defaultValue: "Delete need" })}
                   disabled={deleting}
-                />
+                /> : null}
               </View>
 
               {need.imageUrls?.[0] ? (
@@ -193,6 +195,7 @@ export function MyNeedsScreen({
               <Text variant="titleMedium" numberOfLines={2} style={styles.cardTitle}>
                 {need.title}
               </Text>
+              {need.isActive === false ? <Text>{t("listingDeletedLabel", { ns: "common", defaultValue: "This listing has been deleted." })}</Text> : null}
             </Pressable>
           ))}
         </ScrollView>

@@ -54,6 +54,20 @@ async function runExpireWorker(): Promise<{ expired_need_count: number; expired_
   }
 }
 
+async function claimNotificationEvents(claimId: string, recipientId: string): Promise<string[]> {
+  const client = new Client({ connectionString: TEST_DATABASE_URL });
+  await client.connect();
+  try {
+    const result = await client.query<{ event_type: string }>(
+      "select event_type from app_public.need_claim_notification where need_claim_id = $1 and recipient_account_id = $2",
+      [claimId, recipientId]
+    );
+    return result.rows.map(row => row.event_type);
+  } finally {
+    await client.end();
+  }
+}
+
 const NEED_CLAIMS_FOR_NEED_QUERY = `
   query NeedClaimsByNeed($needId: UUID!) {
     allNeedClaims(condition: { needId: $needId }) {
@@ -218,7 +232,7 @@ describe("claim-auto-decline: need deactivation via mutation", () => {
     }>(creatorCookie, NEED_CLAIMS_FOR_NEED_QUERY, { needId: need.id });
     expect(after.allNeedClaims.nodes.find(c => c.id === claim.id)?.status).toBe("DECLINED");
 
-    // Claimer receives claim_need_deactivated notification
+    // The notification is created, but its deleted-listing snapshot is hidden from the claimer.
     const claimerCookie = await loginAs(claimer);
     const notifs = await gqlOk<{
       allNeedClaimNotifications: { nodes: Array<{ eventType: string; needClaimId: string }> };
@@ -228,12 +242,11 @@ describe("claim-auto-decline: need deactivation via mutation", () => {
       notifs.allNeedClaimNotifications.nodes.some(
         n => n.needClaimId === claim.id && n.eventType === "claim_need_deactivated"
       )
-    ).toBe(true);
+    ).toBe(false);
+    expect(await claimNotificationEvents(claim.id, claimer.accountId)).toContain("claim_need_deactivated");
   });
 
-  it("expiry-driven deactivation does not trigger the deactivation trigger (no double notification)", async () => {
-    // If a need has already expired (is_active=false due to expiry), updating is_active should not
-    // fire claim_need_deactivated a second time; that is handled by the expiry worker.
+  it("deleting an expired need does not notify twice for an expired claim", async () => {
     const stamp = Date.now();
     const creator = await seedDemoAccount({ identifier: `deact-exp-creator-${stamp}@example.com` });
     const claimer = await seedDemoAccount({ identifier: `deact-exp-claimer-${stamp}@example.com` });
@@ -245,10 +258,10 @@ describe("claim-auto-decline: need deactivation via mutation", () => {
     });
     const claim = await seedNeedClaim({ needId: need.id, claimerAccount: claimer });
 
-    // Run expiry worker first — this sets is_active=false and declines via expiry path
+    // Run expiry worker first; expiry does not itself deactivate the listing.
     await runExpireWorker();
 
-    // Now try to update is_active=false again (already false) — trigger should no-op
+    // Explicit deletion must not issue a second notification for an already expired claim.
     const creatorCookie = await loginAs(creator);
     await gqlOk(creatorCookie, `
       mutation DeactivateNeed($input: UpdateNeedByIdInput!) {
@@ -260,7 +273,7 @@ describe("claim-auto-decline: need deactivation via mutation", () => {
       input: { id: need.id, needPatch: { isActive: false } }
     });
 
-    // Check claimer does NOT have a claim_need_deactivated notification (only claim_expired)
+    // The stored expiry notification remains, but deletion hides its snapshot from the claimer.
     const claimerCookie = await loginAs(claimer);
     const notifs = await gqlOk<{
       allNeedClaimNotifications: { nodes: Array<{ eventType: string; needClaimId: string }> };
@@ -269,7 +282,9 @@ describe("claim-auto-decline: need deactivation via mutation", () => {
     const claimNotifs = notifs.allNeedClaimNotifications.nodes.filter(
       n => n.needClaimId === claim.id
     );
-    expect(claimNotifs.some(n => n.eventType === "claim_expired")).toBe(true);
-    expect(claimNotifs.some(n => n.eventType === "claim_need_deactivated")).toBe(false);
+    expect(claimNotifs).toEqual([]);
+    const storedEvents = await claimNotificationEvents(claim.id, claimer.accountId);
+    expect(storedEvents.filter(event => event === "claim_expired")).toHaveLength(1);
+    expect(storedEvents).not.toContain("claim_need_deactivated");
   });
 });

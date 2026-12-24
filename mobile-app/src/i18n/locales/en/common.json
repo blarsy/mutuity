@@ -1,4 +1,6 @@
 {
+  "listingDeletedLabel": "This listing has been deleted.",
+  "accountDeletedLabel": "This account has been deleted.",
   "resourceExchangeValueTitle": "Suggested exchange value",
   "resourceTokenAmountRangeError": "Enter an amount between 0 and 20,000 Topes.",
   "addressLabel": "Address",

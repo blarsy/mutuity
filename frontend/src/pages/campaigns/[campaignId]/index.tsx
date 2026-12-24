@@ -143,9 +143,8 @@ type MyActiveNeedsForCampaignVariables = {
 
 const MY_ACTIVE_RESOURCES_FOR_CAMPAIGN_QUERY = gql`
   query MyActiveResourcesForCampaign($creatorAccountId: UUID!) {
-    allResources(
-      condition: { creatorAccountId: $creatorAccountId, isActive: true }
-      orderBy: ID_DESC
+    allResources: activeProfileResources(
+      pAccountId: $creatorAccountId
     ) {
       nodes {
         id
@@ -200,7 +199,7 @@ const REQUEST_RESOURCE_JOIN_MUTATION = gql`
 
 const MY_ACTIVE_NEEDS_FOR_CAMPAIGN_QUERY = gql`
   query MyActiveNeedsForCampaign($creatorAccountId: UUID!) {
-    allNeeds(condition: { creatorAccountId: $creatorAccountId, isActive: true }, orderBy: ID_DESC) {
+    allNeeds: activeProfileNeeds(pAccountId: $creatorAccountId) {
       nodes {
         id
         creatorAccountId
@@ -416,12 +415,14 @@ export default function PublicCampaignDetailPage({
   });
 
   const activeResources = useMemo(
-    () => myResourcesData?.allResources.nodes ?? [],
-    [myResourcesData?.allResources.nodes]
+    () => (myResourcesData?.allResources.nodes ?? []).filter(resource =>
+      !resource.expiresAt || Date.parse(resource.expiresAt) > lifecycleNow),
+    [myResourcesData?.allResources.nodes, lifecycleNow]
   );
   const activeNeeds = useMemo(
-    () => myNeedsData?.allNeeds.nodes ?? [],
-    [myNeedsData?.allNeeds.nodes]
+    () => (myNeedsData?.allNeeds.nodes ?? []).filter(need =>
+      !need.expiresAt || Date.parse(need.expiresAt) > lifecycleNow),
+    [myNeedsData?.allNeeds.nodes, lifecycleNow]
   );
 
   const statusByResourceId = useMemo(() => {
@@ -433,7 +434,7 @@ export default function PublicCampaignDetailPage({
   const selectedJoinableIds = useMemo(() => {
     return selectedResourceIds.filter(resourceId => {
       const status = statusByResourceId.get(resourceId);
-      return status !== "ACCEPTED" && status !== "PENDING";
+      return status !== undefined && status !== "ACCEPTED" && status !== "PENDING";
     });
   }, [selectedResourceIds, statusByResourceId]);
 
@@ -446,7 +447,7 @@ export default function PublicCampaignDetailPage({
   const selectedJoinableNeedIds = useMemo(() => {
     return selectedNeedIds.filter(needId => {
       const status = needStatusByNeedId.get(needId);
-      return status !== "ACCEPTED" && status !== "PENDING";
+      return status !== undefined && status !== "ACCEPTED" && status !== "PENDING";
     });
   }, [selectedNeedIds, needStatusByNeedId]);
 

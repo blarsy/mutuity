@@ -312,13 +312,15 @@ export function MyHubScreen({ authenticated, onRequestAuth, pendingSection, onCo
           ? fetchNeedForEdit(target.id, accountId).then(item => {
               if (!cancelled) {
                 if (!item) throw new Error("Listing unavailable");
-                setEditingNeed(item);
+                if (item.isActive === false) setOpenedClaimNeedId(item.id);
+                else setEditingNeed(item);
               }
             })
           : fetchResourceForEdit(target.id, accountId).then(item => {
               if (!cancelled) {
                 if (!item) throw new Error("Listing unavailable");
-                setEditingResource(item);
+                if (!item.isActive) setOpenedBidResourceId(item.id);
+                else setEditingResource(item);
               }
             });
         void request.catch(() => {
@@ -362,6 +364,7 @@ export function MyHubScreen({ authenticated, onRequestAuth, pendingSection, onCo
             setIsCreating(false);
             setEditingResource(resource);
           }}
+          onOpenResource={setOpenedBidResourceId}
         />
       );
     }
@@ -414,6 +417,7 @@ export function MyHubScreen({ authenticated, onRequestAuth, pendingSection, onCo
             setIsCreatingNeed(false);
             setEditingNeed(need);
           }}
+          onOpenNeed={setOpenedClaimNeedId}
         />
       );
     }

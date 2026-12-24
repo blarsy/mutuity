@@ -128,6 +128,9 @@
   },
   "detail": {
     "unknownAccount": "Unknown account",
+    "loading": "Loading need details…",
+    "deleted": "This listing has been deleted",
+    "stateError": "Unable to check this listing's availability.",
     "creatorHint": "This is your need. You can edit its details and availability.",
     "noImage": "No image provided",
     "noDescription": "No additional description was provided.",

@@ -39,6 +39,9 @@ const MARK_PUSH_SKIPPED_SQL =
 const MARK_PUSH_FAILED_SQL =
   "select app_private.mark_push_notification_outbox_failed($1::uuid, $2::text);";
 
+const DISCOVERY_DELIVERY_VALID_SQL =
+  "select app_private.discovery_delivery_valid($1::text, $2::jsonb) as valid;";
+
 function toErrorMessage(error: unknown) {
   if (error instanceof Error) {
     return error.message.slice(0, 500);
@@ -95,6 +98,20 @@ export const deliverPushNotificationsTask: Task = async payload => {
           await client.query(MARK_PUSH_SKIPPED_SQL, [notification.id, "Missing push target token"]);
           skippedCount += 1;
           continue;
+        }
+
+        if (notification.event_category === "new_resource_added" || notification.event_category === "new_need_added") {
+          const checked = await client.query<{ valid: boolean }>(DISCOVERY_DELIVERY_VALID_SQL, [
+            notification.event_category, notification.metadata
+          ]);
+          if (typeof checked.rows[0]?.valid !== "boolean") {
+            throw new Error("Push discovery validation returned no result");
+          }
+          if (!checked.rows[0].valid) {
+            await client.query(MARK_PUSH_SKIPPED_SQL, [notification.id, "Discovery listing unavailable"]);
+            skippedCount += 1;
+            continue;
+          }
         }
 
         const providerResponse = await sendLivePushNotification({

@@ -2,6 +2,88 @@
 
 This directory stores SQL functions exposed through PostGraphile.
 
+## Listing deletion and expiry (migration 187)
+
+The canonical lifecycle rules are in [need/listing_lifecycle.sql](need/listing_lifecycle.sql)
+and [auth/delete_my_account.sql](auth/delete_my_account.sql); migration 187 is
+the self-contained deployment snapshot. A listing is deleted when `is_active`
+is false, including all pre-existing inactive needs; expiry is never used to
+guess why a listing is inactive. The creator may still read their own deleted
+listing unless their account was deleted. Others can call the scalar queries
+`publicListingState(pKind, pId)` (`need` or `resource`, `ACTIVE`, `DELETED`, or `UNAVAILABLE`) and
+`publicAccountState(pId)` (`ACTIVE`, `DELETED`, or null); these return no details.
+Deleted-account listings and the account row remain available to admins only.
+Participant chat list/count no longer show threads whose listing is not readable
+or whose other account is deleted. Existing notification payload snapshots and
+participant message/claim/bid records are retained; they can contain historical
+titles or user-written text and are not an erasure of third-party history.
+
+## Listing notification snapshots (migration 188)
+
+[notification/listing_notification_visibility.sql](notification/listing_notification_visibility.sql)
+contains the canonical visibility helpers and restrictive policies. Existing and
+new claim/bid notifications, including full JSON snapshots, are hidden from a
+nonowner recipient while the listing is inactive or its creator is anonymized.
+The same applies to campaign listing account notifications and historical
+claim, bid and chat account notifications, using their respective listing
+references. These formats fail closed when their reference is malformed or
+missing; unrelated account notification event types are not filtered by payload.
+The listing owner and admin recipients retain access only to their own rows.
+Expiry alone does not hide a notification. Reactivating a listing restores
+visibility; no payload or read state is erased. Individual read mutations,
+global unread counts, and mark-all use the same filter. Hidden unread rows stay
+unread and can reappear if the listing is reactivated.
+
+Other retained records, such as token movements, delivery outboxes, participant
+data and unrecognized future account notification types, are outside this
+migration's scope. New listing-related account event types require explicit
+classification. Previously delivered notifications cannot be recalled.
+
+## Discovery outbox suppression (migration 191)
+
+[notification/discovery_delivery_suppression.sql](notification/discovery_delivery_suppression.sql)
+contains worker-only checks for `new_need_added` and `new_resource_added`.
+Missing or malformed listing IDs, inactive or expired listings, missing listings,
+and anonymized creators fail closed. Other categories are unaffected. Digest
+generation suppresses invalid items; immediately before sending, the worker
+checks the stored snapshot again. If it contains an invalid item or cannot be
+validated, one atomic database operation skips the entire rendered mail and
+marks only invalid items as suppressed. Other items remain pending for the next
+daily digest tick. The existing queue allows a new digest after a skipped or
+failed mail, but not while one is pending or processing. Push checks run just
+before the provider call. Delivery-disabled behavior otherwise stays unchanged.
+
+This is best effort, not an erasure of stored outbox content: a deletion can
+still race the interval after the last check, and provider-accepted or already
+in-flight messages cannot be recalled. The trusted worker database login must
+own these functions or receive explicit EXECUTE grants; they are not executable
+by application roles. Deploy the migration before the updated workers. The
+rollback-only [database contract test](../tests/discovery_delivery_suppression.sql)
+requires a disposable database migrated through 191; no production database
+should be used for it.
+
+The expiry worker keeps expired needs active and declines their open claims once;
+the internal, GraphQL-omitted `expiry_processed_at` checkpoint is reset on a
+changed expiry or reactivation. Application roles cannot modify it or directly
+invoke the arbitrary-need expiry/decline helpers. The trusted worker database
+login must own those functions or have a dedicated explicit EXECUTE grant; the
+repository Compose configuration uses the PostgreSQL owner. Legacy inactive
+needs are not reactivated. Account deletion deactivates both listing types,
+declines stranded open claims, removes social identities/tokens and revokes
+sessions. Existing deleted accounts receive the same listing/identity/session
+backfill. Resource bid cancellation/refunds remain scheduled by the existing
+resource-bid worker, not synchronous with account deletion.
+
+**Deployment compatibility:** physical resource DELETE is revoked from app
+roles (need DELETE was already unavailable); old mobile/external clients using
+generated `deleteResourceById` will fail. Deploy soft-delete clients and enforce
+a minimum supported version before this migration. PostGraphile schema snapshots
+must be refreshed and clients updated to consume the new scalar status queries;
+this database change does not implement deleted/ended UI. Admins must use
+soft-deletion as well. A trusted database owner can still perform maintenance.
+Test with `psql "$TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f database/tests/listing_lifecycle.sql`
+against a disposable database migrated through 187; fixtures are rolled back.
+
 Implemented / planned functions include:
 - create_campaign
 - add_campaign_moderation_note

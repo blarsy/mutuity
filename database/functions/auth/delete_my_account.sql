@@ -14,6 +14,22 @@ begin
     raise exception using message = 'Authentication required';
   end if;
 
+  -- The listing guard takes a conflicting lock before accepting active listings.
+  -- Hold this lock until anonymization and session revocation have committed.
+  perform 1 from app_public.account where id = v_account_id for update;
+
+  update app_public.need set is_active = false
+  where creator_account_id = v_account_id and is_active;
+
+  -- Older expiry/deactivation paths could leave claims open on inactive needs.
+  perform app_private.decline_open_claims_on_need(n.id, 'need_deactivated')
+  from app_public.need n
+  where n.creator_account_id = v_account_id and not n.is_active
+    and exists (select 1 from app_public.need_claim c where c.need_id = n.id and c.status = 'open');
+
+  update app_public.resource set is_active = false
+  where creator_account_id = v_account_id and is_active;
+
   v_deleted_subject := 'deleted-' || encode(gen_random_bytes(8), 'hex');
 
   update app_public.account
@@ -28,6 +44,7 @@ begin
     profile_links = '[]'::jsonb,
     latitude = null,
     longitude = null,
+    activation_verified_at = null,
     updated_at = now()
   where id = v_account_id;
 
@@ -38,6 +55,10 @@ begin
     email_verified_at = null,
     updated_at = now()
   where account_id = v_account_id;
+
+  -- Social identity rows contain provider subjects, email and metadata, and
+  -- otherwise permit resolving the deleted account during a later login.
+  delete from app_private.account_identity where account_id = v_account_id;
 
   delete from app_private.account_auth_token
   where account_id = v_account_id;

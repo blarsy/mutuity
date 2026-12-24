@@ -204,13 +204,14 @@ describe("out-of-app delivery integration", () => {
     });
     await setPreferredLanguage(recipient.accountId, "en");
 
+    const need = await seedNeed({ title: `Digest need ${stamp}` });
     await setDeliveryPreference(recipient.accountId, "new_need_added", "email_summary", 3);
     await dispatchPreferenceManagedEvent(
       recipient.accountId,
       "new_need_added",
       `New need ${stamp}`,
       "A neighbour needs help carrying groceries.",
-      { stamp }
+      { stamp, need_id: need.id }
     );
 
     await issueNotificationDigestsTask({ nowIso: new Date(stamp + 2 * 24 * 60 * 60 * 1000).toISOString() }, {} as never);
@@ -533,6 +534,8 @@ describe("out-of-app delivery integration", () => {
     });
     await setPreferredLanguage(recipient.accountId, "en");
 
+    const need = await seedNeed({ title: `Mixed digest need ${stamp}` });
+    const resource = await seedResource({ title: `Mixed digest resource ${stamp}` });
     for (const category of [
       "new_resource_added",
       "new_need_added",
@@ -547,7 +550,7 @@ describe("out-of-app delivery integration", () => {
       "new_resource_added",
       `Resource ${stamp}`,
       "Fresh vegetables available nearby.",
-      { stamp, kind: "resource" }
+      { stamp, kind: "resource", resource_id: resource.id }
     );
     await dispatchPreferenceManagedEvent(
       recipient.accountId,
@@ -561,7 +564,7 @@ describe("out-of-app delivery integration", () => {
       "new_need_added",
       `Need ${stamp}`,
       "Someone nearby needs a bicycle pump.",
-      { stamp, kind: "need" }
+      { stamp, kind: "need", need_id: need.id }
     );
     await dispatchPreferenceManagedEvent(
       recipient.accountId,

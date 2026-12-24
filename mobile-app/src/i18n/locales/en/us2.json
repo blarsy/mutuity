@@ -83,6 +83,7 @@
   "needDescriptionEmpty": "No description yet.",
   "needDescriptionLabel": "Description",
   "needDescriptionRequired": "Description is required.",
+  "needEndedNotice": "This need is no longer active.",
   "needExpiresAtLabel": "Expiration",
   "needImagesLabel": "Pictures",
   "needIntensityCommitment": "Level 3 (1000 - 4999 Topes)",

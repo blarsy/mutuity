@@ -29,8 +29,10 @@ describe("resource detail ordinary-user access", () => {
     mockResource = { id: "resource", creatorAccountId: "other", title: "Resource", isActive: true,
       imageUrls: [], categoryLabels: [], createdAt: "2026-10-04", expiresAt: null };
     mockUseQuery.mockClear();
-    mockUseQuery.mockImplementation((query: string) => {
-      if (query === "detail") return { data: { resourceById: mockResource }, refetch: mockRefetch };
+    mockUseQuery.mockImplementation((query: any) => {
+      const operation = query?.definitions?.[0]?.name?.value;
+      if (operation === "PublicListingState") return { data: { publicListingState: "ACTIVE" } };
+      if (operation === "ResourceDetailWithState") return { data: { publicListingState: "ACTIVE", resourceById: mockResource }, refetch: mockRefetch };
       if (query === "bids") return { data: { resourceBidsByResourceId: { nodes: [mockBid] } }, refetch: mockRefetchBids };
       return { data: {} };
     });

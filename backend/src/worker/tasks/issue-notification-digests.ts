@@ -31,6 +31,9 @@ type PendingDigestAccount = {
 const GET_PENDING_DIGEST_ACCOUNTS_SQL =
   "select * from app_private.get_pending_delivery_digest_accounts($1::timestamptz, $2::integer);";
 
+const SUPPRESS_INVALID_DIGEST_ITEMS_SQL =
+  "select app_private.suppress_invalid_discovery_digest_items($1::uuid, $2::uuid[]) as invalid_ids;";
+
 const QUEUE_DIGEST_MAIL_SQL = "select app_private.queue_notification_digest_mail($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::text, $7::jsonb) as mail_id;";
 
 function normalizeStringArray(value: string[] | string): string[] {
@@ -148,10 +151,31 @@ export const issueNotificationDigestsTask: Task = async payload => {
     let skippedCount = 0;
 
     for (const account of result.rows) {
-      const itemIds = normalizeStringArray(account.item_ids);
-      const items = normalizeDigestItems(account.items);
+      const originalIds = normalizeStringArray(account.item_ids);
+      const originalItems = normalizeDigestItems(account.items);
 
-      if (itemIds.length === 0 || items.length === 0) {
+      if (originalIds.length === 0 || originalItems.length !== originalIds.length
+        || new Set(originalIds).size !== originalIds.length
+        || originalItems.some(item => !originalIds.includes(item.id))
+        || new Set(originalItems.map(item => item.id)).size !== originalIds.length) {
+        skippedCount += 1;
+        continue;
+      }
+
+      const checked = await client.query<{ invalid_ids: string[] | string }>(SUPPRESS_INVALID_DIGEST_ITEMS_SQL, [
+        account.account_id, originalIds
+      ]);
+      if (!checked.rows[0] || checked.rows[0].invalid_ids == null) {
+        throw new Error("Digest discovery validation returned no result");
+      }
+      if (!Array.isArray(checked.rows[0].invalid_ids)
+        && !/^\{(?:[0-9a-fA-F",-]*)\}$/.test(checked.rows[0].invalid_ids)) {
+        throw new Error("Digest discovery validation returned invalid IDs");
+      }
+      const invalid = new Set(normalizeStringArray(checked.rows[0].invalid_ids));
+      const itemIds = originalIds.filter(id => !invalid.has(id));
+      const items = originalItems.filter(item => !invalid.has(item.id));
+      if (itemIds.length === 0) {
         skippedCount += 1;
         continue;
       }

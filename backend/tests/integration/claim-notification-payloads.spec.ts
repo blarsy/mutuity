@@ -175,7 +175,10 @@ describe("claim notification title payloads", () => {
   it("migration definitions match the canonical sources", () => {
     for (const fn of ["cancel_need_claim", "decline_need_claim", "decline_open_claims_on_need", "settle_need_claim"]) {
       const canonical = readFileSync(path.join(__dirname, `../../../database/functions/claim/${fn}.sql`), "utf8").trim();
-      expect(migration).toContain(canonical);
+      const currentMigration = fn === "cancel_need_claim"
+        ? readFileSync(path.join(__dirname, "../../../database/migrations/192_cancel_need_claim_lock_order.sql"), "utf8")
+        : migration;
+      expect(currentMigration).toContain(canonical);
     }
   });
 });
