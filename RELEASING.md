@@ -136,6 +136,15 @@ restore `PUBLIC` or app-role access. The helper is called inside definer
 functions, so verify their owners' effective rights rather than granting the
 worker direct helper access by default.
 
+New-resource and new-need email summaries render listing cards and absolute
+links using `MAIL_WEB_APP_URL`. Set it to the environment's public HTTPS site
+origin, using a host covered by the app's Universal Link association file; the
+generated paths are `/app/resources/<id>`, `/app/needs/<id>`, and
+`/app/accounts/<id>`. Test and review may keep `MAIL_DELIVERY_ENABLED=false`:
+the worker still renders and stores digest HTML in the mail outbox for the admin
+mail-content view, but no provider delivery occurs. Images are optional and may
+be hidden by email clients; the linked title and creator name remain available.
+
 In a disposable representative database, exercise the scheduled need-expiry
 task as the actual worker role and verify checkpointing, claim status and
 notifications, including an idempotent retry. Also check the resource-bid

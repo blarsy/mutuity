@@ -13,11 +13,21 @@ type DigestItemPayload = {
   data?: Record<string, unknown>;
 };
 
-type PendingDigestItem = {
+export type PendingDigestItem = {
   id: string;
   event_category: string;
   payload: DigestItemPayload | null;
   created_at: string;
+};
+
+export type DigestListingDetail = {
+  digest_item_id: string;
+  event_category: "new_resource_added" | "new_need_added";
+  listing_id: string;
+  listing_title: string;
+  image_url: string | null;
+  creator_account_id: string;
+  creator_display_name: string | null;
 };
 
 type PendingDigestAccount = {
@@ -33,6 +43,9 @@ const GET_PENDING_DIGEST_ACCOUNTS_SQL =
 
 const SUPPRESS_INVALID_DIGEST_ITEMS_SQL =
   "select app_private.suppress_invalid_discovery_digest_items($1::uuid, $2::uuid[]) as invalid_ids;";
+
+const GET_DIGEST_LISTING_DETAILS_SQL =
+  "select * from app_private.get_digest_listing_details($1::uuid, $2::uuid[]);";
 
 const QUEUE_DIGEST_MAIL_SQL = "select app_private.queue_notification_digest_mail($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::text, $7::jsonb) as mail_id;";
 
@@ -88,7 +101,58 @@ function sectionTitle(category: string, locale: string) {
   }
 }
 
-function buildDigestContent(locale: string, items: PendingDigestItem[]) {
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, character => {
+    switch (character) {
+      case "&": return "&amp;";
+      case "<": return "&lt;";
+      case ">": return "&gt;";
+      case '"': return "&quot;";
+      default: return "&#39;";
+    }
+  });
+}
+
+function mailSiteOrigin(): string {
+  const configuredUrl = process.env.MAIL_WEB_APP_URL?.trim() || "http://localhost:3000";
+  const parsed = new URL(configuredUrl);
+  const isLocalHttp = parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+  if ((parsed.protocol !== "https:" && !isLocalHttp) || parsed.username || parsed.password) {
+    throw new Error("MAIL_WEB_APP_URL must be a public HTTPS origin (HTTP is allowed only for localhost).");
+  }
+  return parsed.origin;
+}
+
+function buildPublicListingUrl(origin: string, kind: "resource" | "need", id: string): string {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error("Invalid listing ID in digest presentation data.");
+  }
+  return new URL(`/app/${kind === "resource" ? "resources" : "needs"}/${id}`, origin).toString();
+}
+
+function buildPublicAccountUrl(origin: string, id: string): string {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error("Invalid creator ID in digest presentation data.");
+  }
+  return new URL(`/app/accounts/${id}`, origin).toString();
+}
+
+function safeImageUrl(value: string | null): string | null {
+  if (!value || value.length > 2048) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function buildDigestContent(
+  locale: string,
+  items: PendingDigestItem[],
+  listingDetails: Map<string, DigestListingDetail> = new Map(),
+  siteOrigin = mailSiteOrigin()
+) {
   const grouped = new Map<string, PendingDigestItem[]>();
 
   for (const item of items) {
@@ -111,14 +175,36 @@ function buildDigestContent(locale: string, items: PendingDigestItem[]) {
     const htmlItems: string[] = [];
 
     for (const item of categoryItems) {
+      const listing = listingDetails.get(item.id);
+      if (listing && (category === "new_resource_added" || category === "new_need_added")) {
+        const kind = category === "new_resource_added" ? "resource" : "need";
+        const title = listing.listing_title;
+        const listingUrl = buildPublicListingUrl(siteOrigin, kind, listing.listing_id);
+        const creatorName = listing.creator_display_name?.trim()
+          || (locale === "fr" ? "Un membre" : "A member");
+        const creatorUrl = buildPublicAccountUrl(siteOrigin, listing.creator_account_id);
+        const imageUrl = safeImageUrl(listing.image_url);
+        const byLabel = locale === "fr" ? "Par" : "By";
+        textLines.push(`- ${title} — ${byLabel} ${creatorName}`, `  ${listingUrl}`, `  ${creatorUrl}`);
+        const image = imageUrl
+          ? `<td width="120" valign="top" style="padding:0 16px 0 0;"><a href="${escapeHtml(listingUrl)}" style="text-decoration:none;"><img src="${escapeHtml(imageUrl)}" width="120" alt="${escapeHtml(title)}" style="display:block;width:120px;height:auto;max-width:100%;border:0;border-radius:6px;"></a></td>`
+          : "";
+        htmlItems.push(
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border:1px solid #e2e8f0;border-radius:8px;"><tbody><tr>${image}<td valign="middle" style="padding:12px 16px;"><h3 style="margin:0 0 8px;font-size:16px;line-height:1.4;"><a href="${escapeHtml(listingUrl)}" style="color:#173b2b;text-decoration:underline;">${escapeHtml(title)}</a></h3><p style="margin:0;font-size:14px;line-height:1.5;color:#475569;">${escapeHtml(byLabel)} <a href="${escapeHtml(creatorUrl)}" style="color:#334155;text-decoration:underline;">${escapeHtml(creatorName)}</a></p></td></tr></tbody></table>`
+        );
+        continue;
+      }
+
       const title = item.payload?.title?.trim() || heading;
       const body = item.payload?.body?.trim() || "";
       textLines.push(body ? `- ${title}: ${body}` : `- ${title}`);
-      htmlItems.push(`<li><strong>${title}</strong>${body ? `: ${body}` : ""}</li>`);
+      htmlItems.push(`<li><strong>${escapeHtml(title)}</strong>${body ? `: ${escapeHtml(body)}` : ""}</li>`);
     }
 
     textLines.push("");
-    htmlSections.push(`<section><h2>${heading}</h2><ul>${htmlItems.join("")}</ul></section>`);
+    htmlSections.push(`<section><h2>${escapeHtml(heading)}</h2>${category === "new_resource_added" || category === "new_need_added"
+      ? htmlItems.join("")
+      : `<ul>${htmlItems.join("")}</ul>`}</section>`);
   }
 
   return {
@@ -173,14 +259,51 @@ export const issueNotificationDigestsTask: Task = async payload => {
         throw new Error("Digest discovery validation returned invalid IDs");
       }
       const invalid = new Set(normalizeStringArray(checked.rows[0].invalid_ids));
-      const itemIds = originalIds.filter(id => !invalid.has(id));
-      const items = originalItems.filter(item => !invalid.has(item.id));
+      let itemIds = originalIds.filter(id => !invalid.has(id));
+      let items = originalItems.filter(item => !invalid.has(item.id));
       if (itemIds.length === 0) {
         skippedCount += 1;
         continue;
       }
 
-      const content = buildDigestContent(account.locale, items);
+      const discoveryItems = items.filter(item =>
+        item.event_category === "new_resource_added" || item.event_category === "new_need_added"
+      );
+      const listingDetails = new Map<string, DigestListingDetail>();
+      if (discoveryItems.length > 0) {
+        const detailResult = await client.query<DigestListingDetail>(GET_DIGEST_LISTING_DETAILS_SQL, [
+          account.account_id,
+          discoveryItems.map(item => item.id)
+        ]);
+        for (const detail of detailResult.rows) listingDetails.set(detail.digest_item_id, detail);
+
+        const missingItems = discoveryItems.filter(item => !listingDetails.has(item.id));
+        if (missingItems.length > 0) {
+          const rechecked = await client.query<{ invalid_ids: string[] | string }>(SUPPRESS_INVALID_DIGEST_ITEMS_SQL, [
+            account.account_id,
+            missingItems.map(item => item.id)
+          ]);
+          if (!rechecked.rows[0] || rechecked.rows[0].invalid_ids == null) {
+            throw new Error("Digest listing presentation validation returned no result");
+          }
+          const newlyInvalid = new Set(normalizeStringArray(rechecked.rows[0].invalid_ids));
+          const stillMissing = missingItems.filter(item => !newlyInvalid.has(item.id));
+          if (stillMissing.length > 0) {
+            // Fail closed and retry on the next digest tick if a listing changed
+            // between the validity check and presentation lookup.
+            skippedCount += 1;
+            continue;
+          }
+          itemIds = itemIds.filter(id => !newlyInvalid.has(id));
+          items = items.filter(item => !newlyInvalid.has(item.id));
+          if (itemIds.length === 0) {
+            skippedCount += 1;
+            continue;
+          }
+        }
+      }
+
+      const content = buildDigestContent(account.locale, items, listingDetails);
       const queuedDigestMailResult = await client.query<{ mail_id: string | null }>(QUEUE_DIGEST_MAIL_SQL, [
         account.account_id,
         account.recipient_email,

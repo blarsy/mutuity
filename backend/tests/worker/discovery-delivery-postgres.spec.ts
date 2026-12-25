@@ -45,15 +45,15 @@ describeDisposable("discovery worker flows against disposable PostgreSQL", () =>
     jest.mocked(sendViaMailgun).mockReset().mockResolvedValue({ id: "mail-provider" } as never);
     jest.mocked(sendLivePushNotification).mockReset().mockResolvedValue({ id: "push-provider" } as never);
     owner = randomUUID(); recipient = randomUUID(); need = randomUUID(); resource = randomUUID();
-    await db.query(`insert into app_public.account(id, external_subject, display_name, activation_verified_at)
-            values ($1::uuid, 'discovery-owner-' || $1::uuid::text, 'Owner', now()),
-              ($2::uuid, 'discovery-recipient-' || $2::uuid::text, 'Recipient', now())`, [owner, recipient]);
+    await db.query(`insert into app_public.account(id, external_subject, display_name, activation_verified_at, preferred_language)
+            values ($1::uuid, 'discovery-owner-' || $1::uuid::text, 'Owner', now(), 'en'),
+              ($2::uuid, 'discovery-recipient-' || $2::uuid::text, 'Recipient', now(), 'en')`, [owner, recipient]);
     await db.query(`insert into app_private.account_credential(account_id, login_identifier, password_hash, role_name, is_active, email_verified_at)
       values ($1::uuid, $1::uuid::text || '@example.com', 'test-hash', 'identified_account', true, now())`, [recipient]);
     await db.query(`insert into app_public.need(id, creator_account_id, title, intensity, is_active, image_urls)
       values ($1, $2, 'Need to suppress', 'sharing', true, '{}')`, [need, owner]);
     await db.query(`insert into app_public.resource(id, creator_account_id, title, intensity, is_active, image_urls)
-      values ($1, $2, 'Valid resource', 'sharing', true, '{}')`, [resource, owner]);
+      values ($1, $2, 'Resource retained', 'sharing', true, '{}')`, [resource, owner]);
     await db.query(`insert into app_public.account_delivery_preference(account_id, event_category, delivery_strategy, summary_frequency_days)
       select $1, category, 'email_summary', 1 from unnest(array['new_need_added','new_resource_added','new_chat_message_received']) category`, [recipient]);
   });
@@ -66,8 +66,8 @@ describeDisposable("discovery worker flows against disposable PostgreSQL", () =>
     return result.rows[0].id;
   }
   async function mail() {
-    return (await db.query<{ id: string; status: string; text_body: string; metadata: { digest_item_ids: string[] } }>(
-      "select id, status, text_body, metadata from app_private.mail_outbox where account_id = $1 and mail_kind = 'notification_digest' order by created_at desc, id desc limit 1", [recipient]
+    return (await db.query<{ id: string; status: string; text_body: string; html_body: string; metadata: { digest_item_ids: string[] } }>(
+      "select id, status, text_body, html_body, metadata from app_private.mail_outbox where account_id = $1 and mail_kind = 'notification_digest' order by created_at desc, id desc limit 1", [recipient]
     )).rows[0];
   }
   async function pending(ids: string[]) {
@@ -96,6 +96,35 @@ describeDisposable("discovery worker flows against disposable PostgreSQL", () =>
     expect(state[bad]).toMatchObject({ broadcasted: true, broadcast_mail_id: null });
     expect(state[good]).toMatchObject({ broadcasted: true, broadcast_mail_id: queued.id });
     expect(state[chat]).toMatchObject({ broadcasted: true, broadcast_mail_id: queued.id });
+  });
+
+  it("renders current listing image and creator links without mutating the event snapshot", async () => {
+    await db.query(
+      "update app_public.need set title = $2, image_urls = $3 where id = $1",
+      [need, "Fresh apples", ["https://images.example.com/apples.jpg"]]
+    );
+    const itemId = await queueItem("new_need_added", "Legacy event title", { need_id: need });
+    await issueNotificationDigestsTask({ nowIso: due() }, helpers);
+
+    const queued = await mail();
+    expect(queued.metadata.digest_item_ids).toContain(itemId);
+    expect(queued.text_body).toContain("Fresh apples");
+    expect(queued.text_body).toContain("By Owner");
+    expect(queued.text_body).toContain(`http://localhost:3000/app/needs/${need}`);
+    expect(queued.text_body).toContain(`http://localhost:3000/app/accounts/${owner}`);
+    expect(queued.html_body).toContain(`href="http://localhost:3000/app/needs/${need}"`);
+    expect(queued.html_body).toContain(`href="http://localhost:3000/app/accounts/${owner}"`);
+    expect(queued.html_body).toContain("src=\"https://images.example.com/apples.jpg\"");
+
+    const stored = await db.query<{ payload: { title: string; data: { need_id: string } } }>(
+      "select payload from app_private.delivery_digest_item where id = $1",
+      [itemId]
+    );
+    expect(stored.rows[0]?.payload).toEqual({
+      title: "Legacy event title",
+      body: "Legacy event title",
+      data: { need_id: need }
+    });
   });
 
   it("suppresses a stale rendered digest and sends every valid item on the next tick", async () => {

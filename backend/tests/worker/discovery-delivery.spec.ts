@@ -60,6 +60,15 @@ describe("discovery delivery suppression", () => {
         item_ids: [needId, resourceId, chatId], items
       }] };
       if (sql.includes("suppress_invalid_discovery_digest_items")) return { rows: [{ invalid_ids: [needId] }] };
+      if (sql.includes("get_digest_listing_details")) return { rows: [{
+        digest_item_id: resourceId,
+        event_category: "new_resource_added",
+        listing_id: "20000000-0000-0000-0000-000000000002",
+        listing_title: "Resource",
+        image_url: null,
+        creator_account_id: "40000000-0000-0000-0000-000000000004",
+        creator_display_name: "Creator"
+      }] };
       if (sql.includes("queue_notification_digest_mail")) return { rows: [{ mail_id: "mail" }] };
       throw new Error(sql);
     });
