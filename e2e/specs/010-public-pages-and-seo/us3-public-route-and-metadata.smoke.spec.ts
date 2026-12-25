@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { E2E_NEED_ID, E2E_NEED_TITLE } from "../../helpers/testUsers";
+import { E2E_NEED_ID, E2E_NEED_TITLE, E2E_PUBLIC_ACCOUNT_ID } from "../../helpers/testUsers";
 
 // Spec: specs/010-public-pages-and-seo
 // Story: US3 (public route availability, hidden handling, SSR metadata)
@@ -12,7 +12,7 @@ test("@smoke @spec-010-us3 visible public routes render core content", async ({ 
   await page.goto("/campaigns");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  await page.goto("/accounts/account-001");
+  await page.goto(`/accounts/${E2E_PUBLIC_ACCOUNT_ID}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
@@ -34,7 +34,7 @@ test("@smoke @spec-010-us3 hidden or unknown entities return not-found behavior"
 test("@smoke @spec-010-us3 public pages include server-rendered SEO metadata", async ({ page }) => {
   const cases = [
     { path: `/needs/${E2E_NEED_ID}`, canonicalPath: "/needs/" },
-    { path: "/accounts/account-001", canonicalPath: "/accounts/account-001" }
+    { path: `/accounts/${E2E_PUBLIC_ACCOUNT_ID}`, canonicalPath: `/accounts/${E2E_PUBLIC_ACCOUNT_ID}` }
   ];
 
   for (const item of cases) {

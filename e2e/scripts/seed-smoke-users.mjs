@@ -21,6 +21,7 @@ const SETTLEMENT_NEED_ID = "77777777-7777-4777-8777-777777777777";
 const SETTLEMENT_NEED_TITLE = "E2E Smoke Need - Settlement Side Effects";
 const SETTLEMENT_PRIMARY_CLAIM_ID = "88888888-8888-4888-8888-888888888888";
 const SETTLEMENT_SIBLING_CLAIM_ID = "99999999-9999-4999-8999-999999999999";
+const PUBLIC_ACCOUNT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 async function upsertAccount(client, identifier, displayName) {
   const result = await client.query(
@@ -86,6 +87,16 @@ async function seed() {
     const creatorId = await upsertAccount(client, creatorIdentifier, "E2E Creator");
     const claimerId = await upsertAccount(client, claimerIdentifier, "E2E Claimer");
     const secondClaimerId = await upsertAccount(client, secondClaimerIdentifier, "E2E Claimer Two");
+
+    await client.query(
+      `insert into app_public.account (id, external_subject, display_name, activation_verified_at)
+       values ($1, 'e2e-public-profile@example.com', 'E2E Public Profile', now())
+       on conflict (id) do update
+       set display_name = excluded.display_name,
+           activation_verified_at = excluded.activation_verified_at,
+           updated_at = now()`,
+      [PUBLIC_ACCOUNT_ID]
+    );
 
     await upsertCredential(client, creatorId, creatorIdentifier, passwordHash);
     await upsertCredential(client, claimerId, claimerIdentifier, passwordHash);

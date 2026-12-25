@@ -25,7 +25,10 @@
     "src/types/svg.d.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    // DB-backed PostGraphile integration test requires root/backend dependencies,
+    // not part of the mobile-only CI install; it runs in disposable DB verification.
+    "tests/services/graphql/public-detail-postgraphile.test.ts"
   ],
   "extends": "expo/tsconfig.base"
 }

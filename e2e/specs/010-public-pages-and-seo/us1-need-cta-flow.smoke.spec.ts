@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 import { loginViaUi } from "../../helpers/auth";
-import { E2E_CLAIMER_IDENTIFIER, E2E_NEED_ID, E2E_PASSWORD } from "../../helpers/testUsers";
+import {
+  E2E_CLAIMER_IDENTIFIER,
+  E2E_NEED_ID,
+  E2E_PASSWORD,
+  E2E_PUBLIC_ACCOUNT_ID
+} from "../../helpers/testUsers";
 
 // Spec: specs/010-public-pages-and-seo
 // Story: US1 (need detail page - guest and authenticated CTA flows)
@@ -46,7 +51,7 @@ test("@smoke @spec-010-us1 campaign page has no direct contact CTA", async ({ pa
 
 test("@smoke @spec-010-us1 account page has no direct contact CTA", async ({ page }) => {
   // Navigate to account public profile page
-  await page.goto("/accounts/account-001");
+  await page.goto(`/accounts/${E2E_PUBLIC_ACCOUNT_ID}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   
   // Verify no "contact" or "sign in" buttons exist
