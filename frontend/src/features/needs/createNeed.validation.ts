@@ -62,7 +62,6 @@ export const createNeedValidationSchema = Yup.object({
     .transform((value, originalValue) => (originalValue === "" ? undefined : value))
     .integer("Topes amount must be an integer")
     .positive("Topes amount must be greater than zero")
-    .max(20000, "Topes amount must be 20000 or less")
     .optional(),
   objectRequired: Yup.boolean().required(),
   competenceRequired: Yup.boolean().required(),

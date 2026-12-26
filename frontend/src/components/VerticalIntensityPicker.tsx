@@ -127,7 +127,7 @@ export function VerticalIntensityPicker(props: VerticalIntensityPickerProps | Re
           helperText={readOnly
             ? amount !== "" && (amount < 1 || amount > 20000) ? t(amount < 1 ? "intensity.belowScale" : "intensity.aboveScale") : undefined
             : props.error && props.helperText ? props.helperText : undefined}
-          inputProps={readOnly ? { readOnly: true } : { min: minimum, max: maximum, step: 1 }}
+          inputProps={readOnly ? { readOnly: true } : { min: 1, step: 1 }}
           sx={{ flexBasis: "15rem", "& .MuiInputBase-input": { fontSize: "1.35rem", fontWeight: 700 } }}
         />}
         <Stack role="group" aria-label={t(readOnly ? "intensity.scaleLabel" : "intensity.pickerLabel")} sx={{ width: "100%" }}>

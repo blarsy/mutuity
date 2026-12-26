@@ -89,7 +89,6 @@ const optionalIntegerField = Yup.number()
   .nullable()
   .integer("Use a whole number")
   .min(1, "Use a positive number")
-  .max(20000, "Use no more than 20000 Topes")
   .optional();
 
 export const createResourceValidationSchema = Yup.object({

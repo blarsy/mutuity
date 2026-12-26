@@ -64,7 +64,10 @@ it("reports the clicked zone and reflects the controlled selection", async () =>
     expect(container.querySelector('[role="group"]')?.getAttribute("aria-label")).toBe("intensity.pickerLabel");
     expect(buttons).toHaveLength(4);
     expect(buttons.map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "true", "false", "false"]);
-    expect((container.querySelector('input[type="number"]') as HTMLInputElement).value).toBe("550");
+    const amountInput = container.querySelector('input[type="number"]') as HTMLInputElement;
+    expect(amountInput.value).toBe("550");
+    expect(amountInput.min).toBe("1");
+    expect(amountInput.max).toBe("");
     expect(container.textContent).toContain("intensity.pickerInstructions");
     for (const [index, button] of buttons.entries()) {
       expect(rows[index].textContent).toContain(`intensity.${zones[index]}`);
@@ -104,12 +107,11 @@ it("reports the clicked zone and reflects the controlled selection", async () =>
     expect(onChange).toHaveBeenCalledTimes(4);
     expect(buttons.map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "true"]);
 
-    const amountInput = container.querySelector('input[type="number"]') as HTMLInputElement;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(amountInput, "250");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(amountInput, "25001");
     await act(async () => { amountInput.dispatchEvent(new Event("input", { bubbles: true })); });
-    expect(onAmountChange).toHaveBeenLastCalledWith(250);
-    expect(onChange).toHaveBeenLastCalledWith("sharing", getIntensityPositionForAmount("sharing", 250));
-    expect(buttons[1].getAttribute("aria-pressed")).toBe("true");
+    expect(onAmountChange).toHaveBeenLastCalledWith(25001);
+    expect(onChange).toHaveBeenLastCalledWith("rare_contribution", 1);
+    expect(buttons[3].getAttribute("aria-pressed")).toBe("true");
   } finally {
     act(() => root.unmount());
     container.remove();

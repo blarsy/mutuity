@@ -18,7 +18,7 @@ import {
 import { fetchServerGraphql, getLanguageFromHeaders } from "../../features/shared/serverGraphql";
 import { ResourceCard } from "../../features/ui/ResourceCard";
 import { NeedCard } from "../../features/ui/NeedCard";
-import { listingCardGridSx } from "../../features/ui/listingCardGrid";
+import { centeredResponsiveListingCardGridSx } from "../../features/ui/listingCardGrid";
 import { GiftTokensButton } from "../../features/contribution/GiftTokensButton";
 import { PageContainer } from "../../components/PageContainer";
 import { PUBLIC_ACCOUNT_STATE_QUERY, type PublicAccountStateData } from "../../features/shared/publicState";
@@ -293,7 +293,7 @@ export default function AccountDetailsPage({
           <Stack spacing={1}>
             <Typography variant="h6">{t("publicAccount.activeResources")}</Typography>
             {initialResources.length ? (
-              <Box sx={listingCardGridSx}>
+              <Box sx={centeredResponsiveListingCardGridSx}>
                 {initialResources.map(resource => (
                   <ResourceCard
                     key={resource.id}
@@ -319,20 +319,19 @@ export default function AccountDetailsPage({
           <Stack spacing={1}>
             <Typography variant="h6">{t("publicAccount.activeNeeds")}</Typography>
             {initialNeeds.length ? (
-              <Box sx={listingCardGridSx}>
+              <Box sx={centeredResponsiveListingCardGridSx}>
                 {initialNeeds.map(need => (
-                  <Box key={need.id} sx={{ minWidth: 280, maxWidth: { xs: "100%", sm: 500 } }}>
-                    <NeedCard
-                      title={need.title}
-                      creatorName={displayName}
-                      creatorImageUrl={account?.avatarUrl}
-                      onCreatorClick={() => void router.push(`/accounts/${accountId}`)}
-                      description={need.description}
-                      expiresAt={need.expiresAt}
-                      imageUrls={need.imageUrls}
-                      onClick={() => void router.push(`/needs/${need.id}`)}
-                    />
-                  </Box>
+                  <NeedCard
+                    key={need.id}
+                    title={need.title}
+                    creatorName={displayName}
+                    creatorImageUrl={account?.avatarUrl}
+                    onCreatorClick={() => void router.push(`/accounts/${accountId}`)}
+                    description={need.description}
+                    expiresAt={need.expiresAt}
+                    imageUrls={need.imageUrls}
+                    onClick={() => void router.push(`/needs/${need.id}`)}
+                  />
                 ))}
               </Box>
             ) : (

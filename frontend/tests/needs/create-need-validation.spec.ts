@@ -41,11 +41,10 @@ describe("leg-up need token validation", () => {
   });
 });
 
-describe("Level 4 Topes upper bound", () => {
-  it("keeps need and resource amounts capped at 20,000 Topes without checking intensity ranges", async () => {
+describe("need and resource token amount validation", () => {
+  it("accepts amounts above 20,000 Topes without checking intensity ranges", async () => {
     const levelFour = { ...createNeedInitialValues, title: "Need", intensity: "RARE_CONTRIBUTION" as const };
-    await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", { ...levelFour, proposedTopesAmount: 20000 })).resolves.toBe(20000);
-    await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", { ...levelFour, proposedTopesAmount: 20001 })).rejects.toThrow();
+    await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", { ...levelFour, proposedTopesAmount: 25001 })).resolves.toBe(25001);
 
     await expect(createNeedValidationSchema.validateAt("proposedTopesAmount", {
       ...createNeedInitialValues, intensity: "LEG_UP", proposedTopesAmount: 100
@@ -59,8 +58,8 @@ describe("Level 4 Topes upper bound", () => {
       defaultTokenAmount: 100
     })).resolves.toMatchObject({ defaultTokenAmount: 100 });
     await expect(createResourceValidationSchema.validateAt("defaultTokenAmount", {
-      ...createResourceInitialValues, defaultTokenAmount: 20001
-    })).rejects.toThrow();
+      ...createResourceInitialValues, defaultTokenAmount: 25001
+    })).resolves.toBe(25001);
   });
 });
 
