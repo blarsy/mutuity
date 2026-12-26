@@ -69,10 +69,7 @@ const styles = StyleSheet.create({
     marginHorizontal: designTokens.spacing.xs
   },
   dismissButton: {
-    position: "absolute",
-    top: designTokens.spacing.md,
-    right: designTokens.spacing.md,
-    zIndex: 1
+    alignSelf: "flex-end"
   },
   title: {
     color: "#ffffff",
